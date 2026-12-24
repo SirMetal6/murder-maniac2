@@ -26,7 +26,7 @@ jobs:
       - run: npm test
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Segreti
         run: |
           if [ "${#MASTER_PASSWORD}" -lt 12 ]; then echo "::error::MASTER_PASSWORD manca o ha meno di 12 caratteri"; exit 1; fi
