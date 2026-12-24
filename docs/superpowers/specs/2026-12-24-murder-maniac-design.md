@@ -1,6 +1,6 @@
 # Murder Maniac: progetto della nuova app
 
-**Stato:** in attesa di approvazione. Direzione scelta il 24 dicembre 2026: app completa nuova, con database nuovo, senza Vercel.
+**Stato:** approvato il 24 dicembre 2026, con il sito su GitHub al posto di Cloudflare. La scelta di Supabase per il server è **(proposta)** e va confermata prima della seconda parte.
 
 Le voci segnate **(proposta)** sono scelte di progetto non chieste esplicitamente: vanno controllate in fase di approvazione.
 
@@ -23,24 +23,26 @@ Murder Maniac è un gioco dal vivo: indagini e omicidi avvengono di persona, l'a
 - Animazioni che rallentano un'azione o rivelano il ruolo a chi sta vicino.
 
 ## Approcci
-- **App nuova su Cloudflare (scelta):** sito, server, database e operazioni a orario in un solo posto, con un piano gratuito. Il server risponde subito anche dopo giorni di inattività.
-- **Sito su GitHub Pages e Supabase:** buon database, ma due servizi da gestire, e nel piano gratuito il progetto si sospende se resta inattivo.
+- **Sito su GitHub Pages, segreti su Supabase (scelta):** codice e sito stanno su GitHub, come MetalGames. GitHub Pages pubblica solo pagine statiche: ruoli, voti e notifiche richiedono un server, affidato a Supabase, che ha un piano gratuito.
+- **Tutto su Cloudflare:** un solo servizio, ma scartato dal proprietario, che vuole GitHub.
 - **Grafica nuova sul vecchio server:** scartata. Restano i problemi di sicurezza e la dipendenza da Vercel.
-- **Sito senza server:** scartata. Non può custodire segreti né inviare notifiche.
+- **Solo GitHub, senza server:** scartata. Chiunque potrebbe leggere i ruoli nel codice della pagina, e non ci sarebbero notifiche.
 
 ## Tecnica
-- TypeScript ovunque. Interfaccia in React con Vite; server Cloudflare Workers; database Cloudflare D1.
-- Pubblicazione: il repository si collega a Cloudflare, che pubblica da `main` e crea un'anteprima per gli altri rami.
-- Indirizzo iniziale gratuito su `workers.dev`; un dominio proprio si può aggiungere dopo.
+- TypeScript ovunque. Interfaccia in React con Vite, indirizzi con `#` perché GitHub Pages non gestisce percorsi propri.
+- Pubblicazione: un'azione di GitHub esegue i test, costruisce il sito e lo pubblica da `main`. Indirizzo: `sirmetal6.github.io/murder-maniac`.
+- Con il piano gratuito di GitHub, Pages funziona solo se il repository è pubblico.
+- Server: una funzione Supabase è l'unico accesso al database. Le tabelle non sono leggibili direttamente dal sito.
 - Un'operazione ogni minuto pubblica i bollettini programmati, chiude i Tribunali scaduti e conclude la partita a tempo. Le stesse scadenze sono ricontrollate a ogni lettura e applicate una volta sola.
+- Il piano gratuito di Supabase può sospendere un progetto inattivo: tra una partita e l'altra potrebbe servire riattivarlo.
 - Con l'app aperta lo stato si aggiorna ogni 10 secondi e dopo ogni azione; in secondo piano si ferma.
 - App installabile sulla schermata Home, con notifiche Web Push. Su iPhone le notifiche richiedono l'installazione. I telefoni vanno registrati di nuovo.
 
 ## Sicurezza
-- Il Mastermind accede con una password scelta alla prima configurazione e salvata tra i segreti di Cloudflare. Nessuna password predefinita.
+- Il Mastermind accede con una password scelta alla prima configurazione e salvata tra i segreti di Supabase. Nessuna password predefinita.
 - I giocatori accedono con nome e codice casuale di 6 cifre. Il codice si vede quando viene creato, poi si può solo rigenerare **(proposta)**.
 - Nel database restano solo impronte dei codici, calcolate con una chiave segreta.
-- Ogni accesso crea una sessione casuale in un cookie non leggibile dagli script. Rigenerare il codice chiude le sessioni di quel giocatore.
+- Ogni accesso crea una sessione casuale, conservata sul telefono e valida al massimo 30 giorni: sito e server hanno indirizzi diversi e i cookie condivisi verrebbero bloccati da Safari. Rigenerare il codice chiude le sessioni di quel giocatore.
 - Dopo 5 tentativi errati, attesa di 15 minuti per quel nome e quell'indirizzo di rete.
 - È il server a decidere permessi e dati per ogni ruolo. Oggi ogni giocatore riceve anche il numero di Maniac vivi: nella nuova app no.
 - Nessuna password o chiave nel repository.
@@ -156,8 +158,9 @@ Le azioni irreversibili chiedono conferma e dicono cosa succederà. Per azzerare
 5. Partita di prova completa, poi uso reale.
 
 ## Cosa serve dal proprietario
-- Un account Cloudflare gratuito, da collegare al repository dopo la prima parte.
-- La scelta della nuova password del Mastermind, da inserire direttamente in Cloudflare.
+- Repository pubblico, oppure un piano GitHub a pagamento, per attivare Pages.
+- Un account Supabase gratuito, prima della seconda parte.
+- La scelta della nuova password del Mastermind, da inserire direttamente in Supabase.
 
 ## Lasciato a chi costruisce
 Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di quanto scritto sopra.
