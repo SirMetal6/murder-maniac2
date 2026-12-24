@@ -30,11 +30,16 @@ jobs:
       - name: Segreti
         run: |
           if [ "${#MASTER_PASSWORD}" -lt 12 ]; then echo "::error::MASTER_PASSWORD manca o ha meno di 12 caratteri"; exit 1; fi
-          supabase secrets set --project-ref "$PROGETTO" "MASTER_PASSWORD=$MASTER_PASSWORD"
+          # --yes: qui nessuno può rispondere alla richiesta di conferma. Il progetto è quello scelto in PROGETTO_SUPABASE.
           # La chiave dei codici si crea una volta: cambiarla li renderebbe tutti inutili.
           elenco=$(supabase secrets list --project-ref "$PROGETTO")
-          if ! grep -q CODE_PEPPER <<< "$elenco"; then supabase secrets set --project-ref "$PROGETTO" "CODE_PEPPER=$(openssl rand -hex 32)"; fi
-      - run: supabase functions deploy api --project-ref "$PROGETTO" --no-verify-jwt --use-api
+          if ! grep -q CODE_PEPPER <<< "$elenco"; then
+            funzioni=$(supabase functions list --project-ref "$PROGETTO")
+            if grep -qw api <<< "$funzioni"; then echo "::error::Nel progetto c'è già una funzione api che non è di Murder Maniac: serve un progetto vuoto"; exit 1; fi
+            supabase secrets set --yes --project-ref "$PROGETTO" "CODE_PEPPER=$(openssl rand -hex 32)"
+          fi
+          supabase secrets set --yes --project-ref "$PROGETTO" "MASTER_PASSWORD=$MASTER_PASSWORD"
+      - run: supabase functions deploy api --yes --project-ref "$PROGETTO" --no-verify-jwt --use-api
       - name: Prova
         run: |
           stato=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -d '{"type":"state"}' "https://$PROGETTO.supabase.co/functions/v1/api")
