@@ -111,6 +111,13 @@ describe.each(stores)('server su %s', (_name, make) => {
     expect((await call({ type: 'state' }, master)).status).toBe(401);
   });
 
+  test('spazi e a capo incollati per sbaglio non chiudono fuori il Mastermind', async () => {
+    setup(' parola-lunga\n');
+    expect((await login('Mastermind', 'parola-lunga')).status).toBe(200);
+    expect((await login('Mastermind', ' parola-lunga ')).status).toBe(200);
+    expect(await login('Mastermind', 'Parola-lunga')).toMatchObject({ status: 401, error: 'Password non corretta. Maiuscole e minuscole contano.' });
+  });
+
   test('senza una password robusta il Mastermind non entra', async () => {
     setup('');
     expect((await login('Mastermind', '')).status).toBe(503);

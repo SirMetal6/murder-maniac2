@@ -29,7 +29,7 @@ let screens = 0;
         const out = [];
         if (document.documentElement.scrollWidth > innerWidth) out.push(`scorrimento orizzontale ${document.documentElement.scrollWidth}`);
         for (const e of document.querySelectorAll('a,button,select,input:not([type=radio],[type=range]),summary')) {
-          const r = e.getBoundingClientRect();
+          const r = (e.type === 'checkbox' ? e.closest('label') : e).getBoundingClientRect();
           if (r.height && r.height < 44) out.push(`controllo basso: ${e.textContent.slice(0, 30)}`);
         }
         for (const e of document.querySelectorAll('body *')) {
@@ -151,6 +151,7 @@ let screens = 0;
     await page.getByLabel(/Scrivi “/).fill('murder maniac'); await tap('Azzera tutto'); await see('In preparazione');
     await tab('Giocatori'); await see('2. I ruoli'); await check('preparazione');
     await tab('Regole'); await tap('Esci'); await see('Chi va là?'); await check('login');
+    await tap('Sono il Mastermind'); await page.getByLabel('Mostra la password').check(); await check('login-mastermind'); await tap('Sono un giocatore');
     await page.getByLabel('Il tuo nome').fill(name); await page.getByLabel(/Codice/).fill('111'); await tap('Entra'); await see('Nome o codice non corretti.');
     await page.getByLabel(/Codice/).fill(code); await tap('Entra'); await see('Manca poco');
   } catch (e) {

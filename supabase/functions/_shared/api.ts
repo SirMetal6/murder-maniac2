@@ -42,7 +42,9 @@ const newCode = () => String(Math.floor(secureRandom() * 1_000_000)).padStart(6,
 
 const SITE = 'https://sirmetal6.github.io/murder-maniac2/';
 
-export function createApi({ store, masterPassword, pepper, now = Date.now, send = webPush(SITE), later = (work) => work, timer = () => false }: Options) {
+export function createApi({ store, masterPassword: savedPassword, pepper, now = Date.now, send = webPush(SITE), later = (work) => work, timer = () => false }: Options) {
+  // Copiando la password è facile portarsi dietro uno spazio o un a capo.
+  const masterPassword = savedPassword.trim();
   const key = crypto.subtle.importKey('raw', new TextEncoder().encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sign = async (text: string) => hex(new Uint8Array(await crypto.subtle.sign('HMAC', await key, new TextEncoder().encode(text))));
   const codeHash = (id: string, code: string) => sign(`code:${id}:${code}`);
@@ -125,7 +127,7 @@ export function createApi({ store, masterPassword, pepper, now = Date.now, send 
     let who = '';
     let actor: Actor = { kind: 'master' };
     if (isMaster) {
-      if ((await sign(`master:${body.code}`)) === (await sign(`master:${masterPassword}`))) who = await masterMark();
+      if ((await sign(`master:${body.code.trim()}`)) === (await sign(`master:${masterPassword}`))) who = await masterMark();
     } else {
       const player = g.players.find((p) => nameKey(p.name) === name);
       const hash = await codeHash(player?.id ?? '-', body.code.replace(/\D/g, ''));
@@ -136,7 +138,7 @@ export function createApi({ store, masterPassword, pepper, now = Date.now, send 
     }
     if (!who) {
       for (const [k] of keys) await store.fail(k, now(), WINDOW);
-      return reply(401, { error: 'Nome o codice non corretti.' });
+      return reply(401, { error: isMaster ? 'Password non corretta. Maiuscole e minuscole contano.' : 'Nome o codice non corretti.' });
     }
     await store.tidy(now(), WINDOW);
     const token = randomHex(32);

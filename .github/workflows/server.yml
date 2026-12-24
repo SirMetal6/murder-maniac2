@@ -42,6 +42,14 @@ jobs:
       - run: supabase functions deploy api --yes --project-ref "$PROGETTO" --no-verify-jwt --use-api
       - name: Prova
         run: |
+          # Entra e subito esce con la password salvata: nei registri finisce solo l'esito.
+          risposta=$(jq -n --arg code "$MASTER_PASSWORD" '{type:"login",name:"Mastermind",code:$code}' | curl -sS -X POST -d @- -w '\n%{http_code}' "https://$PROGETTO.supabase.co/functions/v1/api")
+          accesso=$(tail -1 <<< "$risposta")
+          gettone=$(head -1 <<< "$risposta" | jq -r '.token // empty')
+          echo "::add-mask::$gettone"
+          echo "Accesso del Mastermind: $accesso (atteso 200)"
+          [ "$accesso" = 200 ]
+          curl -sS -o /dev/null -X POST -H "authorization: Bearer $gettone" -d '{"type":"logout"}' "https://$PROGETTO.supabase.co/functions/v1/api"
           stato=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -d '{"type":"state"}' "https://$PROGETTO.supabase.co/functions/v1/api")
           echo "Risposta: $stato (attesa 401: il server risponde e chiede di entrare)"
           [ "$stato" = 401 ]

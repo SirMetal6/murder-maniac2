@@ -110,7 +110,7 @@
 .loading { padding: 40vh 20px 0; text-align: center; font-weight: 700; }
 
 .login { min-height: 100svh; padding-top: 92px; } .login form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; width: min(100%, 380px); text-align: left; } .login .field input { background: var(--cream); color: var(--ink); border-color: var(--cream); } .login .field input:focus-visible { outline-color: var(--ink); }
-.login .code { font: 700 1.500rem/1 var(--mono); letter-spacing: 0.14em; } .login-error { font-weight: 700; min-height: 1.500em; } .login .peek { margin-top: auto; }
+.login .code { font: 700 1.500rem/1 var(--mono); letter-spacing: 0.14em; } .show-code { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 700; } .show-code input { width: 26px; height: 26px; margin: 0; accent-color: var(--ink); } .login-error { font-weight: 700; min-height: 1.500em; } .login .peek { margin-top: auto; }
 .moment { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; min-height: 100svh; padding: 64px 24px 0; overflow: clip; background: var(--red); text-align: center; --field: var(--red); }
 .moment h1 { font-size: clamp(3.5rem, 19vw, 8rem); overflow-wrap: break-word; max-width: 100%; font-stretch: 70%; line-height: 0.86; } .moment p { max-width: 26em; font-size: 1.1875rem; font-weight: 600; } .dead-screen { justify-content: space-between; } .moment .peek { margin-bottom: max(-22vw, -100px); }
 .demo-bar label { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; padding: 6px 12px; color: #150f0e; font-weight: 800; }

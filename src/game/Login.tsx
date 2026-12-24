@@ -7,6 +7,7 @@ export function Login({ onEnter }: { onEnter: () => void }) {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
@@ -34,8 +35,9 @@ export function Login({ onEnter }: { onEnter: () => void }) {
           </label>
         )}
         <label className="field">{master ? 'Password' : 'Codice di 6 cifre'}
-          <input key={String(master)} className={master ? undefined : 'code'} type={master ? 'password' : 'text'} inputMode={master ? undefined : 'numeric'} value={code} onChange={(e) => setCode(e.target.value)} autoComplete={master ? 'current-password' : 'off'} required maxLength={master ? 200 : 9} aria-describedby="login-error" />
+          <input key={String(master)} className={master ? undefined : 'code'} type={master && !show ? 'password' : 'text'} inputMode={master ? undefined : 'numeric'} value={code} onChange={(e) => setCode(e.target.value)} autoComplete={master ? 'current-password' : 'off'} autoCapitalize="none" autoCorrect="off" spellCheck={false} required maxLength={master ? 200 : 9} aria-describedby="login-error" />
         </label>
+        {master && <label className="show-code"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />Mostra la password</label>}
         <p id="login-error" className="login-error" role="alert">{error}</p>
         <button className="btn btn-ink" disabled={busy}>{busy ? 'Un attimo…' : 'Entra'}</button>
         <button type="button" className="btn btn-line" onClick={() => { setMaster(!master); setCode(''); setError(''); }}>{master ? 'Sono un giocatore' : 'Sono il Mastermind'}</button>
