@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'react';
+import type { NewCode } from '../../supabase/functions/_shared/api.ts';
+import { DAY, suggestRoles } from '../../supabase/functions/_shared/engine.ts';
+import type { MasterView } from '../../supabase/functions/_shared/views.ts';
+import { ROLES, type RoleId } from '../content/game';
+import type { Act } from './useGame';
+import { Face, Panel, Switch, type Ask } from './ui';
+
+export type AreaProps = { view: MasterView; act: Act; busy: boolean; ask: Ask };
+type MPlayer = MasterView['players'][number];
+const roleName = (id: RoleId | null) => ROLES.find((r) => r.id === id)?.name ?? 'Senza ruolo';
+
+export function Codes({ codes, onClose }: { codes: NewCode[]; onClose: () => void }) {
+  const [copied, setCopied] = useState('');
+  const pretty = (c: string) => `${c.slice(0, 3)} ${c.slice(3)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(codes.map((c) => `${c.name}: ${pretty(c.code)}`).join('\n'));
+      setCopied('Codici copiati.');
+    } catch {
+      setCopied('Copia non riuscita: annotali a mano.');
+    }
+  };
+  return (
+    <Panel title="Codici da consegnare" tone="cream">
+      <p>Dalli a ciascuno in privato. Quando chiudi questo riquadro non si potranno più vedere, solo rigenerare.</p>
+      <ul className="codes">{codes.map((c) => <li key={c.id}><b>{c.name}</b><code>{pretty(c.code)}</code></li>)}</ul>
+      <button type="button" className="btn btn-ink" onClick={copy}>Copia tutti</button>
+      <button type="button" className="btn btn-line dark-line" onClick={onClose}>Li ho consegnati</button>
+      <p role="status">{copied}</p>
+    </Panel>
+  );
+}
+
+function Edit({ p, act, busy, ask, onCodes }: { p: MPlayer; act: Act; busy: boolean; ask: Ask; onCodes: (c: NewCode[]) => void }) {
+  const [name, setName] = useState(p.name);
+  const edit = (patch: Record<string, unknown>) => act({ type: 'editPlayer', id: p.id, patch });
+  const power = p.role === 'sceriffo' ? 'Colpo già usato' : p.role === 'giudice' ? 'Veto già usato' : null;
+  return (
+    <div className="edit">
+      <form className="inline" onSubmit={(e) => { e.preventDefault(); void edit({ name }); }}>
+        <label className="field">Nome<input value={name} maxLength={24} required onChange={(e) => setName(e.target.value)} /></label>
+        <button className="btn btn-quiet" disabled={busy || name.trim() === p.name}>Salva</button>
+      </form>
+      <label className="field">Ruolo
+        <select value={p.role ?? ''} onChange={(e) => edit({ role: e.target.value || null })}>
+          <option value="">Senza ruolo</option>
+          {ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+      </label>
+      <Switch label="In vita" hint={p.alive ? undefined : 'Riportandolo in vita, un delitto non ancora annunciato viene cancellato.'} on={p.alive} disabled={busy} onChange={async (alive) => {
+        if (alive || (await ask({ title: `Eliminare ${p.name}?`, text: 'Diventa subito un fantasma, senza un bollettino.', yes: 'Elimina' }))) void edit({ alive });
+      }} />
+      <Switch label="Può votare" on={p.canVote} disabled={busy} onChange={(canVote) => edit({ canVote })} />
+      {power && <Switch label={power} on={p.abilityUsed} disabled={busy} onChange={(abilityUsed) => edit({ abilityUsed })} />}
+      {p.role === 'sindaco' && (
+        <div className="stepper"><span>Voti da parte</span>
+          <button type="button" aria-label="Un voto in meno" disabled={busy || p.reserve === 0} onClick={() => edit({ reserve: p.reserve - 1 })}>−</button><output>{p.reserve}</output>
+          <button type="button" aria-label="Un voto in più" disabled={busy} onClick={() => edit({ reserve: p.reserve + 1 })}>+</button>
+        </div>
+      )}
+      <button type="button" className="btn btn-quiet" disabled={busy} onClick={async () => {
+        if (!(await ask({ title: `Nuovo codice per ${p.name}?`, text: 'Il codice di prima smette di funzionare e il suo telefono esce dalla partita.', yes: 'Crea il codice' }))) return;
+        const { codes } = await act({ type: 'renewCode', id: p.id });
+        if (codes) onCodes(codes);
+      }}>Nuovo codice</button>
+      <button type="button" className="btn btn-quiet danger" disabled={busy} onClick={async () => {
+        if (await ask({ title: `Togliere ${p.name}?`, text: 'Esce dalla partita con ruolo, voti e appunti. Non si può annullare.', yes: 'Togli dalla partita' })) void act({ type: 'removePlayer', id: p.id });
+      }}>Togli dalla partita</button>
+    </div>
+  );
+}
+
+export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { onCodes: (c: NewCode[]) => void }) {
+  const total = view.players.length;
+  const [names, setNames] = useState('');
+  const [counts, setCounts] = useState(() => suggestRoles(total));
+  const [days, setDays] = useState('7');
+  const [open, setOpen] = useState<string | null>(null);
+  useEffect(() => setCounts(suggestRoles(total)), [total]);
+  const list = names.split(/[\n,;]+/).map((n) => n.trim()).filter(Boolean);
+  const chosen = Object.values(counts).reduce((a, b) => a + b, 0);
+  const setup = view.game.status === 'setup';
+  const ready = total >= 3 && view.players.every((p) => p.role);
+
+  return (
+    <>
+      {setup && (
+        <Panel title="1. Chi gioca">
+          <form onSubmit={async (e) => {
+            e.preventDefault();
+            const { ok, codes } = await act({ type: 'addPlayers', names: list });
+            if (ok) setNames('');
+            if (codes) onCodes(codes);
+          }}>
+            <label className="field">Nomi, uno per riga
+              <textarea rows={5} value={names} onChange={(e) => setNames(e.target.value)} placeholder={'Ada\nBruno\nCarla'} />
+            </label>
+            <button className="btn btn-red" disabled={busy || !list.length}>{list.length > 1 ? `Aggiungi ${list.length} giocatori` : 'Aggiungi'}</button>
+          </form>
+        </Panel>
+      )}
+      {setup && total >= 3 && (
+        <Panel title="2. I ruoli" side={`${chosen} su ${total}`}>
+          <p>La proposta è già bilanciata per {total} giocatori.</p>
+          {ROLES.map((r) => (
+            <div className="stepper" key={r.id}><Face role={r.id} /><span>{r.name}</span>
+              <button type="button" aria-label={`${r.name}: uno in meno`} disabled={counts[r.id] === 0} onClick={() => setCounts({ ...counts, [r.id]: counts[r.id] - 1 })}>−</button><output>{counts[r.id]}</output>
+              <button type="button" aria-label={`${r.name}: uno in più`} onClick={() => setCounts({ ...counts, [r.id]: counts[r.id] + 1 })}>+</button>
+            </div>
+          ))}
+          <button type="button" className="btn btn-red" disabled={busy || chosen !== total} onClick={() => act({ type: 'assignRoles', counts })}>{chosen === total ? 'Mescola e assegna' : chosen < total ? `Mancano ${total - chosen} ruoli` : `${chosen - total} ruoli di troppo`}</button>
+        </Panel>
+      )}
+      {setup && ready && (
+        <Panel title="3. Si comincia">
+          <label className="field">Durata
+            <select value={days} onChange={(e) => setDays(e.target.value)}><option value="1">24 ore</option><option value="3">3 giorni</option><option value="7">7 giorni</option><option value="">Senza limite</option></select>
+          </label>
+          <button type="button" className="btn btn-red" disabled={busy} onClick={() => act({ type: 'start', durationMs: days ? Number(days) * DAY : null })}>Inizia la partita</button>
+        </Panel>
+      )}
+      <Panel title="Giocatori" side={`${view.players.filter((p) => p.alive).length} vivi su ${total}`}>
+        {!total && <p>Ancora nessuno.</p>}
+        <ul className="people">
+          {view.players.map((p) => (
+            <li key={p.id}>
+              <button type="button" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
+                {p.role ? <Face role={p.role} dead={!p.alive} /> : <span className="face" />}
+                <span><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && (p.pending ? ', fantasma in segreto' : ', fantasma')}{!p.canVote && ', senza voto'}</small></span>
+              </button>
+              {open === p.id && <Edit p={p} act={act} busy={busy} ask={ask} onCodes={onCodes} />}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </>
+  );
+}

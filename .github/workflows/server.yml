@@ -1,0 +1,42 @@
+name: Pubblica il server
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/server.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: server
+jobs:
+  pubblica:
+    if: vars.PROGETTO_SUPABASE != ''
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      MASTER_PASSWORD: ${{ secrets.MASTER_PASSWORD }}
+      PROGETTO: ${{ vars.PROGETTO_SUPABASE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Segreti
+        run: |
+          if [ "${#MASTER_PASSWORD}" -lt 12 ]; then echo "::error::MASTER_PASSWORD manca o ha meno di 12 caratteri"; exit 1; fi
+          supabase secrets set --project-ref "$PROGETTO" "MASTER_PASSWORD=$MASTER_PASSWORD"
+          # La chiave dei codici si crea una volta: cambiarla li renderebbe tutti inutili.
+          elenco=$(supabase secrets list --project-ref "$PROGETTO")
+          if ! grep -q CODE_PEPPER <<< "$elenco"; then supabase secrets set --project-ref "$PROGETTO" "CODE_PEPPER=$(openssl rand -hex 32)"; fi
+      - run: supabase functions deploy api --project-ref "$PROGETTO" --no-verify-jwt --use-api
+      - name: Prova
+        run: |
+          stato=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -d '{"type":"state"}' "https://$PROGETTO.supabase.co/functions/v1/api")
+          echo "Risposta: $stato (attesa 401: il server risponde e chiede di entrare)"
+          [ "$stato" = 401 ]

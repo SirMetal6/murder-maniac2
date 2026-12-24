@@ -1,0 +1,5 @@
+project_id = "murder-maniac"
+
+# La funzione controlla da sola chi entra, con le proprie sessioni.
+[functions.api]
+verify_jwt = false

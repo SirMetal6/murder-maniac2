@@ -2,7 +2,9 @@
 
 Gioco dal vivo di deduzione sociale: uno di voi è l'assassino, il telefono custodisce i segreti.
 
-In costruzione. Pronti: stile comune e home. [Progetto](docs/superpowers/specs/2026-12-24-murder-maniac-design.md) · [Piano della home](docs/superpowers/plans/2026-12-24-stile-e-home.md)
+In costruzione. Pronti: home, accessi e partita completa. Mancano notifiche, archivio, classifica e aggiornamenti.
+
+[Collegare il server](docs/supabase.md) · [Progetto](docs/superpowers/specs/2026-12-24-murder-maniac-design.md)
 
 ```bash
 npm install
@@ -11,6 +13,6 @@ npm test         # test
 npm run build    # crea il sito in dist/
 ```
 
-`scripts/check-home.cjs` controlla la home in un browser vero e richiede Playwright.
+Con Playwright installato: `scripts/check-home.cjs` controlla la home, `scripts/check-game.cjs` gioca una partita intera nel browser, `scripts/build-demo.cjs demo.html` crea una demo in un solo file.
 
 Password e chiavi non vanno mai nel repository.

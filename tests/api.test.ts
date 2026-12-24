@@ -1,0 +1,155 @@
+import { PGlite } from '@electric-sql/pglite';
+import { afterAll, beforeEach, describe, expect, test } from 'vitest';
+import { createApi } from '../supabase/functions/_shared/api.ts';
+import { SCHEMA } from '../supabase/functions/_shared/schema.ts';
+import { memoryStore, sqlStore, type Store } from '../supabase/functions/_shared/store.ts';
+
+const db = new PGlite();
+await db.exec(SCHEMA);
+await db.exec(SCHEMA); // rieseguirla non fa danni
+afterAll(() => db.close());
+
+const stores: [string, () => Promise<Store>][] = [
+  ['Postgres', async () => {
+    await db.exec('truncate murder.game, murder.sessions, murder.attempts');
+    return sqlStore(async (text, params) => (await db.query(text, params)).rows as never);
+  }],
+  ['memoria', async () => memoryStore()],
+];
+
+describe.each(stores)('server su %s', (_name, make) => {
+  let now: number, store: Store, api: ReturnType<typeof createApi>;
+  let op = 0;
+  const setup = (masterPassword = 'parola-lunga') => (api = createApi({ store, masterPassword, pepper: 'pepe', now: () => now }));
+  const call = async (body: unknown, token?: string, ip = '1.1.1.1') => {
+    const res = await api(new Request('https://x/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, ...(token ? { authorization: `Bearer ${token}` } : {}) } }));
+    return { status: res.status, ...(await res.json()) };
+  };
+  const act = (token: string, action: unknown, opId = `op${op++}`) => call({ type: 'act', action, opId }, token);
+  const login = (name: string, code: string, ip?: string) => call({ type: 'login', name, code }, undefined, ip);
+
+  beforeEach(async () => {
+    now = Date.UTC(2026, 11, 24, 12);
+    store = await make();
+    setup();
+  });
+
+  const party = async (names = ['Ada', 'Bruno', 'Carla', 'Dino']) => {
+    const master = (await login('mastermind ', 'parola-lunga')).token;
+    const { codes } = await act(master, { type: 'addPlayers', names });
+    return { master, codes: codes as { id: string; name: string; code: string }[] };
+  };
+
+  test('il Mastermind crea i giocatori e riceve i codici una volta sola', async () => {
+    const { master, codes } = await party();
+    expect(codes).toHaveLength(4);
+    for (const c of codes) expect(c.code).toMatch(/^\d{6}$/);
+    const state = await call({ type: 'state' }, master);
+    expect(state.view.kind).toBe('master');
+    for (const c of codes) expect(JSON.stringify(state)).not.toContain(c.code);
+    expect(JSON.stringify((await store.load())!.state)).not.toContain(codes[0].code);
+  });
+
+  test('un giocatore entra con nome e codice, senza badare alle maiuscole', async () => {
+    const { codes } = await party();
+    const res = await login('  aDA ', `${codes[0].code.slice(0, 3)} ${codes[0].code.slice(3)}`);
+    expect(res.view).toMatchObject({ kind: 'player', me: { name: 'Ada' } });
+    expect((await login('Ada', codes[1].code)).status).toBe(401);
+    expect((await call({ type: 'state' })).status).toBe(401);
+    expect((await call({ type: 'state' }, 'inventato')).status).toBe(401);
+  });
+
+  test('dopo 5 errori si aspettano 15 minuti, anche con il codice giusto', async () => {
+    const { codes } = await party();
+    for (let i = 0; i < 5; i++) expect((await login('Ada', '000')).status).toBe(401);
+    expect((await login('Ada', codes[0].code)).status).toBe(429);
+    expect((await login('Bruno', codes[1].code)).status).toBe(200);
+    expect((await login('Ada', codes[0].code, '2.2.2.2')).status).toBe(200);
+    now += 15 * 60_000;
+    expect((await login('Ada', codes[0].code)).status).toBe(200);
+  });
+
+  test('cambiare rete non basta per provare codici all’infinito', async () => {
+    await party();
+    let blocked = 0;
+    for (let i = 0; i < 40; i++) if ((await login('Ada', '000', `9.9.9.${i}`)).status === 429) blocked++;
+    expect(blocked).toBe(10);
+  });
+
+  test('un nome inesistente risponde come un codice sbagliato', async () => {
+    await party();
+    const [a, b] = [await login('Nessuno', '123'), await login('Ada', '123')];
+    expect(a).toEqual(b);
+  });
+
+  test('le sessioni scadono, si chiudono e muoiono con il codice rigenerato', async () => {
+    const { master, codes } = await party();
+    const ada = (await login('Ada', codes[0].code)).token;
+    const { codes: fresh } = await act(master, { type: 'renewCode', id: codes[0].id });
+    expect((await call({ type: 'state' }, ada)).status).toBe(401);
+    expect((await login('Ada', codes[0].code)).status).toBe(401);
+    const again = (await login('Ada', fresh[0].code)).token;
+    expect((await call({ type: 'state' }, again)).status).toBe(200);
+    await call({ type: 'logout' }, again);
+    expect((await call({ type: 'state' }, again)).status).toBe(401);
+    const old = (await login('Bruno', codes[1].code)).token;
+    now += 30 * 86_400_000;
+    expect((await call({ type: 'state' }, old)).status).toBe(401);
+  });
+
+  test('chi viene rimosso esce, e cambiare password chiude le sessioni del Mastermind', async () => {
+    const { master, codes } = await party();
+    const ada = (await login('Ada', codes[0].code)).token;
+    await act(master, { type: 'removePlayer', id: codes[0].id });
+    expect((await call({ type: 'state' }, ada)).status).toBe(401);
+    setup('nuova-parola');
+    expect((await call({ type: 'state' }, master)).status).toBe(401);
+  });
+
+  test('senza una password robusta il Mastermind non entra', async () => {
+    setup('');
+    expect((await login('Mastermind', '')).status).toBe(503);
+  });
+
+  test('un giocatore non comanda e non può fingere impronte o identità', async () => {
+    const { master, codes } = await party();
+    const ada = (await login('Ada', codes[0].code)).token;
+    expect((await act(ada, { type: 'reset', confirm: 'Murder Maniac' })).status).toBe(400);
+    expect((await act(master, { type: 'setCode', id: codes[0].id, codeHash: 'x' })).status).toBe(400);
+    expect((await act(master, { type: 'addPlayers', players: [{ id: 'a', name: 'Z', codeHash: 'x' }] })).status).toBe(400);
+  });
+
+  test('azioni contemporanee contano tutte, doppi invii una volta', async () => {
+    const { master, codes } = await party();
+    await act(master, { type: 'assignRoles', counts: { sceriffo: 1, spia: 1, superstite: 1, maniac: 1 } });
+    await act(master, { type: 'start', durationMs: null });
+    await act(master, { type: 'setRules', rules: { threshold: 4 } });
+    const tokens = await Promise.all(codes.map(async (c) => (await login(c.name, c.code)).token));
+    const done = await Promise.all(tokens.map((t) => act(t, { type: 'askTribunal' })));
+    expect(done.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    expect((await call({ type: 'state' }, master)).view.tribunal.asked).toBe(4);
+    await act(master, { type: 'log', text: 'uno' }, 'stesso');
+    expect((await act(master, { type: 'log', text: 'uno' }, 'stesso')).status).toBe(200);
+    expect((await call({ type: 'state' }, master)).view.log.filter((l: { text: string }) => l.text === 'uno')).toHaveLength(1);
+  });
+
+  test('le scadenze si applicano anche solo guardando', async () => {
+    const { master } = await party();
+    await act(master, { type: 'assignRoles', counts: { superstite: 3, maniac: 1 } });
+    await act(master, { type: 'start', durationMs: 60_000 });
+    now += 60_000;
+    expect((await call({ type: 'state' }, master)).view.game).toMatchObject({ status: 'ended', winner: 'superstiti' });
+    expect((await store.load())!.state.status).toBe('ended');
+  });
+
+  test('richieste storte ricevono un errore, non un guasto', async () => {
+    const { master } = await party();
+    for (const body of [null, [], { type: 'boh' }, { type: 'login' }, { type: 'act' }, { type: 'act', action: { type: 'crime' }, opId: 'z' }, { type: 'act', action: { type: 'constructor' }, opId: 'y' }]) {
+      const res = await call(body, master);
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBeLessThan(500);
+    }
+    const pre = await api(new Request('https://x/api', { method: 'OPTIONS' }));
+    expect(pre.headers.get('access-control-allow-origin')).toBe('*');
+  });
+});

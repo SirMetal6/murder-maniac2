@@ -1,0 +1,114 @@
+import type { Game } from './types.ts';
+
+export type Session = { who: string; expiresAt: number };
+export type Attempts = { fails: number; since: number };
+
+export type Store = {
+  load(): Promise<{ version: number; state: Game } | null>;
+  create(state: Game): Promise<void>;
+  /** Salva solo se nessun altro ha scritto nel frattempo. */
+  save(version: number, state: Game): Promise<boolean>;
+  addSession(tokenHash: string, session: Session): Promise<void>;
+  session(tokenHash: string): Promise<Session | null>;
+  dropSession(tokenHash: string): Promise<void>;
+  dropSessionsOf(who: string): Promise<void>;
+  /** Conta un errore; se il periodo è scaduto riparte da uno. */
+  fail(key: string, now: number, windowMs: number): Promise<void>;
+  attempts(key: string): Promise<Attempts | null>;
+  /** Toglie sessioni e conteggi scaduti. */
+  tidy(now: number, windowMs: number): Promise<void>;
+};
+
+type Query = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
+
+export function sqlStore(query: Query): Store {
+  const parse = (value: unknown) => (typeof value === 'string' ? JSON.parse(value) : value) as Game;
+  return {
+    async load() {
+      const [row] = await query('select version, state from murder.game where id = 1', []);
+      return row ? { version: Number(row.version), state: parse(row.state) } : null;
+    },
+    async create(state) {
+      await query('insert into murder.game (id, state) values (1, $1::text::jsonb) on conflict (id) do nothing', [JSON.stringify(state)]);
+    },
+    async save(version, state) {
+      const rows = await query('update murder.game set state = $1::text::jsonb, version = version + 1 where id = 1 and version = $2::int returning version', [JSON.stringify(state), version]);
+      return rows.length === 1;
+    },
+    async addSession(hash, s) {
+      await query('insert into murder.sessions (token_hash, who, expires_at) values ($1, $2, $3::bigint)', [hash, s.who, s.expiresAt]);
+    },
+    async session(hash) {
+      const [row] = await query('select who, expires_at from murder.sessions where token_hash = $1', [hash]);
+      return row ? { who: String(row.who), expiresAt: Number(row.expires_at) } : null;
+    },
+    async dropSession(hash) {
+      await query('delete from murder.sessions where token_hash = $1', [hash]);
+    },
+    async dropSessionsOf(who) {
+      await query('delete from murder.sessions where who = $1', [who]);
+    },
+    async fail(key, now, windowMs) {
+      await query(
+        `insert into murder.attempts as a (key, fails, since) values ($1, 1, $2::bigint)
+         on conflict (key) do update set
+           fails = case when a.since <= $2::bigint - $3::bigint then 1 else a.fails + 1 end,
+           since = case when a.since <= $2::bigint - $3::bigint then $2::bigint else a.since end`,
+        [key, now, windowMs],
+      );
+    },
+    async attempts(key) {
+      const [row] = await query('select fails, since from murder.attempts where key = $1', [key]);
+      return row ? { fails: Number(row.fails), since: Number(row.since) } : null;
+    },
+    async tidy(now, windowMs) {
+      await query('delete from murder.sessions where expires_at <= $1::bigint', [now]);
+      await query('delete from murder.attempts where since <= $1::bigint', [now - windowMs]);
+    },
+  };
+}
+
+type Memory = { game: { version: number; state: Game } | null; sessions: Record<string, Session>; attempts: Record<string, Attempts> };
+
+/** Per i test e per la demo; "persist" riceve una copia a ogni modifica. */
+export function memoryStore(initial?: Memory, persist: (m: Memory) => void = () => {}): Store {
+  const m: Memory = initial ?? { game: null, sessions: {}, attempts: {} };
+  const done = () => persist(m);
+  return {
+    load: async () => structuredClone(m.game),
+    create: async (state) => {
+      m.game ??= { version: 1, state };
+      done();
+    },
+    save: async (version, state) => {
+      if (m.game?.version !== version) return false;
+      m.game = { version: version + 1, state: structuredClone(state) };
+      done();
+      return true;
+    },
+    addSession: async (hash, s) => {
+      m.sessions[hash] = s;
+      done();
+    },
+    session: async (hash) => m.sessions[hash] ?? null,
+    dropSession: async (hash) => {
+      delete m.sessions[hash];
+      done();
+    },
+    dropSessionsOf: async (who) => {
+      for (const [hash, s] of Object.entries(m.sessions)) if (s.who === who) delete m.sessions[hash];
+      done();
+    },
+    fail: async (key, now, windowMs) => {
+      const a = m.attempts[key];
+      m.attempts[key] = !a || a.since <= now - windowMs ? { fails: 1, since: now } : { ...a, fails: a.fails + 1 };
+      done();
+    },
+    attempts: async (key) => m.attempts[key] ?? null,
+    tidy: async (now, windowMs) => {
+      for (const [k, s] of Object.entries(m.sessions)) if (s.expiresAt <= now) delete m.sessions[k];
+      for (const [k, a] of Object.entries(m.attempts)) if (a.since <= now - windowMs) delete m.attempts[k];
+      done();
+    },
+  };
+}

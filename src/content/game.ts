@@ -1,4 +1,6 @@
-export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' | 'superstite' | 'maniac';
+import type { RoleId } from '../../supabase/functions/_shared/types.ts';
+
+export type { RoleId };
 
 export type Role = {
   id: RoleId;

@@ -1,0 +1,175 @@
+import { apply, DAY, GameError, MIN, nameKey, newGame, settle } from './engine.ts';
+import type { Store } from './store.ts';
+import type { Action, Actor, Ctx, Game } from './types.ts';
+import { masterView, playerView, type View } from './views.ts';
+
+type Options = { store: Store; masterPassword: string; pepper: string; now?: () => number };
+export type NewCode = { id: string; name: string; code: string };
+export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[] };
+
+const WINDOW = 15 * MIN;
+const SESSION = 30 * DAY;
+const MAX_FAILS = 5;
+/** Tetto per nome da qualsiasi rete: con 6 cifre rende inutile tirare a indovinare. */
+const MAX_FAILS_ANYWHERE = 30;
+
+const headers = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'POST, OPTIONS',
+  'cache-control': 'no-store',
+  'content-type': 'application/json; charset=utf-8',
+};
+const reply = (status: number, body: ApiReply) => new Response(JSON.stringify(body), { status, headers });
+
+const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+const randomHex = (n: number) => hex(crypto.getRandomValues(new Uint8Array(n)));
+/** Numero casuale tra 0 (compreso) e 1 (escluso), da fonte sicura: decide ruoli e codici. */
+const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+const newCode = () => String(Math.floor(secureRandom() * 1_000_000)).padStart(6, '0');
+
+export function createApi({ store, masterPassword, pepper, now = Date.now }: Options) {
+  const key = crypto.subtle.importKey('raw', new TextEncoder().encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sign = async (text: string) => hex(new Uint8Array(await crypto.subtle.sign('HMAC', await key, new TextEncoder().encode(text))));
+  const codeHash = (id: string, code: string) => sign(`code:${id}:${code}`);
+  // Cambiare password cambia questa firma, quindi chiude le vecchie sessioni.
+  const masterMark = async () => `master:${await sign(`master:${masterPassword}`)}`;
+  const context = (): Ctx => ({ now: now(), random: secureRandom, id: () => randomHex(6) });
+
+  /** Legge, cambia e salva; se qualcun altro ha scritto nel frattempo riprova da capo. */
+  async function update(change: (g: Game) => Game): Promise<Game> {
+    for (let i = 0; i < 12; i++) {
+      const row = await store.load();
+      if (!row) {
+        await store.create(newGame());
+        continue;
+      }
+      const next = change(row.state);
+      if (next === row.state || (await store.save(row.version, next))) return next;
+      await new Promise((r) => setTimeout(r, Math.random() * 20 * (i + 1)));
+    }
+    throw new GameError('Troppe azioni insieme. Riprova.');
+  }
+
+  const current = () => update((g) => settle(g, now(), context()));
+  const view = (g: Game, actor: Actor): View => (actor.kind === 'master' ? masterView(g, now()) : playerView(g, actor.id, now()));
+
+  async function whoIs(req: Request): Promise<{ actor: Actor; hash: string } | null> {
+    const token = req.headers.get('authorization')?.match(/^Bearer (\w+)$/)?.[1];
+    if (!token) return null;
+    const hash = await sign(`token:${token}`);
+    const session = await store.session(hash);
+    if (!session || session.expiresAt <= now()) return null;
+    if (session.who === (await masterMark())) return { actor: { kind: 'master' }, hash };
+    if (session.who.startsWith('player:')) return { actor: { kind: 'player', id: session.who.slice(7) }, hash };
+    return null;
+  }
+
+  async function login(req: Request, body: Record<string, unknown>) {
+    if (typeof body.name !== 'string' || typeof body.code !== 'string' || body.name.length > 100 || body.code.length > 200) return reply(400, { error: 'Scrivi nome e codice.' });
+    const name = nameKey(body.name);
+    const isMaster = name === 'mastermind';
+    if (isMaster && masterPassword.length < 8) return reply(503, { error: 'La password del Mastermind non è ancora impostata.' });
+
+    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '';
+    const keys = [[await sign(`try:${name}|${ip}`), MAX_FAILS], [await sign(`try:${name}`), MAX_FAILS_ANYWHERE]] as const;
+    for (const [k, max] of keys) {
+      const a = await store.attempts(k);
+      if (a && a.fails >= max && a.since > now() - WINDOW) return reply(429, { error: 'Troppi tentativi. Riprova tra 15 minuti.' });
+    }
+
+    const g = await current();
+    let who = '';
+    let actor: Actor = { kind: 'master' };
+    if (isMaster) {
+      if ((await sign(`master:${body.code}`)) === (await sign(`master:${masterPassword}`))) who = await masterMark();
+    } else {
+      const player = g.players.find((p) => nameKey(p.name) === name);
+      const hash = await codeHash(player?.id ?? '-', body.code.replace(/\D/g, ''));
+      if (player && player.codeHash === hash) {
+        who = `player:${player.id}`;
+        actor = { kind: 'player', id: player.id };
+      }
+    }
+    if (!who) {
+      for (const [k] of keys) await store.fail(k, now(), WINDOW);
+      return reply(401, { error: 'Nome o codice non corretti.' });
+    }
+    await store.tidy(now(), WINDOW);
+    const token = randomHex(32);
+    await store.addSession(await sign(`token:${token}`), { who, expiresAt: now() + SESSION });
+    return reply(200, { token, view: view(g, actor) });
+  }
+
+  /** I codici nascono qui: al motore arrivano solo le impronte. */
+  async function prepare(raw: Record<string, unknown>): Promise<{ action: Action; codes?: NewCode[]; closes?: string }> {
+    if (raw.type === 'addPlayers') {
+      if (!Array.isArray(raw.names) || raw.names.length > 40) throw new GameError('Scrivi i nomi dei giocatori.');
+      const codes = raw.names.map((n) => ({ id: randomHex(6), name: String(n).trim(), code: newCode() }));
+      const players = await Promise.all(codes.map(async (c) => ({ id: c.id, name: c.name, codeHash: await codeHash(c.id, c.code) })));
+      return { action: { type: 'addPlayers', players }, codes };
+    }
+    if (raw.type === 'renewCode') {
+      const id = String(raw.id);
+      const code = newCode();
+      return { action: { type: 'setCode', id, codeHash: await codeHash(id, code) }, codes: [{ id, name: '', code }], closes: id };
+    }
+    if (raw.type === 'setCode') throw new GameError('Azione sconosciuta.');
+    if (raw.type === 'removePlayer') return { action: raw as Action, closes: String(raw.id) };
+    return { action: raw as Action };
+  }
+
+  async function act(actor: Actor, body: Record<string, unknown>) {
+    const raw = body.action as Record<string, unknown> | undefined;
+    if (!raw || typeof raw !== 'object' || typeof body.opId !== 'string' || body.opId.length > 60) return reply(400, { error: 'Richiesta non valida.' });
+    if (actor.kind === 'player' && ['addPlayers', 'renewCode'].includes(String(raw.type))) throw new GameError('Solo il Mastermind può farlo.');
+    const { action, codes, closes } = await prepare(raw);
+    const op = `${actor.kind === 'master' ? 'master' : actor.id}:${body.opId}`;
+    let repeated = false;
+    const g = await update((game) => {
+      repeated = game.ops.includes(op);
+      if (repeated) return game;
+      const next = apply(game, actor, action, context());
+      next.ops = [...next.ops, op].slice(-200);
+      return next;
+    });
+    if (closes) await store.dropSessionsOf(`player:${closes}`);
+    if (codes && !repeated) for (const c of codes) c.name = g.players.find((p) => p.id === c.id)!.name;
+    return reply(200, { view: view(g, actor), ...(codes && !repeated ? { codes } : {}) });
+  }
+
+  return async (req: Request): Promise<Response> => {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (req.method !== 'POST') return reply(405, { error: 'Metodo non valido.' });
+    try {
+      const text = await req.text();
+      if (text.length > 50_000) return reply(413, { error: 'Richiesta troppo lunga.' });
+      let body: Record<string, unknown>;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        return reply(400, { error: 'Richiesta non valida.' });
+      }
+      if (!body || typeof body !== 'object') return reply(400, { error: 'Richiesta non valida.' });
+      if (body.type === 'login') return await login(req, body);
+
+      const me = await whoIs(req);
+      if (!me) return reply(401, { error: 'Sessione scaduta. Entra di nuovo.' });
+      if (body.type === 'logout') {
+        await store.dropSession(me.hash);
+        return reply(200, {});
+      }
+      if (me.actor.kind === 'player') {
+        const { id } = me.actor;
+        if (!(await store.load())?.state.players.some((p) => p.id === id)) return reply(401, { error: 'Non fai più parte della partita.' });
+      }
+      if (body.type === 'state') return reply(200, { view: view(await current(), me.actor) });
+      if (body.type === 'act') return await act(me.actor, body);
+      return reply(400, { error: 'Richiesta non valida.' });
+    } catch (error) {
+      if (error instanceof GameError) return reply(400, { error: error.message });
+      console.error(error);
+      return reply(500, { error: 'Qualcosa non ha funzionato. Riprova.' });
+    }
+  };
+}

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
+import { read, write } from '../storage';
 
 const KEY = 'mm-motion';
 
 /** Interruttore delle animazioni, ricordato sul telefono. */
 export function useMotion() {
-  const [on, setOn] = useState(() => localStorage.getItem(KEY) !== 'off');
+  const [on, setOn] = useState(() => read(KEY) !== 'off');
   useEffect(() => {
     document.documentElement.dataset.motion = on ? 'on' : 'off';
-    localStorage.setItem(KEY, on ? 'on' : 'off');
+    write(KEY, on ? 'on' : 'off');
   }, [on]);
   return { on, toggle: () => setOn(!on) };
 }

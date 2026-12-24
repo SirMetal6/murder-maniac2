@@ -58,6 +58,24 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 .sticky { animation: popup 0.35s var(--spring); }
 .finale.enter .peek { animation: popup 0.5s 0.3s var(--spring) backwards; }
 
+/* Schermate di gioco */
+.sheet > * { animation: settle 0.35s var(--ease) backwards; }
+.sheet > :nth-child(2) { animation-delay: 0.05s; } .sheet > :nth-child(n + 3) { animation-delay: 0.1s; }
+@keyframes settle { from { opacity: 0; transform: translateY(18px); } }
+.role-card { animation: unfold 0.5s var(--ease); transform-origin: left center; }
+@keyframes unfold { from { transform: perspective(1200px) rotateY(-80deg); } }
+.role-card .figure { animation: popup 0.5s 0.2s var(--spring) backwards; }
+.paper { animation: deliver 0.45s var(--spring); }
+@keyframes deliver { from { transform: translateY(-40px) rotate(-3deg); } }
+.file-stamp { animation: press 0.4s 0.15s var(--spring) backwards; }
+@keyframes press { from { opacity: 0; transform: rotate(4deg) scale(2); } }
+.tally li { animation: settle 0.35s calc(0.2s + var(--i) * 0.35s) var(--ease) backwards; }
+.tally i { transform-origin: left; animation: grow 0.5s calc(0.35s + var(--i) * 0.35s) var(--ease) backwards; }
+@keyframes grow { from { transform: scaleX(0); } }
+.moment h1 { animation: press 0.4s var(--spring); } .moment .peek, .login .peek { animation: popup 0.5s 0.25s var(--spring) backwards; }
+.ask[open] { animation: settle 0.25s var(--spring); }
+.alerts p { animation: deliver 0.3s var(--spring); }
+
 :root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { animation: none !important; transition: none !important; }
 :root[data-motion='off'] .wait, :root[data-motion='off'] .wait * { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {

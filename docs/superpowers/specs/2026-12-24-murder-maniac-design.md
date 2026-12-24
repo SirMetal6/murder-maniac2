@@ -1,6 +1,6 @@
 # Murder Maniac: progetto della nuova app
 
-**Stato:** approvato il 24 dicembre 2026, con il sito su GitHub al posto di Cloudflare. La scelta di Supabase per il server è **(proposta)** e va confermata prima della seconda parte.
+**Stato:** approvato il 24 dicembre 2026, con il sito su GitHub al posto di Cloudflare. Supabase confermato per il server.
 
 Le voci segnate **(proposta)** sono scelte di progetto non chieste esplicitamente: vanno controllate in fase di approvazione.
 

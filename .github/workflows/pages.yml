@@ -25,6 +25,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Senza PROGETTO_SUPABASE il sito esce lo stesso, con gli accessi chiusi.
+          VITE_API_URL: ${{ vars.PROGETTO_SUPABASE && format('https://{0}.supabase.co/functions/v1/api', vars.PROGETTO_SUPABASE) || '' }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

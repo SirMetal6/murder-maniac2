@@ -1,0 +1,121 @@
+export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' | 'superstite' | 'maniac';
+export type Side = 'superstiti' | 'maniac';
+export type IntelId = 'marziale' | 'spettro' | 'seduta' | 'satellite' | 'assedio' | 'palese';
+
+export type Player = {
+  id: string;
+  name: string;
+  codeHash: string;
+  role: RoleId | null;
+  alive: boolean;
+  canVote: boolean;
+  abilityUsed: boolean;
+  /** Voti messi da parte dal Sindaco. */
+  reserve: number;
+  notes: string;
+  askedTribunal: boolean;
+  askedIntel: boolean;
+};
+
+export type Bulletin = {
+  id: string;
+  kind: 'crime' | 'shot' | 'verdict' | 'text' | 'intel';
+  publishAt: number;
+  title: string;
+  text: string;
+  victim: string | null;
+  weapon: string;
+  place: string;
+  time: number | null;
+  polluted: boolean;
+  curfew: boolean;
+  showWeapon: boolean;
+  showTime: boolean;
+};
+
+/** target null: "Nessun colpevole". stored: il Sindaco si è astenuto. */
+export type Ballot = { target: string | null; weight: number; stored: boolean; ghost: boolean };
+
+export type Result = {
+  at: number;
+  condemned: string | null;
+  tally: { target: string | null; votes: number }[];
+  /** Presente solo se il voto era palese; mai i voti dei fantasmi. */
+  ballots: { voter: string; target: string | null; stored: boolean }[] | null;
+  vetoed: boolean;
+  /** Diventa vero quando si apre la seduta dopo: il veto non è più possibile. */
+  final: boolean;
+};
+
+export type Rules = {
+  missingIsInnocent: boolean;
+  openVote: boolean;
+  curfew: boolean;
+  curfewFrom: string;
+  curfewTo: string;
+  threshold: number;
+  cooldown: boolean;
+};
+
+export type Game = {
+  name: string;
+  status: 'setup' | 'running' | 'ended';
+  winner: Side | null;
+  pausedAt: number | null;
+  endsAt: number | null;
+  rules: Rules;
+  players: Player[];
+  kills: number;
+  lastKillAt: number | null;
+  polluted: boolean;
+  bulletins: Bulletin[];
+  tribunal: { open: boolean; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null };
+  intel: { id: IntelId; until: number | null }[];
+  spy: { id: string; at: number; kind: 'question' | 'hint'; text: string; answer: string | null }[];
+  log: { id: string; at: number; text: string }[];
+  /** Ultime azioni ricevute: un doppio invio vale una volta sola. */
+  ops: string[];
+};
+
+export type Actor = { kind: 'master' } | { kind: 'player'; id: string };
+export type Ctx = { now: number; random: () => number; id: () => string };
+
+export type PlayerPatch = Partial<Pick<Player, 'name' | 'role' | 'alive' | 'canVote' | 'abilityUsed' | 'reserve'>>;
+
+export type PlayerAction =
+  | { type: 'askTribunal' }
+  | { type: 'askIntel' }
+  | { type: 'vote'; target: string | null; use: number }
+  | { type: 'abstain' }
+  | { type: 'askMaster'; text: string }
+  | { type: 'notes'; text: string };
+
+export type MasterAction =
+  | { type: 'addPlayers'; players: { id: string; name: string; codeHash: string }[] }
+  | { type: 'setCode'; id: string; codeHash: string }
+  | { type: 'removePlayer'; id: string }
+  | { type: 'editPlayer'; id: string; patch: PlayerPatch }
+  | { type: 'assignRoles'; counts: Record<RoleId, number> }
+  | { type: 'start'; durationMs: number | null }
+  | { type: 'pause' }
+  | { type: 'resume' }
+  | { type: 'setTimer'; durationMs: number | null }
+  | { type: 'end'; winner: Side }
+  | { type: 'reset'; confirm: string }
+  | { type: 'setRules'; rules: Partial<Rules> }
+  | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean }
+  | { type: 'shoot'; target: string }
+  | { type: 'publish'; title: string; text: string }
+  | { type: 'editBulletin'; id: string; patch: { title?: string; text?: string; place?: string; publishNow?: boolean } }
+  | { type: 'removeBulletin'; id: string }
+  | { type: 'openTribunal'; minutes: number }
+  | { type: 'closeTribunal' }
+  | { type: 'clearVotes' }
+  | { type: 'veto' }
+  | { type: 'addIntel'; id?: IntelId }
+  | { type: 'removeIntel'; id: IntelId }
+  | { type: 'answerSpy'; id: string; text: string }
+  | { type: 'hintSpy'; text: string }
+  | { type: 'log'; text: string };
+
+export type Action = PlayerAction | MasterAction;

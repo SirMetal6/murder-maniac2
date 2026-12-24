@@ -1,0 +1,100 @@
+import { clock, hasIntel, isOpenVote, quorum, seemsAlive, threshold } from './engine.ts';
+import type { Bulletin, Game } from './types.ts';
+
+export type PublicBulletin = {
+  id: string;
+  kind: Bulletin['kind'];
+  at: number;
+  title: string;
+  text: string;
+  place: string | null;
+  weapon: string | null;
+  time: number | null;
+  curfew: boolean;
+};
+
+const publish = (b: Bulletin): PublicBulletin => ({
+  id: b.id,
+  kind: b.kind,
+  at: b.publishAt,
+  title: b.title,
+  text: b.text,
+  place: b.kind !== 'crime' ? null : b.polluted ? 'Sconosciuto, non rinvenuto' : b.place,
+  weapon: b.showWeapon ? b.weapon : null,
+  time: b.showTime ? b.time : null,
+  curfew: b.curfew,
+});
+
+const base = (g: Game, now: number) => ({
+  now,
+  game: { name: g.name, status: g.status, winner: g.winner, pausedAt: g.pausedAt, endsAt: g.endsAt },
+  bulletins: g.bulletins.filter((b) => b.publishAt <= clock(g, now)).map(publish).sort((a, b) => b.at - a.at),
+  intel: {
+    asked: g.players.filter((p) => p.askedIntel).length,
+    needed: quorum(g, now),
+    active: g.intel.filter((x) => x.until === null || x.until > clock(g, now)),
+  },
+});
+
+/** Tutto ciò che un giocatore può sapere, e niente di più. */
+export function playerView(g: Game, id: string, now: number) {
+  const me = g.players.find((p) => p.id === id)!;
+  const vote = g.tribunal.votes[id];
+  const { last } = g.tribunal;
+  return {
+    kind: 'player' as const,
+    ...base(g, now),
+    players: g.players.map((p) => ({ id: p.id, name: p.name, alive: seemsAlive(g, p, now) })),
+    tribunal: {
+      open: g.tribunal.open,
+      endsAt: g.tribunal.endsAt,
+      asked: g.players.filter((p) => p.askedTribunal).length,
+      needed: threshold(g, now),
+      cast: Object.keys(g.tribunal.votes).length,
+      openVote: isOpenVote(g, now),
+      last: last && { at: last.at, condemned: last.condemned, tally: last.tally, ballots: last.ballots, vetoed: last.vetoed },
+    },
+    me: {
+      id: me.id,
+      name: me.name,
+      role: me.role,
+      alive: me.alive,
+      canVote: me.canVote && (me.alive || hasIntel(g, 'seduta', now)),
+      abilityUsed: me.role === 'maniac' ? g.polluted : me.abilityUsed,
+      reserve: me.reserve,
+      notes: me.notes,
+      askedTribunal: me.askedTribunal,
+      askedIntel: me.askedIntel,
+      vote: vote ? { target: vote.target, weight: vote.weight, stored: vote.stored } : null,
+      mates: me.role === 'maniac' ? g.players.filter((p) => p.role === 'maniac' && p !== me).map((p) => ({ id: p.id, name: p.name, alive: seemsAlive(g, p, now) })) : [],
+      spy: me.role === 'spia' ? g.spy : [],
+    },
+  };
+}
+
+export function masterView(g: Game, now: number) {
+  const alive = g.players.filter((p) => p.alive);
+  const maniacs = alive.filter((p) => p.role === 'maniac').length;
+  const suggest = g.status !== 'running' ? null : maniacs === 0 ? ('superstiti' as const) : maniacs >= alive.length - maniacs ? ('maniac' as const) : null;
+  return {
+    kind: 'master' as const,
+    ...base(g, now),
+    players: g.players.map((p) => {
+      const { codeHash: _code, notes: _notes, ...rest } = p;
+      return { ...rest, pending: !p.alive && seemsAlive(g, p, now) };
+    }),
+    allBulletins: [...g.bulletins].sort((a, b) => b.publishAt - a.publishAt),
+    rules: g.rules,
+    kills: g.kills,
+    lastKillAt: g.lastKillAt,
+    polluted: g.polluted,
+    tribunal: { ...g.tribunal, asked: g.players.filter((p) => p.askedTribunal).length, needed: threshold(g, now) },
+    spy: g.spy,
+    log: [...g.log].reverse(),
+    suggest,
+  };
+}
+
+export type PlayerView = ReturnType<typeof playerView>;
+export type MasterView = ReturnType<typeof masterView>;
+export type View = PlayerView | MasterView;
