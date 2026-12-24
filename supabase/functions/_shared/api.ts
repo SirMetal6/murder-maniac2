@@ -40,7 +40,7 @@ const randomHex = (n: number) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const newCode = () => String(Math.floor(secureRandom() * 1_000_000)).padStart(6, '0');
 
-const SITE = 'https://sirmetal6.github.io/murder-maniac/';
+const SITE = 'https://sirmetal6.github.io/murder-maniac2/';
 
 export function createApi({ store, masterPassword, pepper, now = Date.now, send = webPush(SITE), later = (work) => work, timer = () => false }: Options) {
   const key = crypto.subtle.importKey('raw', new TextEncoder().encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);

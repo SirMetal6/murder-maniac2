@@ -16,7 +16,7 @@
 - Rosso solo per l'azione principale; colori dei ruoli solo su icona ed etichetta.
 - Animazioni da 150 a 500 ms, assenti con "riduci movimento"; al massimo una continua per schermata.
 - Nessuno scorrimento orizzontale a 320px. Zoom libero. Caratteri inclusi nel sito.
-- Percorsi relativi: il sito vive in `/murder-maniac/`.
+- Percorsi relativi: il sito vive in `/murder-maniac2/`.
 
 ## Review Focus
 - Testo ingrandito al 200%: niente testo tagliato o coperto (Task 3).

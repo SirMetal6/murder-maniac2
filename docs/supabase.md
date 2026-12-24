@@ -26,7 +26,7 @@ Non scriverli in chat né nei file.
 Quando il lavoro arriva su `main`, sito e server si pubblicano da soli.
 
 ## 4. Metti l'app sui telefoni
-Indirizzo: `https://sirmetal6.github.io/murder-maniac/`
+Indirizzo: `https://sirmetal6.github.io/murder-maniac2/`
 - **iPhone:** aprilo con Safari, **Condividi → Aggiungi alla schermata Home**, poi apri Maniac da lì ed entra. Su iPhone le notifiche funzionano solo così.
 - **Android:** aprilo con Chrome e usa **Installa l'app**.
 - In **Partita** (o in **Regole**, per il Mastermind) tocca **Attiva le notifiche**: ne arriva subito una di prova.

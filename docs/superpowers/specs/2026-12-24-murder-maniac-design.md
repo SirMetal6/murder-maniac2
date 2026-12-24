@@ -30,7 +30,7 @@ Murder Maniac è un gioco dal vivo: indagini e omicidi avvengono di persona, l'a
 
 ## Tecnica
 - TypeScript ovunque. Interfaccia in React con Vite, indirizzi con `#` perché GitHub Pages non gestisce percorsi propri.
-- Pubblicazione: un'azione di GitHub esegue i test, costruisce il sito e lo pubblica da `main`. Indirizzo: `sirmetal6.github.io/murder-maniac`.
+- Pubblicazione: un'azione di GitHub esegue i test, costruisce il sito e lo pubblica da `main`. Indirizzo: `sirmetal6.github.io/murder-maniac2`.
 - Con il piano gratuito di GitHub, Pages funziona solo se il repository è pubblico.
 - Server: una funzione Supabase è l'unico accesso al database. Le tabelle non sono leggibili direttamente dal sito.
 - Un'operazione ogni minuto pubblica i bollettini programmati, chiude i Tribunali scaduti e conclude la partita a tempo. Le stesse scadenze sono ricontrollate a ogni lettura e applicate una volta sola.
