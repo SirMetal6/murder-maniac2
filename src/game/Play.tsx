@@ -3,11 +3,11 @@ import { Player } from './Player';
 import { useGame } from './useGame';
 
 export function Play({ onExit }: { onExit: () => void }) {
-  const { view, error, offline, busy, act, logout, clearError } = useGame(onExit);
+  const { view, error, offline, busy, act, logout, setFast, clearError } = useGame(onExit);
   return (
     <>
-      {view?.kind === 'player' && <Player view={view} act={act} busy={busy} onLogout={logout} />}
-      {view?.kind === 'master' && <Master view={view} act={act} busy={busy} onLogout={logout} />}
+      {view?.kind === 'player' && <Player onChat={setFast} view={view} act={act} busy={busy} onLogout={logout} />}
+      {view?.kind === 'master' && <Master onChat={setFast} view={view} act={act} busy={busy} onLogout={logout} />}
       {!view && !offline && <p className="loading" role="status">Apro la partita…</p>}
       <div className="alerts">
         {offline && <p role="status">Sei senza connessione. Vedi l’ultima situazione ricevuta.</p>}

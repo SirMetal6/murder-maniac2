@@ -1,5 +1,5 @@
-import { canReport, clock, hasIntel, isOpenVote, quorum, seemsAlive, threshold } from './engine.ts';
-import type { Bulletin, Game } from './types.ts';
+import { canBlackout, canReport, clock, darkness, hasIntel, isOpenVote, quorum, seemsAlive, threshold } from './engine.ts';
+import type { Bulletin, Game, Message } from './types.ts';
 
 export type PublicBulletin = {
   id: string;
@@ -8,7 +8,7 @@ export type PublicBulletin = {
   title: string;
   text: string;
   /** Chi non c'è più: accende la scena sui telefoni degli altri. */
-  victim: { id: string; name: string } | null;
+  victim: { id: string; name: string; words: string | null } | null;
   polluted: boolean;
   weapon: string | null;
   time: number | null;
@@ -21,17 +21,26 @@ const publish = (g: Game) => (b: Bulletin): PublicBulletin => ({
   at: b.publishAt,
   title: b.title,
   text: b.text,
-  victim: g.players.filter((p) => p.id === b.victim).map((p) => ({ id: p.id, name: p.name }))[0] ?? null,
+  victim: g.players.filter((p) => p.id === b.victim).map((p) => ({ id: p.id, name: p.name, words: !p.alive && p.lastWords && !p.lastWords.blocked ? p.lastWords.text || null : null }))[0] ?? null,
   polluted: b.polluted,
   weapon: b.showWeapon && !b.polluted ? b.weapon : null,
   time: b.showTime && !b.polluted ? b.time : null,
   curfew: b.curfew,
 });
 
+export type ChatView = { open: boolean; rev: number; full: boolean; messages: Message[] };
+/** Solo ciò che il telefono non ha ancora; tutto, se nel frattempo qualcosa è stato cancellato. */
+export const chatSince = (c: ChatView, known: unknown): ChatView => {
+  const { rev, seq } = (known ?? {}) as { rev?: unknown; seq?: unknown };
+  return rev === c.rev && typeof seq === 'number' ? { ...c, full: false, messages: c.messages.filter((m) => m.seq > seq) } : c;
+};
+
 const base = (g: Game, now: number) => ({
   now,
   game: { id: g.matchId, name: g.name, status: g.status, winner: g.winner, pausedAt: g.pausedAt, endsAt: g.endsAt },
   bulletins: g.bulletins.filter((b) => b.publishAt <= clock(g, now)).map(publish(g)).sort((a, b) => b.at - a.at),
+  blackout: darkness(g, now),
+  chat: { open: g.rules.chat !== false, rev: g.chat?.rev ?? 0, full: true, messages: g.chat?.messages ?? [] } as ChatView,
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
     needed: quorum(g, now),
@@ -52,6 +61,7 @@ export function playerView(g: Game, id: string, now: number) {
       open: g.tribunal.open,
       openedAt: g.tribunal.openedAt ?? null,
       endsAt: g.tribunal.endsAt,
+      alibis: g.tribunal.alibis ?? [],
       asked: g.players.filter((p) => p.askedTribunal).length,
       needed: threshold(g, now),
       cast: Object.keys(g.tribunal.votes).length,
@@ -69,6 +79,10 @@ export function playerView(g: Game, id: string, now: number) {
       abilityUsed: me.role === 'maniac' ? g.polluted : me.abilityUsed,
       reserve: me.reserve,
       notes: me.notes,
+      marks: me.marks ?? {},
+      lastWords: me.lastWords ?? null,
+      alibis: [...(me.alibis ?? [])].reverse(),
+      canBlackout: canBlackout(g, me),
       askedTribunal: me.askedTribunal,
       askedIntel: me.askedIntel,
       vote: vote ? { target: vote.target, weight: vote.weight, stored: vote.stored } : null,
@@ -89,7 +103,7 @@ export function masterView(g: Game, now: number, reachable: string[] = []) {
     kind: 'master' as const,
     ...base(g, now),
     players: g.players.map((p) => {
-      const { codeHash: _code, notes: _notes, ...rest } = p;
+      const { codeHash: _code, notes: _notes, marks: _marks, alibis: _alibis, ...rest } = p;
       return { ...rest, pending: !p.alive && seemsAlive(g, p, now) };
     }),
     allBulletins: [...g.bulletins].sort((a, b) => b.publishAt - a.publishAt),

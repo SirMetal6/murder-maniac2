@@ -174,3 +174,10 @@ Rivista il 24 dicembre 2026 su richiesta del proprietario: non si compila più a
 
 ## Lasciato a chi costruisce
 Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di quanto scritto sopra.
+
+## Aggiunte: chat, taccuino e Blackout
+
+- **Chat:** unica, per tutti i giocatori e il Mastermind. In partita i fantasmi leggono soltanto. Il Mastermind può chiuderla e cancellare messaggi. Restano gli ultimi 200.
+- **Taccuino e alibi:** privati, nemmeno il Mastermind li vede. L'ora dell'alibi è del server; al Tribunale se ne mostra uno per seduta.
+- **Ultime parole:** al massimo 140 caratteri, escono con la notizia della morte. Il Mastermind le legge prima e può bloccarle.
+- **Blackout:** una volta per partita, per tutta la squadra dei Maniac. Per 30 minuti niente chat e niente richieste; i delitti si annunciano alla fine, tranne quello della Celebrità. Il Mastermind può vietarlo.

@@ -63,7 +63,7 @@ export const ROLES: Role[] = [
     faction: 'maniac',
     power: 'Uccide senza farsi vedere',
     detail:
-      'Conosce i suoi complici. Una volta per partita la squadra può inquinare le prove: arma e ora del delitto restano sconosciute, anche se muore la Celebrità.',
+      'Conosce i suoi complici. Una volta per partita la squadra può inquinare le prove: arma e ora del delitto restano sconosciute, anche se muore la Celebrità. Sempre una volta sola può scatenare un Blackout di 30 minuti: niente chat, niente richieste, e i delitti si scoprono solo quando torna la luce.',
   },
 ];
 

@@ -6,7 +6,7 @@ import { Figure } from '../ui/Figure';
 import { Report } from './Report';
 import { markRole, Reveal, roleSeen } from './Reveal';
 import type { Act } from './useGame';
-import { Panel, when } from './ui';
+import { Panel, useConfirm, when } from './ui';
 
 const CLOSE_AFTER = 30_000;
 
@@ -18,6 +18,7 @@ export function RoleFile({ view, act, busy }: { view: PlayerView; act: Act; busy
   const { me } = view;
   const mark = `${me.id}:${view.game.id}:${me.role}`;
   const [scene, setScene] = useState(false);
+  const { ask, dialog } = useConfirm();
   const reveal = () => {
     if (!roleSeen(mark)) setScene(true);
     setOpen(true);
@@ -63,6 +64,13 @@ export function RoleFile({ view, act, busy }: { view: PlayerView; act: Act; busy
       <button type="button" className="btn btn-red" onClick={() => setOpen(false)}>Chiudi il fascicolo</button>
       <button type="button" className="btn btn-quiet" onClick={() => setScene(true)}>Rivedi la scena</button>
       {me.canReport && view.game.status === 'running' && <Report view={view} act={act} busy={busy} onEdit={setDraft} />}
+      {role.id === 'maniac' && view.game.status === 'running' && (view.me.canBlackout || view.blackout) && (
+        <section className="dark-panel power"><h2>Blackout</h2>
+          <p>{me.canBlackout ? 'Per 30 minuti la chat tace, nessuno può chiedere Tribunale o Intelligence e i delitti restano nascosti. Vale una volta sola per tutta la squadra.' : 'La città è al buio. Approfittane.'}</p>
+          {me.canBlackout && <button type="button" className="btn btn-red" disabled={busy} onClick={async () => { if (await ask({ title: 'Spegnere la città?', text: 'Tutti vedranno il Blackout, nessuno saprà chi è stato. Non si può annullare.', yes: 'Spegni tutto' })) void act({ type: 'blackout' }); }}>Spegni la città</button>}
+        </section>
+      )}
+      {dialog}
       <Panel title="Il tuo potere" side={used ? 'Già usato' : role.id === 'sindaco' ? `${me.reserve} voti da parte` : undefined}>
         <p>{role.detail}</p>
       </Panel>

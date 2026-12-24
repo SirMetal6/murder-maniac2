@@ -3,6 +3,7 @@ import { DAY, HOUR } from '../../supabase/functions/_shared/engine.ts';
 import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { IntelId, Side } from '../../supabase/functions/_shared/types.ts';
 import { WEAPONS } from '../content/game';
+import { Chat } from './Chat';
 import { Results } from './Court';
 import type { AreaProps } from './MasterPlayers';
 import { Notifications } from './Notifications';
@@ -167,7 +168,9 @@ export function MasterCourt({ view, act, busy, ask }: AreaProps) {
 
 const TEMPLATES = ['Tutti in salotto!', 'Mancano pochi voti', 'Aprite l’app', 'Vieni dal Mastermind'];
 
-export function MasterMessages({ view, act, busy }: AreaProps) {
+export function MasterMessages({ view, act, busy, ask }: AreaProps) {
+  const now = useNow(view.now, view.game.pausedAt);
+  const words = view.players.filter((p) => p.lastWords?.text);
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [hint, setHint] = useState('');
@@ -177,6 +180,13 @@ export function MasterMessages({ view, act, busy }: AreaProps) {
   const [ping, setPing] = useState('');
   return (
     <>
+      <div className="chat-box"><Chat view={view} act={act} now={now} onRemove={async (seq) => { if (await ask({ title: 'Cancellare il messaggio?', text: 'Sparisce dai telefoni di tutti.', yes: 'Cancella' })) void act({ type: 'removeChat', seq }); }} /></div>
+      {words.length > 0 && (
+        <Panel title="Ultime parole" side={String(words.length)}>
+          <p>Escono quando si annuncia la morte. Blocca quelle che svelano troppo.</p>
+          <ul className="rows">{words.map((p) => <li key={p.id}><b>{p.name}</b><p>{p.lastWords!.text}</p><Switch label="Si possono leggere" on={!p.lastWords!.blocked} disabled={busy} onChange={(on) => act({ type: 'blockWords', id: p.id, blocked: !on })} /></li>)}</ul>
+        </Panel>
+      )}
       <Panel title="Notifica sul telefono" side={`${view.reachable.length} raggiungibili su ${view.players.length}`}>
         <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'notify', to, text: ping })).ok) setPing(''); }}>
           <div className="buttons">{TEMPLATES.map((t) => <button key={t} type="button" className="mini" onClick={() => setPing(t)}>{t}</button>)}</div>
@@ -247,6 +257,8 @@ export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & {
         <Switch label="Voto palese" hint="Dopo la chiusura tutti vedono chi ha votato chi." on={rules.openVote} disabled={busy} onChange={(openVote) => set({ openVote })} />
         <Switch label="Chi non vota assolve" hint="I voti mancanti valgono “Nessun colpevole”." on={rules.missingIsInnocent} disabled={busy} onChange={(missingIsInnocent) => set({ missingIsInnocent })} />
         <Switch label="24 ore tra i delitti" on={rules.cooldown} disabled={busy} onChange={(cooldown) => set({ cooldown })} />
+        <Switch label="Chat di gruppo" hint="Spenta, scrivi solo tu." on={rules.chat !== false} disabled={busy} onChange={(chat) => set({ chat })} />
+        <Switch label="Blackout dei Maniac" hint="30 minuti al buio, una volta per partita." on={rules.blackout !== false} disabled={busy} onChange={(blackout) => set({ blackout })} />
         <Switch label="Coprifuoco" hint="Segnala i delitti commessi in quelle ore." on={rules.curfew} disabled={busy} onChange={(curfew) => set({ curfew })} />
         {rules.curfew && (
           <div className="pair">

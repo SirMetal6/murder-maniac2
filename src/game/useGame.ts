@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NewCode } from '../../supabase/functions/_shared/api.ts';
 import type { Action } from '../../supabase/functions/_shared/types.ts';
 import type { View } from '../../supabase/functions/_shared/views.ts';
+import { mergeChat } from './Chat';
 import { ApiError, request, setToken } from './client';
 import { disablePush, refreshPush } from './notify';
 
 const EVERY = 10_000;
+/** Con la chat aperta si aggiorna più spesso. */
+const FAST = 3_000;
 
 export type SiteAction = Exclude<Action, { type: 'addPlayers' | 'setCode' }> | { type: 'addPlayers'; names: string[] } | { type: 'renewCode'; id: string };
 export type Act = (action: SiteAction) => Promise<{ ok: boolean; codes?: NewCode[] }>;
@@ -19,18 +22,21 @@ export function useGame(onExit: () => void) {
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const started = useRef(0);
   const shown = useRef(0);
+  const chat = useRef<View['chat'] | undefined>(undefined);
+  const [fast, setFast] = useState(false);
   const exit = useRef(onExit);
   exit.current = onExit;
 
-  const run = useCallback(async (body: unknown) => {
+  const run = useCallback(async (body: Record<string, unknown>) => {
     const turn = ++started.current;
     try {
-      const data = await request(body);
+      const data = await request({ ...body, chat: chat.current && { rev: chat.current.rev, seq: chat.current.messages.at(-1)?.seq ?? 0 } });
       setOffline(false);
       // Una risposta partita prima di quella già mostrata è vecchia.
       if (data.view && turn > shown.current) {
         shown.current = turn;
-        setView(data.view);
+        chat.current = mergeChat(chat.current, data.view.chat);
+        setView({ ...data.view, chat: chat.current });
       }
       return data;
     } catch (e) {
@@ -47,14 +53,14 @@ export function useGame(onExit: () => void) {
   useEffect(() => {
     const refresh = () => document.visibilityState === 'visible' && pending.current.size === 0 && void run({ type: 'state' }).catch(() => {});
     refresh();
-    void refreshPush();
-    const timer = setInterval(refresh, EVERY);
+    const timer = setInterval(refresh, fast ? FAST : EVERY);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [run]);
+  }, [run, fast]);
+  useEffect(() => void refreshPush(), []);
 
   const act: Act = useCallback(async (action) => {
     // Lo stesso tocco ripetuto non conta; azioni diverse si mettono in fila.
@@ -86,5 +92,5 @@ export function useGame(onExit: () => void) {
     exit.current();
   }, []);
 
-  return { view, error, offline, busy, act, logout, clearError: () => setError('') };
+  return { view, error, offline, busy, act, logout, setFast, clearError: () => setError('') };
 }

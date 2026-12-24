@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { Hall, Suspect } from '../ui/Scenes';
+import { MarkBadge } from './Diary';
 import type { Act } from './useGame';
-import { left, Meter, Panel, useNow } from './ui';
+import { left, Meter, Panel, useNow, when } from './ui';
 
 export const canCast = (v: PlayerView) => v.game.status === 'running' && v.tribunal.open && v.me.canVote && !v.me.vote;
 
@@ -36,6 +37,7 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
   const now = useNow(view.now, game.pausedAt);
   const [choice, setChoice] = useState<string | null | undefined>(undefined);
   const [use, setUse] = useState(0);
+  const [proof, setProof] = useState('');
   const name = (id: string | null) => (id === null ? 'Nessun colpevole' : view.players.find((p) => p.id === id)?.name ?? 'Un giocatore uscito');
   const mayor = me.role === 'sindaco' && me.alive;
 
@@ -68,7 +70,7 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
             <legend>Chi è il Maniac?</legend>
             {[...view.players.filter((p) => p.alive && p.id !== me.id).map((p) => p.id), null].map((id) => (
               <label key={String(id)} className={id === null ? 'none' : undefined}>
-                <input type="radio" name="vote" checked={choice === id} onChange={() => setChoice(id)} /><span>{id !== null && <Suspect />}<b>{name(id)}</b>{choice === id && <i className="stamp" aria-hidden="true">{id === null ? 'Assolti' : 'Colpevole'}</i>}</span>
+                <input type="radio" name="vote" checked={choice === id} onChange={() => setChoice(id)} /><span>{id !== null && <Suspect />}<b>{name(id)}</b>{id !== null && <MarkBadge mark={me.marks[id]} />}{choice === id && <i className="stamp" aria-hidden="true">{id === null ? 'Assolti' : 'Colpevole'}</i>}</span>
               </label>
             ))}
           </fieldset>
@@ -80,6 +82,19 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
           <button className="btn btn-red" disabled={busy || choice === undefined}>{choice === undefined ? 'Scegli un nome' : choice === null ? 'Conferma: nessun colpevole' : `Conferma: ${name(choice)}`}</button>
           {mayor && <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => act({ type: 'abstain' })}>Metti da parte il voto</button>}
         </form>
+      )}
+      {t.open && (t.alibis.length > 0 || (me.alive && game.status === 'running')) && (
+        <Panel title="Alibi in aula" side={t.alibis.length ? String(t.alibis.length) : undefined}>
+          {t.alibis.length > 0 && <ul className="proofs">{t.alibis.map((x) => <li key={x.by}><small>{name(x.by)}, {when(x.at)}</small><b>{x.place}</b><p>{x.with.length ? `Dice che c’era anche ${new Intl.ListFormat('it').format(x.with.map(name))}.` : 'Senza testimoni.'}</p></li>)}</ul>}
+          {me.alive && !t.alibis.some((x) => x.by === me.id) && (me.alibis.length ? (
+            <form onSubmit={(e) => { e.preventDefault(); void act({ type: 'showAlibi', id: proof }); }}>
+              <label className="field">Mostra a tutti una voce del tuo diario
+                <select required value={proof} onChange={(e) => setProof(e.target.value)}><option value="">Scegli</option>{me.alibis.map((x) => <option key={x.id} value={x.id}>{when(x.at)}, {x.place}</option>)}</select>
+              </label>
+              <button className="btn btn-cream" disabled={busy || !proof}>Mostra l’alibi</button>
+            </form>
+          ) : <p>Il tuo diario è vuoto: gli alibi si salvano da Appunti.</p>)}
+        </Panel>
       )}
       {t.last && !t.open && <Results last={t.last} name={name} />}
     </>

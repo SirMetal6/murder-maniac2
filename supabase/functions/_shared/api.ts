@@ -3,7 +3,7 @@ import { isPushService, newKeys, validKeys, webPush, type Keys, type Send } from
 import { ranking, record, type Ranking } from './ranking.ts';
 import type { Store } from './store.ts';
 import type { Action, Actor, Ctx, Game, Notice } from './types.ts';
-import { masterView, playerView, type View } from './views.ts';
+import { chatSince, masterView, playerView, type View } from './views.ts';
 
 type Options = {
   store: Store;
@@ -93,7 +93,11 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
   }
 
   const current = () => update((g) => settle(g, now(), context()));
-  const view = async (g: Game, actor: Actor): Promise<View> => {
+  const view = async (g: Game, actor: Actor, known?: unknown): Promise<View> => {
+    const v = await wholeView(g, actor);
+    return { ...v, chat: chatSince(v.chat, known) };
+  };
+  const wholeView = async (g: Game, actor: Actor): Promise<View> => {
     if (actor.kind === 'player') return playerView(g, actor.id, now());
     const ids = (await store.devices(now())).filter((d) => d.who.startsWith('player:')).map((d) => d.who.slice(7));
     return masterView(g, now(), [...new Set(ids)]);
@@ -180,7 +184,7 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
     });
     if (closes) await store.dropSessionsOf(`player:${closes}`);
     if (codes && !repeated) for (const c of codes) c.name = g.players.find((p) => p.id === c.id)!.name;
-    return reply(200, { view: await view(g, actor), ...(codes && !repeated ? { codes } : {}) });
+    return reply(200, { view: await view(g, actor, body.chat), ...(codes && !repeated ? { codes } : {}) });
   }
 
   return async (req: Request): Promise<Response> => {
@@ -230,7 +234,7 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
         await deliver([{ to: who, title: 'Funziona.', body: 'Da ora il Mastermind sa dove trovarti.' }]);
         return reply(200, {});
       }
-      if (body.type === 'state') return reply(200, { view: await view(await current(), me.actor) });
+      if (body.type === 'state') return reply(200, { view: await view(await current(), me.actor, body.chat) });
       if (body.type === 'act') return await act(me.actor, body);
       return reply(400, { error: 'Richiesta non valida.' });
     } catch (error) {

@@ -95,6 +95,15 @@ let screens = 0;
     if ((await page.getByLabel(/Alibi/).inputValue()) !== 'Bruno mente') problems.add('gli appunti si perdono cambiando scheda');
     await check('appunti');
 
+    // Taccuino, alibi, ultime parole e chat.
+    await as(other); await tab('Appunti');
+    await page.getByRole('group', { name: maniac }).getByRole('button', { name: 'Sospetto' }).click();
+    await page.getByLabel('Dove sei adesso?').fill('Terrazza'); await page.locator('.chip', { hasText: spy }).click(); await tap('Salva l’alibi'); await see(`con ${spy}`); await check('taccuino');
+    await as(victim); await tab('Appunti'); await page.getByLabel(/La tua frase/).fill('Ditelo al gatto.'); await tap('Salva'); await see('Pronte');
+    await as(other); await tab('Chat'); await page.getByLabel('Messaggio').fill('Chi ha spento la musica?'); await tap('Invia'); await see('Chi ha spento la musica?');
+    await as('Mastermind'); await tab('Messaggi'); await page.getByRole('textbox', { name: 'Messaggio' }).first().fill('Buona fortuna a tutti.'); await tap('Invia'); await see('Buona fortuna a tutti.');
+    await as(other); await tab('Chat'); await see('Buona fortuna a tutti.'); await check('chat');
+
     // Delitto con ritardo: la vittima lo sa, gli altri no.
     await as(maniac); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io');
     await page.getByLabel('Vittima').selectOption({ label: victim }); await page.getByLabel('Luogo').fill('Cantina'); await tap('Invia la segnalazione'); await see('In attesa del Mastermind'); await check('segnalazione-inviata');
@@ -111,7 +120,7 @@ let screens = 0;
     if (await page.locator('.names .gone').count()) problems.add('la morte trapela prima dell’annuncio');
     await as('Mastermind'); await tab('Delitti'); await tap('Pubblica ora');
     await never('segnala un delitto', 'la segnalazione registrata resta in elenco');
-    await as(other, true); await event.waitFor(); await check('notizia-delitto'); await pass(); await see(`Hanno ucciso ${victim}`); await never('Cantina', 'il luogo si vede nel bollettino'); await check('bollettino');
+    await as(other, true); await event.waitFor(); if (!(await event.getByText('Ditelo al gatto.').count())) problems.add('mancano le ultime parole'); await check('notizia-delitto'); await pass(); await see(`Hanno ucciso ${victim}`); await never('Cantina', 'il luogo si vede nel bollettino'); await check('bollettino');
     await as('Mastermind'); await as(other, true); await page.waitForTimeout(150); if (await event.count()) problems.add('la scena si ripete');
 
     // Risposta alla Spia e messaggio.
@@ -129,6 +138,7 @@ let screens = 0;
       await as(n, true); if (first) { await event.waitFor(); await check('notizia-tribunale'); } await pass(); await see('Si vota!');
       if (first) await check('avviso-voto');
       await tap('Vai al voto');
+      if (first) { if (!(await page.locator('.vote label', { hasText: maniac }).locator('.mark').count())) problems.add('il segno non si vede al voto'); await page.getByLabel(/Mostra a tutti/).selectOption({ index: 1 }); await tap('Mostra l’alibi'); await page.locator('.proofs li').waitFor(); }
       await page.locator('.vote label', { hasText: maniac }).click();
       if (first) await check('voto');
       first = false;
@@ -139,6 +149,13 @@ let screens = 0;
     await see(`Condanna per ${maniac}`);
     await as(other); await tab('Tribunale'); await see(`Condanna per ${maniac}`); await check('verdetto');
     await as('Mastermind'); await tab('Tribunale'); await tap('Usa il veto'); await page.getByRole('dialog').getByRole('button', { name: 'Usa il veto' }).click(); await see('Annullato dal Giudice');
+
+    // Blackout.
+    await as(maniac); await tab('Ruolo'); await page.locator('.file').click(); if (await page.getByRole('dialog').count()) await tap('Lo so solo io');
+    await tap('Spegni la città'); await tap('Spegni tutto'); await event.waitFor(); await pass();
+    await as(other, true); await event.waitFor(); await check('notizia-blackout'); await pass(); await tab('Chat'); await see(/la linea torna tra/); await check('chat-spenta');
+    await tab('Partita'); await check('blackout');
+    await as('Mastermind');
 
     // Regole, Intelligence, colpi e fine.
     await tab('Regole'); await page.getByRole('switch', { name: /Coprifuoco/ }).click(); await page.getByLabel('Dalle').waitFor(); await check('mastermind-regole');

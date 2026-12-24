@@ -12,7 +12,10 @@ const stop = (message: string): never => {
 };
 
 const ROLE_IDS: RoleId[] = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'maniac'];
-const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes'];
+const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout'];
+const MARKS = ['sospetto', 'innocente', 'dubbio'];
+export const BLACKOUT = 30 * MIN;
+const CHAT_KEPT = 200;
 
 export const newGame = (): Game => ({
   matchId: null,
@@ -24,7 +27,7 @@ export const newGame = (): Game => ({
   winner: null,
   pausedAt: null,
   endsAt: null,
-  rules: { missingIsInnocent: false, openVote: false, curfew: false, curfewFrom: '00:00', curfewTo: '08:00', threshold: 2, cooldown: false },
+  rules: { missingIsInnocent: false, openVote: false, curfew: false, curfewFrom: '00:00', curfewTo: '08:00', threshold: 2, cooldown: false, chat: true, blackout: true },
   players: [],
   kills: 0,
   lastKillAt: null,
@@ -32,6 +35,8 @@ export const newGame = (): Game => ({
   bulletins: [],
   reports: [],
   tribunal: { open: false, endsAt: null, votes: {}, last: null },
+  chat: { rev: 0, seq: 0, messages: [] },
+  blackout: null,
   intel: [],
   spy: [],
   log: [],
@@ -84,6 +89,10 @@ export const seemsAlive = (g: Game, p: Player, now: number) =>
   p.alive || g.bulletins.some((b) => b.victim === p.id && b.kind === 'crime' && b.publishAt > clock(g, now));
 
 export const quorum = (g: Game, now: number) => Math.floor(g.players.filter((p) => seemsAlive(g, p, now)).length / 2) + 1;
+
+/** Il Blackout in corso, se c'è. */
+export const darkness = (g: Game, now: number) => (g.blackout && g.status === 'running' && g.blackout.until > clock(g, now) ? g.blackout : null);
+export const canBlackout = (g: Game, p: Player) => p.role === 'maniac' && p.alive && !g.blackout && g.rules.blackout !== false && g.status === 'running';
 
 /** Chi può aver commesso un delitto adesso, secondo ruolo e regole dell'Intelligence. */
 export const canReport = (g: Game, p: Player, now: number) =>
@@ -207,10 +216,32 @@ const whole = (value: unknown, min: number, max: number, what: string) => {
 const duration = (value: unknown) => (value === null ? null : whole(value, MIN, 365 * DAY, 'durata'));
 const find = (g: Game, id: unknown): Player => g.players.find((p) => p.id === id) ?? stop('Giocatore non trovato.');
 
+function chat(g: Game, actor: Actor, raw: unknown, ctx: Ctx) {
+  const me = actor.kind === 'player' ? find(g, actor.id) : null;
+  if (me) {
+    if (g.rules.chat === false) stop('Il Mastermind ha chiuso la chat.');
+    if (g.status === 'running') {
+      if (!me.alive) stop('I fantasmi tacciono.');
+      if (g.pausedAt !== null) stop('La partita è in pausa.');
+      if (darkness(g, ctx.now)) stop('C’è un blackout: la chat non funziona.');
+    }
+  }
+  const text = clean(raw, 500, 'il messaggio');
+  const c = (g.chat ??= { rev: 0, seq: 0, messages: [] });
+  const by = me?.id ?? 'master';
+  if (me && c.messages.filter((m) => m.by === by && m.at > ctx.now - 10_000).length >= 5) stop('Piano: aspetta qualche secondo.');
+  // Un avviso quando la conversazione riparte, non uno per messaggio.
+  const last = c.messages.at(-1);
+  if (!last || last.at < ctx.now - 30 * MIN) for (const to of ['master', ...g.players.map((p) => p.id)]) if (to !== by) tell(g, to, 'Si parla in chat', 'Entra e leggi cosa dicono.');
+  c.messages.push({ seq: ++c.seq, at: ctx.now, by, name: me?.name ?? 'Mastermind', text });
+  c.messages.splice(0, c.messages.length - CHAT_KEPT);
+}
+
 export function apply(game: Game, actor: Actor, action: Action, ctx: Ctx): Game {
   const g = structuredClone(settle(game, ctx.now, ctx));
   const forPlayers = PLAYER_ACTIONS.includes(action?.type);
-  if (actor.kind === 'master') {
+  if (action?.type === 'chat') chat(g, actor, action.text, ctx);
+  else if (actor.kind === 'master') {
     if (forPlayers) stop('Questa azione spetta ai giocatori.');
     asMaster(g, action as MasterAction, ctx);
   } else {
@@ -225,6 +256,26 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   if (a.type === 'notes') {
     if (typeof a.text !== 'string' || a.text.length > 10_000) stop('Appunti troppo lunghi: al massimo 10.000 caratteri.');
     me.notes = a.text;
+    return;
+  }
+  if (a.type === 'mark') {
+    const { id } = find(g, a.id);
+    if (a.value !== null && !MARKS.includes(a.value)) stop('Segno non valido.');
+    me.marks ??= {};
+    if (a.value === null) delete me.marks[id];
+    else me.marks[id] = a.value;
+    return;
+  }
+  if (a.type === 'lastWords') {
+    if (!me.alive) stop('Troppo tardi: i fantasmi tacciono.');
+    const text = typeof a.text === 'string' ? a.text.trim() : '';
+    if (text.length > 140) stop('Ultime parole: al massimo 140 caratteri.');
+    // Se il Mastermind le ha bloccate, riscriverle non basta a farle uscire.
+    me.lastWords = { text, blocked: me.lastWords?.blocked ?? false };
+    return;
+  }
+  if (a.type === 'removeAlibi') {
+    me.alibis = (me.alibis ?? []).filter((x) => x.id !== a.id);
     return;
   }
   if (g.status === 'setup') stop('La partita non è ancora iniziata.');
@@ -270,6 +321,34 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   }
 
   if (!me.alive) stop('I fantasmi tacciono.');
+  if (a.type === 'addAlibi') {
+    const list = (me.alibis ??= []);
+    if (list.length >= 100) stop('Il diario è pieno: cancella qualche voce.');
+    const people = Array.isArray(a.with) ? [...new Set(a.with)].map((id) => find(g, id).id).filter((id) => id !== me.id) : [];
+    list.push({ id: ctx.id(), at: ctx.now, place: clean(a.place, 80, 'il luogo'), with: people });
+    return;
+  }
+  if (a.type === 'showAlibi') {
+    if (!g.tribunal.open) stop('Gli alibi si mostrano a Tribunale aperto.');
+    const shown = (g.tribunal.alibis ??= []);
+    if (shown.some((x) => x.by === me.id)) stop('Hai già mostrato un alibi in questa seduta.');
+    const alibi = me.alibis?.find((x) => x.id === a.id) ?? stop('Alibi non trovato.');
+    shown.push({ ...alibi, by: me.id });
+    return;
+  }
+  if (a.type === 'blackout') {
+    if (me.role !== 'maniac') stop('Solo i Maniac possono farlo.');
+    if (g.rules.blackout === false) stop('In questa partita il Blackout è vietato.');
+    if (g.blackout) stop('Il Blackout è già stato usato.');
+    const until = ctx.now + BLACKOUT;
+    g.blackout = { at: ctx.now, until };
+    for (const b of g.bulletins) if (b.kind === 'crime' && b.publishAt > ctx.now) b.publishAt = Math.max(b.publishAt, until);
+    tell(g, 'players', 'Blackout', 'La città è al buio. Restate vicini.');
+    tell(g, 'master', 'Blackout', 'La città resta al buio per 30 minuti.');
+    note(g, ctx, `${me.name} accende il Blackout.`);
+    return;
+  }
+  if ((a.type === 'askTribunal' || a.type === 'askIntel') && darkness(g, ctx.now)) stop('C’è un blackout: le richieste non partono.');
   if (a.type === 'askTribunal') {
     if (g.tribunal.open) stop('Il Tribunale è già aperto.');
     if (me.askedTribunal) stop('Hai già chiesto la convocazione.');
@@ -399,6 +478,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.tribunal.endsAt !== null) g.tribunal.endsAt += late;
       if (g.lastKillAt !== null) g.lastKillAt += late;
       for (const b of g.bulletins) if (b.publishAt > from) b.publishAt += late;
+      if (g.blackout && g.blackout.until > from) g.blackout.until += late;
       for (const x of g.intel) if (x.until !== null && x.until > from) x.until += late;
       tell(g, 'players', 'Si riprende.', 'La partita è di nuovo in corso.');
       note(g, ctx, 'La partita riprende.');
@@ -424,14 +504,14 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       return;
     case 'reset': {
       if (typeof a.confirm !== 'string' || nameKey(a.confirm) !== nameKey(g.name)) stop('Il nome della partita non corrisponde.');
-      const players = g.players.map((p) => ({ ...p, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0 }));
-      Object.assign(g, newGame(), { players, rules: g.rules, ops: g.ops });
+      const players = g.players.map((p) => ({ ...p, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0, marks: {}, lastWords: null, alibis: [] }));
+      Object.assign(g, newGame(), { chat: { rev: (g.chat?.rev ?? 0) + 1, seq: g.chat?.seq ?? 0, messages: [] }, players, rules: g.rules, ops: g.ops });
       note(g, ctx, 'Partita azzerata.');
       return;
     }
     case 'setRules': {
       const r = a.rules ?? {};
-      for (const key of ['missingIsInnocent', 'openVote', 'curfew', 'cooldown'] as const) if (r[key] !== undefined) g.rules[key] = !!r[key];
+      for (const key of ['missingIsInnocent', 'openVote', 'curfew', 'cooldown', 'chat', 'blackout'] as const) if (r[key] !== undefined) g.rules[key] = !!r[key];
       for (const key of ['curfewFrom', 'curfewTo'] as const) {
         if (r[key] === undefined) continue;
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(r[key]))) stop('Orario non valido.');
@@ -461,7 +541,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (a.pollute) g.polluted = true;
       bulletin(g, ctx, {
         kind: 'crime',
-        publishAt: star ? ctx.now : ctx.now + delay * MIN,
+        publishAt: star ? ctx.now : Math.max(ctx.now + delay * MIN, darkness(g, ctx.now)?.until ?? 0),
         title: `Hanno ucciso ${victim.name}`,
         victim: victim.id,
         killer: killer?.id ?? null,
@@ -516,7 +596,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       running();
       if (g.tribunal.open) stop('Il Tribunale è già aperto.');
       if (g.tribunal.last) g.tribunal.last.final = true;
-      g.tribunal = { ...g.tribunal, open: true, openedAt: ctx.now, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {} };
+      g.tribunal = { ...g.tribunal, open: true, openedAt: ctx.now, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {}, alibis: [] };
       for (const p of g.players) p.askedTribunal = false;
       tell(g, 'players', 'Il Tribunale è aperto', 'Entra e vota: chi è il Maniac?');
       note(g, ctx, 'Il Tribunale si apre.');
@@ -572,6 +652,19 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       const who = a.to === 'players' ? null : find(g, a.to);
       tell(g, who?.id ?? 'players', 'Il Mastermind', text);
       note(g, ctx, `Notifica a ${who?.name ?? 'tutti'}: ${text}`);
+      return;
+    }
+    case 'removeChat': {
+      const c = g.chat;
+      if (!c?.messages.some((m) => m.seq === a.seq)) return stop('Messaggio non trovato.');
+      c.messages = c.messages.filter((m) => m.seq !== a.seq);
+      c.rev++;
+      return;
+    }
+    case 'blockWords': {
+      const p = find(g, a.id);
+      if (!p.lastWords) return stop('Non ha scritto ultime parole.');
+      p.lastWords.blocked = !!a.blocked;
       return;
     }
     case 'log':

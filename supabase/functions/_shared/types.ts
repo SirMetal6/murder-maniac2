@@ -2,6 +2,11 @@ export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' |
 export type Side = 'superstiti' | 'maniac';
 export type IntelId = 'marziale' | 'spettro' | 'seduta' | 'satellite' | 'assedio' | 'palese';
 
+export type Mark = 'sospetto' | 'innocente' | 'dubbio';
+/** L'ora la mette il server: per questo vale come prova. */
+export type Alibi = { id: string; at: number; place: string; with: string[] };
+export type Message = { seq: number; at: number; by: string; name: string; text: string };
+
 export type Player = {
   id: string;
   name: string;
@@ -17,6 +22,11 @@ export type Player = {
   askedIntel: boolean;
   /** Voti dati a un vero Maniac: valgono punti in classifica. */
   goodVotes: number;
+  // I campi facoltativi mancano nelle partite salvate prima che esistessero.
+  marks?: Record<string, Mark>;
+  /** Escono con il bollettino della sua morte, se il Mastermind non le blocca. */
+  lastWords?: { text: string; blocked: boolean } | null;
+  alibis?: Alibi[];
 };
 
 export type Bulletin = {
@@ -77,6 +87,8 @@ export type Rules = {
   curfewTo: string;
   threshold: number;
   cooldown: boolean;
+  chat?: boolean;
+  blackout?: boolean;
 };
 
 export type Game = {
@@ -98,7 +110,11 @@ export type Game = {
   bulletins: Bulletin[];
   /** Manca nelle partite salvate prima che esistessero le segnalazioni. */
   reports?: Report[];
-  tribunal: { open: boolean; openedAt?: number; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null };
+  tribunal: { open: boolean; openedAt?: number; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null; alibis?: (Alibi & { by: string })[] };
+  /** rev cambia quando qualcosa sparisce: chi legge deve ricaricare tutto. */
+  chat?: { rev: number; seq: number; messages: Message[] };
+  /** Potere dei Maniac, uno per partita. */
+  blackout?: { at: number; until: number } | null;
   intel: { id: IntelId; until: number | null }[];
   spy: { id: string; at: number; kind: 'question' | 'hint'; text: string; answer: string | null }[];
   log: { id: string; at: number; text: string }[];
@@ -118,7 +134,13 @@ export type PlayerAction =
   | { type: 'abstain' }
   | { type: 'askMaster'; text: string }
   | { type: 'reportCrime'; victim: string; weapon: string; place: string; time: number; pollute: boolean }
-  | { type: 'notes'; text: string };
+  | { type: 'notes'; text: string }
+  | { type: 'mark'; id: string; value: Mark | null }
+  | { type: 'lastWords'; text: string }
+  | { type: 'addAlibi'; place: string; with: string[] }
+  | { type: 'removeAlibi'; id: string }
+  | { type: 'showAlibi'; id: string }
+  | { type: 'blackout' };
 
 export type MasterAction =
   | { type: 'addPlayers'; players: { id: string; name: string; codeHash: string }[] }
@@ -148,6 +170,11 @@ export type MasterAction =
   | { type: 'removeIntel'; id: IntelId }
   | { type: 'answerSpy'; id: string; text: string }
   | { type: 'hintSpy'; text: string }
+  | { type: 'removeChat'; seq: number }
+  | { type: 'blockWords'; id: string; blocked: boolean }
   | { type: 'log'; text: string };
 
-export type Action = PlayerAction | MasterAction;
+/** L'unica azione che spetta a tutti. */
+export type ChatAction = { type: 'chat'; text: string };
+
+export type Action = PlayerAction | MasterAction | ChatAction;

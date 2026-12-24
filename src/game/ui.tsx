@@ -55,6 +55,7 @@ const icons = {
   role: 'M5 3h9l5 5v13H5zM8 12h8v2H8zm0 4h6v2H8z',
   court: 'm14 3 7 7-2 2-7-7zM9 8l7 7-2 2-7-7zM10 12l2 2-8 8-2-2zM13 20h9v2h-9z',
   notes: 'M4 3h16v18H4zM8 7h8v2H8zm0 4h8v2H8zm0 4h5v2H8z',
+  chat: 'M3 3h18v13H11l-6 5v-5H3zM7 8h10v2H7zm0 3h7v2H7z',
   people: 'M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M1 20c0-4 3-6 7-6s7 2 7 6zM17 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6M17 14q6 0 6 6h-6q0-4-3-5.500z',
   knife: 'M19 2q3 8-6 14l-3-3zM9 12l3 3-1 1-3-3zM7 14l3 3-5 5-3-3z',
   mail: 'M2 5h20v2l-10 6L2 7zM2 9.500l10 6 10-6V19H2z',

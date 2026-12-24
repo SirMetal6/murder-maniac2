@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerView, PublicBulletin } from '../../supabase/functions/_shared/views.ts';
+import { Chat, useUnread } from './Chat';
 import { canCast, Court } from './Court';
 import { Death, forgetDeath } from './Death';
+import { Alibis, LastWords, Suspects } from './Diary';
 import { Intelligence } from './Intelligence';
 import { MomentScene, useMoments } from './Moment';
 import { Notifications } from './Notifications';
@@ -9,7 +11,7 @@ import { RoleFile } from './RoleFile';
 import { left, Panel, Tabs, useConfirm, useNow, when } from './ui';
 import type { Act } from './useGame';
 
-type Tab = 'game' | 'role' | 'court' | 'notes';
+type Tab = 'game' | 'role' | 'court' | 'chat' | 'notes';
 
 export function Bulletins({ list }: { list: PublicBulletin[] }) {
   if (!list.length) return <Panel title="Bollettini"><p>Ancora nessuna notizia. Per ora.</p></Panel>;
@@ -28,6 +30,7 @@ export function Bulletins({ list }: { list: PublicBulletin[] }) {
                 {b.time && <div><dt>Ora</dt><dd>{when(b.time)}</dd></div>}
               </dl>
             )}
+            {b.victim?.words && <blockquote className="quote">{b.victim.words}</blockquote>}
             {b.polluted && <p className="flag">Prove inquinate</p>}
             {b.curfew && <p className="flag">Delitto durante il coprifuoco</p>}
           </li>
@@ -57,9 +60,9 @@ function Notes({ view, act }: { view: PlayerView; act: Act }) {
   }, [text]);
   useEffect(() => () => void save.current(), []);
   return (
-    <Panel title="Appunti" side={<span role="status">{state === 'saved' ? 'Salvati' : state === 'typing' ? 'Sto salvando…' : 'Non salvati'}</span>}>
+    <Panel title="Appunti liberi" side={<span role="status">{state === 'saved' ? 'Salvati' : state === 'typing' ? 'Sto salvando…' : 'Non salvati'}</span>}>
       <label className="field">Alibi, orari, sospetti. Li vedi solo tu.
-        <textarea className="notes" rows={14} maxLength={10_000} value={text} onChange={(e) => { latest.current = e.target.value; setText(e.target.value); setState('typing'); }} />
+        <textarea className="notes" rows={8} maxLength={10_000} value={text} onChange={(e) => { latest.current = e.target.value; setText(e.target.value); setState('typing'); }} />
       </label>
       {state === 'failed' && <button type="button" className="btn btn-cream" onClick={() => void save.current()}>Riprova a salvare</button>}
     </Panel>
@@ -72,6 +75,9 @@ function Overview({ view, act, busy, onVote }: { view: PlayerView; act: Act; bus
   const alive = view.players.filter((p) => p.alive).length;
   return (
     <>
+      {view.blackout && view.blackout.until > now && (
+        <section className="dark-panel"><h2>Blackout</h2><strong role="timer">{left(view.blackout.until - now)}</strong><p>Niente chat e niente richieste. I delitti si scoprono quando torna la luce.</p></section>
+      )}
       {canCast(view) && (
         <Panel title="Si vota!" tone="red"><p>Il Tribunale aspetta la tua scelta.</p><button type="button" className="btn btn-ink" onClick={onVote}>Vai al voto</button></Panel>
       )}
@@ -90,12 +96,15 @@ function Overview({ view, act, busy, onVote }: { view: PlayerView; act: Act; bus
   );
 }
 
-export function Player({ view, act, busy, onLogout }: { view: PlayerView; act: Act; busy: boolean; onLogout: () => void }) {
+export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView; act: Act; busy: boolean; onLogout: () => void; onChat: (open: boolean) => void }) {
   const [tab, setTab] = useState<Tab>('game');
   const [watching, setWatching] = useState(false);
   const { ask, dialog } = useConfirm();
   const { me, game } = view;
   const news = useMoments(view);
+  const now = useNow(view.now, game.pausedAt);
+  const unread = useUnread(view, tab === 'chat');
+  useEffect(() => onChat(tab === 'chat'), [tab]);
   const leave = async () => {
     if (await ask({ title: 'Vuoi uscire?', text: 'Per rientrare ti servirà di nuovo il tuo codice.', yes: 'Esci' })) onLogout();
   };
@@ -124,12 +133,14 @@ export function Player({ view, act, busy, onLogout }: { view: PlayerView; act: A
         {tab === 'game' && <Overview view={view} act={act} busy={busy} onVote={() => go('court')} />}
         {tab === 'role' && <RoleFile view={view} act={act} busy={busy} />}
         {tab === 'court' && <Court view={view} act={act} busy={busy} />}
-        {tab === 'notes' && <Notes view={view} act={act} />}
+        {tab === 'chat' && <Chat view={view} act={act} now={now} />}
+        {tab === 'notes' && <><Suspects view={view} act={act} busy={busy} /><Alibis view={view} act={act} busy={busy} /><LastWords view={view} act={act} busy={busy} /><Notes view={view} act={act} /></>}
       </div>
       <Tabs value={tab} onChange={go} items={[
         { id: 'game', label: 'Partita', icon: 'game' },
         { id: 'role', label: 'Ruolo', icon: 'role' },
         { id: 'court', label: 'Tribunale', icon: 'court', alert: canCast(view) },
+        { id: 'chat', label: 'Chat', icon: 'chat', alert: unread > 0 },
         { id: 'notes', label: 'Appunti', icon: 'notes' },
       ]} />
       {dialog}

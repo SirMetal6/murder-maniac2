@@ -3,12 +3,13 @@ import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { IntelId } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { read, write } from '../storage';
-import { Bang, Chalk, Gavel, Hall, IntelArt, Radar, Suspect, Tape } from '../ui/Scenes';
+import { Bang, Chalk, Gavel, Hall, IntelArt, Radar, Skyline, Suspect, Tape } from '../ui/Scenes';
 import { Letters, longest } from './Reveal';
 import { when } from './ui';
 
 export type Moment =
-  | { kind: 'crime' | 'shot' | 'verdict'; ids: string[]; names: string[]; text: string; weapon: string | null; time: number | null }
+  | { kind: 'crime' | 'shot' | 'verdict'; ids: string[]; names: string[]; text: string; words: string | null; weapon: string | null; time: number | null }
+  | { kind: 'blackout'; ids: string[] }
   | { kind: 'intel'; ids: string[]; id: IntelId }
   | { kind: 'court'; ids: string[]; openVote: boolean };
 
@@ -23,8 +24,10 @@ export function moments(view: PlayerView, seen: string[]): Moment[] {
   if (dead.length) {
     const [last] = dead;
     const one = dead.length === 1;
-    out.push({ kind: last.kind as 'crime', ids: dead.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one ? last.text : '', weapon: one ? last.weapon : null, time: one ? last.time : null });
+    out.push({ kind: last.kind as 'crime', ids: dead.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one ? last.text : '', words: one ? last.victim!.words : null, weapon: one ? last.weapon : null, time: one ? last.time : null });
   }
+  const { blackout } = view;
+  if (blackout && !seen.includes(`dark${blackout.at}`)) out.push({ kind: 'blackout', ids: [`dark${blackout.at}`] });
   const rules = fresh.filter((b) => b.kind === 'intel');
   const id = (Object.keys(INTEL) as IntelId[]).find((k) => INTEL[k].name === rules[0]?.title);
   if (id && view.intel.active.some((x) => x.id === id)) out.push({ kind: 'intel', ids: rules.map((b) => b.id), id });
@@ -68,27 +71,28 @@ export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: M
     box.current!.showModal();
     box.current!.focus();
   }, []);
-  const death = m.kind !== 'intel' && m.kind !== 'court';
+  const death = m.kind !== 'intel' && m.kind !== 'court' && m.kind !== 'blackout';
   const many = death && m.names.length > 1;
-  const title = death ? list(m.names) : m.kind === 'intel' ? INTEL[m.id].name : 'Il Tribunale è aperto';
-  const kicker = death ? (many ? 'Mentre non c’eri' : KICKER[m.kind]) : m.kind === 'intel' ? 'Nuova regola in città' : 'In piedi!';
-  const after = death ? (many ? `Sono ${m.names.length} fantasmi in più.` : (m.kind === 'shot' && m.text) || AFTER[m.kind]) : m.kind === 'intel' ? INTEL[m.id].text : m.openVote ? 'Il voto è palese: tutti vedranno la tua scelta.' : 'Il voto è segreto. Chi è il Maniac?';
+  const title = death ? list(m.names) : m.kind === 'intel' ? INTEL[m.id].name : m.kind === 'blackout' ? 'Blackout' : 'Il Tribunale è aperto';
+  const kicker = death ? (many ? 'Mentre non c’eri' : KICKER[m.kind]) : m.kind === 'intel' ? 'Nuova regola in città' : m.kind === 'blackout' ? 'Qualcuno ha spento la città' : 'In piedi!';
+  const after = death ? (many ? `Sono ${m.names.length} fantasmi in più.` : (m.kind === 'shot' && m.text) || AFTER[m.kind]) : m.kind === 'intel' ? INTEL[m.id].text : m.kind === 'blackout' ? 'Per 30 minuti niente chat e niente richieste. Restate vicini.' : m.openVote ? 'Il voto è palese: tutti vedranno la tua scelta.' : 'Il voto è segreto. Chi è il Maniac?';
   return (
     <dialog ref={box} tabIndex={-1} className={`event play by-${m.kind}${skip ? ' skip' : ''}`} aria-labelledby="event-title" onCancel={(e) => { e.preventDefault(); onDone(); }}>
       <div className="show-text">
         <p className="kicker">{kicker}</p>
         <h2 id="event-title" style={{ ['--len' as string]: longest(title) }}><Letters text={title} /></h2>
-        <p className="after">{after}</p>
+        {death && m.words ? <blockquote className="quote after">{m.words}</blockquote> : <p className="after">{after}</p>}
         {death && (m.weapon || m.time) && <p className="after clue">{[m.weapon, m.time && `ore ${when(m.time)}`].filter(Boolean).join(', ')}</p>}
         {m.kind === 'court' ? (
           <><button type="button" className="btn btn-ink" onClick={onCourt}>{canVote ? 'Vai al voto' : 'Entra in aula'}</button><button type="button" className="btn btn-line dark-line" onClick={onDone}>Più tardi</button></>
-        ) : <button type="button" className={`btn ${m.kind === 'crime' ? 'btn-red' : 'btn-ink'}`} onClick={onDone}>{m.kind === 'intel' ? 'Ricevuto' : 'Continua'}</button>}
+        ) : <button type="button" className={`btn ${m.kind === 'crime' || m.kind === 'blackout' ? 'btn-red' : 'btn-ink'}`} onClick={onDone}>{m.kind === 'intel' ? 'Ricevuto' : 'Continua'}</button>}
       </div>
       <div className="event-art" aria-hidden="true">
         {(m.kind === 'crime' || m.kind === 'shot') && <><Chalk /><Tape /><Tape className="two" /></>}
         {m.kind === 'verdict' && <Suspect bars />}
         {m.kind === 'intel' && <IntelArt id={m.id} />}
         {m.kind === 'court' && <Hall />}
+        {m.kind === 'blackout' && <Skyline />}
       </div>
       <div className="cover scene" aria-hidden="true">
         {m.kind === 'crime' && <div className="photo"><Chalk /><i /></div>}

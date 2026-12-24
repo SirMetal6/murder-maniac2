@@ -76,3 +76,17 @@ export const IntelArt = ({ id }: { id: IntelId }) => <svg viewBox="0 0 120 120" 
 export const PodiumArt = () => (
   <svg viewBox="0 0 120 120" className="podium-art" aria-hidden="true"><path className="i" d="M2 74Q2 66 10 66H40V120H2ZM80 88H110Q118 88 118 96V120H80Z" /><path className="i" d="M40 52Q40 44 48 44H72Q80 44 80 52V120H40Z" /><path className="a" d="m60 2 6 13 14 1.500-10.500 9.500 3 14L60 33l-12.500 7 3-14L40 16.500 54 15z" /><path className="a" d="M56 62H66V96H56Z" /></svg>
 );
+
+const towers = [[0, 70, 46], [50, 30, 52], [106, 88, 40], [150, 10, 56], [210, 60, 44], [258, 36, 42]];
+/** Le finestre si spengono una alla volta, poi si accendono due occhi. */
+export const Skyline = () => (
+  <svg viewBox="0 0 300 220" className="skyline" aria-hidden="true">
+    <circle className="moon" cx="60" cy="0" r="17" />
+    {towers.map(([x, y, w], t) => (
+      <g key={x}><path className="tower" d={`M${x} ${y}H${x + w}V220H${x}Z`} />
+        {Array.from({ length: Math.floor((205 - y) / 24) * 3 }, (_, i) => <rect key={i} className="window" x={x + 6 + (i % 3) * ((w - 8) / 3)} y={y + 10 + Math.floor(i / 3) * 24} width="8" height="13" style={{ ['--i' as string]: (i * 7 + t * 5) % 17 }} />)}
+      </g>
+    ))}
+    <g className="watcher"><path d="M96 104Q122 108 142 126Q136 136 118 134Q98 130 96 104ZM204 104Q178 108 158 126Q164 136 182 134Q202 130 204 104Z" /></g>
+  </svg>
+);
