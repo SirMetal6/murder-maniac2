@@ -129,7 +129,15 @@ Rivisto il 24 dicembre 2026: la prima home era ordinata ma poco riconoscibile.
 - **Testi:** 16px o più per la lettura, 14px il minimo assoluto. Titoli molto pesanti e stretti. Caratteri inclusi nell'app.
 - **Pulsanti:** a pillola, alti almeno 48px, uno solo principale visibile.
 
+## Classifica
+Rivista il 24 dicembre 2026 su richiesta del proprietario: non si compila più a mano.
+- Ogni partita conclusa entra da sola in archivio; se viene riaperta ne esce, perché mostrerebbe i ruoli.
+- Punti: squadra vincente 3, colpo dello Sceriffo su un Maniac 2, in vita alla fine 1, voto contro un vero Maniac 1, delitto 1.
+- Podio animato, dettagli per persona, titoli automatici, partite giocate. Stesso nome, stessa persona.
+
 ## Animazioni
+- **Scoperta del ruolo**, una volta per partita: la lama taglia il sigillo, due occhi si aprono al buio, il colore invade lo schermo e il personaggio salta fuori. Si può saltare e rivedere.
+- **Morte**, una scena per causa: il Maniac al buio, il martello del Tribunale, lo sparo dello Sceriffo.
 - Le lettere del nome cadono una alla volta, il coltello si pianta e il manifesto trema.
 - I sospettati spuntano dal basso e battono le palpebre. È l'unica animazione continua.
 - Le carte dei ruoli entrano in sequenza; ogni oggetto fa il suo gesto una volta, quando arriva sullo schermo.

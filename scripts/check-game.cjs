@@ -80,8 +80,8 @@ let screens = 0;
     await as(maniac); await check('giocatore-partita');
     await tab('Ruolo'); await check('fascicolo-chiuso');
     await never('complici', 'il fascicolo chiuso rivela il ruolo');
-    await page.locator('.file').click(); await see('I tuoi complici'); await see(mate); await check('fascicolo-maniac');
-    await as(spy); await tab('Ruolo'); await page.locator('.file').click();
+    await page.locator('.file').click(); await page.getByRole('dialog').waitFor(); await check('scoperta-ruolo'); await tap('Lo so solo io'); await see('I tuoi complici'); await see(mate); await check('fascicolo-maniac');
+    await as(spy); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io');
     await page.getByLabel('La domanda di oggi').fill('Dov’era Bruno alle nove?'); await tap('Invia la domanda'); await see('In attesa di risposta.');
     await check('fascicolo-spia');
 
@@ -93,11 +93,11 @@ let screens = 0;
 
     // Delitto con ritardo: la vittima lo sa, gli altri no.
     await as('Mastermind'); await tab('Delitti'); await check('mastermind-delitti');
-    await page.getByLabel('Vittima').selectOption({ label: victim }); await page.getByLabel('Luogo').fill('Cantina');
+    await page.getByLabel('Vittima').selectOption({ label: victim }); await page.getByLabel('Luogo').fill('Cantina'); await page.getByLabel('Chi ha colpito').selectOption({ label: mate });
     await tap('Registra il delitto'); await check('conferma');
     await page.getByRole('dialog').getByRole('button', { name: 'Registra il delitto' }).click();
     await see(/Esce tra/);
-    await as(victim); await see(`R.I.P. ${victim}`); await check('morte');
+    await as(victim); await see('Il Maniac ti ha trovato.'); await check('morte');
     await tap('Resta a guardare'); await see('Fantasma');
     await as(maniac); await never(`Hanno ucciso ${victim}`, 'il delitto trapela prima dell’annuncio');
     if (await page.locator('.names .gone').count()) problems.add('la morte trapela prima dell’annuncio');
@@ -138,6 +138,9 @@ let screens = 0;
     await page.getByRole('switch', { name: 'In vita' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Elimina' }).click();
     await see('Nessun Maniac è vivo'); await check('fine-proposta'); await tap('Concludi: vincono i Superstiti'); await see('Hanno vinto i Superstiti');
     await as(other); await see('Vincono i Superstiti'); await check('fine');
+    await page.getByRole('link', { name: 'Guarda la classifica' }).click(); await see('Tutti i punti'); await page.locator('.table summary').first().click(); await page.locator('.archive summary').first().click(); await check('classifica');
+    if ((await page.locator('.archive > li').count()) !== 4) problems.add('la partita finita non è in archivio');
+    await page.goto(`file://${file}#/gioco`);
 
     // Nuovi codici e azzeramento.
     await as('Mastermind'); await page.locator('.people > li > button').first().click(); await tap('Nuovo codice'); await page.getByRole('dialog').getByRole('button', { name: 'Crea il codice' }).click();

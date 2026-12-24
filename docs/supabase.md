@@ -25,7 +25,14 @@ Non scriverli in chat né nei file.
 
 Quando il lavoro arriva su `main`, sito e server si pubblicano da soli.
 
+## 4. Metti l'app sui telefoni
+Indirizzo: `https://sirmetal6.github.io/murder-maniac/`
+- **iPhone:** aprilo con Safari, **Condividi → Aggiungi alla schermata Home**, poi apri Maniac da lì ed entra. Su iPhone le notifiche funzionano solo così.
+- **Android:** aprilo con Chrome e usa **Installa l'app**.
+- In **Partita** (o in **Regole**, per il Mastermind) tocca **Attiva le notifiche**: ne arriva subito una di prova.
+
 ## Da sapere
+- La classifica è pubblica: mostra nomi, ruoli e punti delle partite concluse, mai di quella in corso.
 - Per cambiare la password del Mastermind: aggiorna `MASTER_PASSWORD`, poi **Actions → Pubblica il server → Run workflow**. Chi era dentro come Mastermind esce.
 - Non toccare `CODE_PEPPER` su Supabase: cambiarlo annulla tutti i codici dei giocatori.
 - Il piano gratuito mette in pausa i progetti fermi da circa una settimana. Prima di una partita apri Supabase e, se serve, riattivalo.

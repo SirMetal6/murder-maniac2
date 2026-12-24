@@ -26,6 +26,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "axe-core": "^4.14.1",
     "deno": "^2.9.10",
+    "http_ece": "^1.2.3",
     "jsdom": "^31.3.0",
     "postgres": "^4.3.0",
     "typescript": "^7.1.2",

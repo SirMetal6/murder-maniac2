@@ -5,6 +5,7 @@ import type { IntelId, Side } from '../../supabase/functions/_shared/types.ts';
 import { WEAPONS } from '../content/game';
 import { Results } from './Court';
 import type { AreaProps } from './MasterPlayers';
+import { Notifications } from './Notifications';
 import { left, Meter, Panel, Switch, useNow, when } from './ui';
 
 /** Valore per un campo data e ora, nell'ora del telefono. */
@@ -31,6 +32,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   const [delay, setDelay] = useState('30');
   const [pollute, setPollute] = useState(false);
   const [target, setTarget] = useState('');
+  const [killer, setKiller] = useState('');
   const live = view.game.status === 'running' && view.game.pausedAt === null;
   const now = useNow(view.now, view.game.pausedAt);
   const sheriff = view.players.find((p) => p.role === 'sceriffo' && p.alive && !p.abilityUsed);
@@ -47,8 +49,8 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
           <form onSubmit={async (e) => {
             e.preventDefault();
             if (!(await ask({ title: `Hanno ucciso ${name(victim)}?`, text: star || delay === '0' ? 'Il bollettino esce subito.' : `Lo saprà subito. Gli altri lo scopriranno tra ${delay} minuti.`, yes: 'Registra il delitto' }))) return;
-            const { ok } = await act({ type: 'crime', victim, weapon: weapon || other, place, time: new Date(time).getTime(), delayMin: Number(delay), pollute });
-            if (ok) { setVictim(''); setPlace(''); setPollute(false); setTime(local(Date.now())); }
+            const { ok } = await act({ type: 'crime', victim, weapon: weapon || other, place, time: new Date(time).getTime(), delayMin: Number(delay), pollute, killer: killer || null });
+            if (ok) { setVictim(''); setKiller(''); setPlace(''); setPollute(false); setTime(local(Date.now())); }
           }}>
             <Pick view={view} label="Vittima" value={victim} onChange={setVictim} />
             <label className="field">Arma
@@ -63,6 +65,9 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
               </label>
             )}
             <Switch label="Prove inquinate" hint={view.polluted ? 'Già usato in questa partita.' : 'Nasconde il luogo. Una volta per partita.'} on={pollute} disabled={view.polluted} onChange={setPollute} />
+            <label className="field">Chi ha colpito, per la classifica
+              <select value={killer} onChange={(e) => setKiller(e.target.value)}><option value="">Non indicato</option>{view.players.filter((p) => p.id !== victim && (p.role === 'maniac' || view.intel.active.some((x) => x.id === 'marziale'))).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            </label>
             <button className="btn btn-red" disabled={busy}>Registra il delitto</button>
           </form>
         </Panel>
@@ -142,15 +147,30 @@ export function MasterCourt({ view, act, busy, ask }: AreaProps) {
   );
 }
 
+const TEMPLATES = ['Tutti in salotto!', 'Mancano pochi voti', 'Aprite l’app', 'Vieni dal Mastermind'];
+
 export function MasterMessages({ view, act, busy }: AreaProps) {
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [hint, setHint] = useState('');
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const spy = view.players.find((p) => p.role === 'spia');
+  const [to, setTo] = useState('players');
+  const [ping, setPing] = useState('');
   return (
     <>
-      <Panel title="A tutti">
+      <Panel title="Notifica sul telefono" side={`${view.reachable.length} raggiungibili su ${view.players.length}`}>
+        <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'notify', to, text: ping })).ok) setPing(''); }}>
+          <div className="buttons">{TEMPLATES.map((t) => <button key={t} type="button" className="mini" onClick={() => setPing(t)}>{t}</button>)}</div>
+          <label className="field">A chi
+            <select value={to} onChange={(e) => setTo(e.target.value)}><option value="players">Tutti</option>{view.players.map((p) => <option key={p.id} value={p.id}>{p.name}{!view.reachable.includes(p.id) && ' (notifiche spente)'}</option>)}</select>
+          </label>
+          <label className="field">Messaggio<input required maxLength={160} value={ping} onChange={(e) => setPing(e.target.value)} /></label>
+          <p>Si legge anche a telefono bloccato: niente segreti.</p>
+          <button className="btn btn-red" disabled={busy}>Invia la notifica</button>
+        </form>
+      </Panel>
+      <Panel title="Bollettino per tutti">
         <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'publish', title, text })).ok) { setTitle(''); setText(''); } }}>
           <label className="field">Titolo<input required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
           <label className="field">Testo: indizi, false piste, annunci<textarea required rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} /></label>
@@ -233,6 +253,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & {
           </form>
         )}
       </Panel>
+      <Notifications />
       <Panel title="Registro">
         <form className="inline" onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'log', text: noteText })).ok) setNote(''); }}>
           <label className="field">Aggiungi una nota<input required maxLength={500} value={noteText} onChange={(e) => setNote(e.target.value)} /></label>

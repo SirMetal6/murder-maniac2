@@ -1,11 +1,23 @@
 import { apply, DAY, GameError, MIN, nameKey, newGame, settle } from './engine.ts';
+import { isPushService, newKeys, validKeys, webPush, type Keys, type Send } from './push.ts';
+import { ranking, record, type Ranking } from './ranking.ts';
 import type { Store } from './store.ts';
-import type { Action, Actor, Ctx, Game } from './types.ts';
+import type { Action, Actor, Ctx, Game, Notice } from './types.ts';
 import { masterView, playerView, type View } from './views.ts';
 
-type Options = { store: Store; masterPassword: string; pepper: string; now?: () => number };
+type Options = {
+  store: Store;
+  masterPassword: string;
+  pepper: string;
+  now?: () => number;
+  send?: Send;
+  /** Lascia finire un lavoro dopo la risposta. */
+  later?: (work: Promise<unknown>) => void | Promise<unknown>;
+  /** Vero se il controllo a ogni minuto è attivo. */
+  timer?: () => boolean;
+};
 export type NewCode = { id: string; name: string; code: string };
-export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[] };
+export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[]; ranking?: Ranking; pushKey?: string; timer?: boolean };
 
 const WINDOW = 15 * MIN;
 const SESSION = 30 * DAY;
@@ -28,7 +40,9 @@ const randomHex = (n: number) => hex(crypto.getRandomValues(new Uint8Array(n)));
 const secureRandom = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const newCode = () => String(Math.floor(secureRandom() * 1_000_000)).padStart(6, '0');
 
-export function createApi({ store, masterPassword, pepper, now = Date.now }: Options) {
+const SITE = 'https://sirmetal6.github.io/murder-maniac/';
+
+export function createApi({ store, masterPassword, pepper, now = Date.now, send = webPush(SITE), later = (work) => work, timer = () => false }: Options) {
   const key = crypto.subtle.importKey('raw', new TextEncoder().encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sign = async (text: string) => hex(new Uint8Array(await crypto.subtle.sign('HMAC', await key, new TextEncoder().encode(text))));
   const codeHash = (id: string, code: string) => sign(`code:${id}:${code}`);
@@ -45,14 +59,43 @@ export function createApi({ store, masterPassword, pepper, now = Date.now }: Opt
         continue;
       }
       const next = change(row.state);
-      if (next === row.state || (await store.save(row.version, next))) return next;
+      if (next === row.state) return next;
+      const notices = next.outbox;
+      next.outbox = [];
+      // Partita finita: l'archivio la segue. Se si riapre sparisce, perché mostrerebbe i ruoli.
+      const archive = next.status === 'ended' && next.matchId ? { put: record(next) } : row.state.status === 'ended' && next.status === 'running' ? { drop: next.matchId! } : {};
+      if (await store.save(row.version, next, archive)) {
+        if (notices.length) await later(deliver(notices).catch((e) => console.error(e)));
+        return next;
+      }
       await new Promise((r) => setTimeout(r, Math.random() * 20 * (i + 1)));
     }
     throw new GameError('Troppe azioni insieme. Riprova.');
   }
 
+  const pushKeys = async (): Promise<Keys> => JSON.parse(await store.setting('push', async () => JSON.stringify(await newKeys())));
+
+  /** Una notifica persa non blocca la partita: l'evento resta comunque nell'app. */
+  async function deliver(notices: Notice[]) {
+    const devices = await store.devices(now());
+    if (!devices.length) return;
+    const [keys, master] = [await pushKeys(), await masterMark()];
+    const jobs = notices.flatMap((n) => {
+      const mine = (who: string) => (n.to === 'master' ? who === master : n.to === 'players' ? who.startsWith('player:') : who === `player:${n.to}`);
+      return devices.filter((d) => mine(d.who)).map((d) => ({ d, message: JSON.stringify({ title: n.title, body: n.body }) }));
+    });
+    await Promise.all(jobs.map(async ({ d, message }) => {
+      const result = await send(d, message, keys).catch(() => 'failed' as const);
+      if (result === 'gone') await store.dropDevice(d.endpoint);
+    }));
+  }
+
   const current = () => update((g) => settle(g, now(), context()));
-  const view = (g: Game, actor: Actor): View => (actor.kind === 'master' ? masterView(g, now()) : playerView(g, actor.id, now()));
+  const view = async (g: Game, actor: Actor): Promise<View> => {
+    if (actor.kind === 'player') return playerView(g, actor.id, now());
+    const ids = (await store.devices(now())).filter((d) => d.who.startsWith('player:')).map((d) => d.who.slice(7));
+    return masterView(g, now(), [...new Set(ids)]);
+  };
 
   async function whoIs(req: Request): Promise<{ actor: Actor; hash: string } | null> {
     const token = req.headers.get('authorization')?.match(/^Bearer (\w+)$/)?.[1];
@@ -98,7 +141,7 @@ export function createApi({ store, masterPassword, pepper, now = Date.now }: Opt
     await store.tidy(now(), WINDOW);
     const token = randomHex(32);
     await store.addSession(await sign(`token:${token}`), { who, expiresAt: now() + SESSION });
-    return reply(200, { token, view: view(g, actor) });
+    return reply(200, { token, view: await view(g, actor) });
   }
 
   /** I codici nascono qui: al motore arrivano solo le impronte. */
@@ -135,7 +178,7 @@ export function createApi({ store, masterPassword, pepper, now = Date.now }: Opt
     });
     if (closes) await store.dropSessionsOf(`player:${closes}`);
     if (codes && !repeated) for (const c of codes) c.name = g.players.find((p) => p.id === c.id)!.name;
-    return reply(200, { view: view(g, actor), ...(codes && !repeated ? { codes } : {}) });
+    return reply(200, { view: await view(g, actor), ...(codes && !repeated ? { codes } : {}) });
   }
 
   return async (req: Request): Promise<Response> => {
@@ -152,6 +195,12 @@ export function createApi({ store, masterPassword, pepper, now = Date.now }: Opt
       }
       if (!body || typeof body !== 'object') return reply(400, { error: 'Richiesta non valida.' });
       if (body.type === 'login') return await login(req, body);
+      if (body.type === 'ranking') return reply(200, { ranking: ranking(await store.matches()) });
+      // Chiamata ogni minuto dal database: applica le scadenze e fa partire le notifiche.
+      if (body.type === 'tick') {
+        await current();
+        return reply(200, { timer: timer() });
+      }
 
       const me = await whoIs(req);
       if (!me) return reply(401, { error: 'Sessione scaduta. Entra di nuovo.' });
@@ -163,7 +212,23 @@ export function createApi({ store, masterPassword, pepper, now = Date.now }: Opt
         const { id } = me.actor;
         if (!(await store.load())?.state.players.some((p) => p.id === id)) return reply(401, { error: 'Non fai più parte della partita.' });
       }
-      if (body.type === 'state') return reply(200, { view: view(await current(), me.actor) });
+      if (body.type === 'pushKey') return reply(200, { pushKey: (await pushKeys()).publicKey });
+      if (body.type === 'subscribe') {
+        const { endpoint, p256dh, auth } = body as Record<string, string>;
+        if (typeof endpoint !== 'string' || endpoint.length > 2000 || !isPushService(endpoint) || typeof p256dh !== 'string' || typeof auth !== 'string' || !validKeys(p256dh, auth)) return reply(400, { error: 'Questo browser non riceve le notifiche.' });
+        await store.addDevice(me.hash, { endpoint, p256dh, auth });
+        return reply(200, {});
+      }
+      if (body.type === 'unsubscribe') {
+        await store.dropDevice(String(body.endpoint));
+        return reply(200, {});
+      }
+      if (body.type === 'testPush') {
+        const who = me.actor.kind === 'master' ? 'master' : me.actor.id;
+        await deliver([{ to: who, title: 'Funziona.', body: 'Da ora il Mastermind sa dove trovarti.' }]);
+        return reply(200, {});
+      }
+      if (body.type === 'state') return reply(200, { view: await view(await current(), me.actor) });
       if (body.type === 'act') return await act(me.actor, body);
       return reply(400, { error: 'Richiesta non valida.' });
     } catch (error) {

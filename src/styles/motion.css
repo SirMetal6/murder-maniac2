@@ -76,6 +76,49 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 .ask[open] { animation: settle 0.25s var(--spring); }
 .alerts p { animation: deliver 0.3s var(--spring); }
 
+/* Scoperta del ruolo: sigillo, lama, occhi al buio, colore, personaggio. */
+.reveal .seal { animation: hold 1.55s linear; }
+@keyframes hold { from, to { visibility: visible; } }
+.reveal .seal b { animation: press 0.35s var(--spring), tremble 0.12s 0.45s 4 linear; }
+@keyframes tremble { 25% { transform: rotate(-8deg) translate(-7px, 4px); } 75% { transform: rotate(-7deg) translate(7px, -4px); } }
+.seal .slash { animation: cut 0.32s 0.85s var(--ease) backwards; }
+@keyframes cut { from { transform: rotate(-24deg) scaleX(0); } 60% { transform: rotate(-24deg) scaleX(1); } to { transform: rotate(-24deg) scaleX(1) scaleY(0); } }
+.seal i:nth-child(1) { animation: open-up 0.5s 1.05s cubic-bezier(0.6, 0, 0.9, 0.4) both; } .seal i:nth-child(2) { animation: open-down 0.5s 1.05s cubic-bezier(0.6, 0, 0.9, 0.4) both; }
+@keyframes open-up { to { transform: translate(-12%, -70%) rotate(-7deg); } } @keyframes open-down { to { transform: translate(12%, 70%) rotate(7deg); } }
+.reveal .figure :is(.a, .b, .f, .line) { animation: hidden 2.75s step-end; } @keyframes hidden { from, to { opacity: 0; } }
+.reveal .eyes { animation: wake 0.35s 1.7s var(--spring) backwards, blink 0.6s 2.15s, blink 4.6s 4s infinite; } @keyframes wake { from { transform: scaleY(0); } }
+.reveal .is-celebrita .pupil { animation: glow 2.75s step-end; } @keyframes glow { from, to { fill: var(--cream); } }
+.reveal .flood { animation: flood 0.7s 2.75s cubic-bezier(0.5, 0, 0.2, 1) backwards; } @keyframes flood { from { clip-path: circle(0 at 50% 72%); } to { clip-path: circle(150% at 50% 72%); } }
+.reveal .figure { animation: leap 0.7s 2.85s var(--spring); } @keyframes leap { 30% { transform: translateY(8%) scale(1.08, 0.88); } 65% { transform: translateY(-13%) scale(0.95, 1.06); } }
+.reveal .kicker, .reveal .goal, .reveal .btn { animation: rise 0.45s 3.2s var(--ease) backwards; } .reveal .goal { animation-delay: 4s; } .reveal .btn { animation-delay: 4.2s; }
+.reveal .glyph { animation: slam 0.42s calc(3.3s + var(--i) * 0.055s) var(--spring) backwards; } @keyframes slam { from { opacity: 0; transform: translateY(-120%) rotate(-20deg) scale(1.5); } }
+.reveal .skip-btn { animation: hold 4s linear; }
+
+/* Morte: prima la scena, poi il personaggio cade e resta il fantasma. */
+.play { --t: 2.5s; } .play.by-verdict { --t: 2s; } .play.by-shot { --t: 1.5s; } .play.by-other { --t: 0.7s; }
+.play .scene { animation: hold var(--t) linear; }
+.play .stalker { animation: stalk 2.1s cubic-bezier(0.7, 0, 0.9, 0.5) both; } @keyframes stalk { from { transform: scale(0.35); } 45% { transform: scale(0.5); } to { transform: scale(3.6) translateY(10%); } }
+.play .stalker .grin { animation: hidden 0.9s step-end; } .play .stalker .eyes { animation: wake 0.3s 0.25s var(--spring) backwards; }
+.play .scene .slash { animation: cut 0.3s 1.95s var(--ease) backwards; } .play .scene .two { animation: cut-two 0.3s 2.15s var(--ease) backwards; }
+@keyframes cut-two { from { transform: rotate(31deg) scaleX(0); } 60% { transform: rotate(31deg) scaleX(1); } to { transform: rotate(31deg) scaleX(1) scaleY(0); } }
+.play .gavel .arm { animation: gavel 0.75s 0.2s 2 cubic-bezier(0.6, 0, 0.9, 0.5) backwards; } @keyframes gavel { from { transform: rotate(0); } 45% { transform: rotate(38deg); } 72%, to { transform: rotate(-14deg) translateY(14px); } }
+.play .gavel .burst { animation: burst 0.75s 0.2s 2 backwards; } @keyframes burst { from, 71% { opacity: 0; } 74% { opacity: 1; } to { opacity: 0; } }
+.play .gavel { animation: shake 0.3s 0.74s linear, shake 0.35s 1.49s linear; }
+.play .bang { animation: bang 0.9s 0.6s var(--spring) both; } @keyframes bang { from { opacity: 0; transform: scale(0.05) rotate(-30deg); } 5% { opacity: 1; } 45% { transform: scale(1.1); } to { transform: scale(1.25); } }
+.play .living { animation: hold 0.75s var(--t) linear; } .play .living .figure { transform-origin: 50% 100%; animation: strike-down 0.75s var(--t) cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+@keyframes strike-down { 12% { transform: translateX(-9%) rotate(-5deg); } 24% { transform: translateX(8%) rotate(6deg); } 40% { transform: none; } to { transform: rotate(94deg) translateY(12%); } }
+.play .soul { animation: ascend 1.3s calc(var(--t) + 0.85s) var(--ease) backwards; } @keyframes ascend { from { opacity: 0; transform: translateY(45%) scale(0.8); } 60% { transform: translateY(-7%); } }
+.play .kicker { animation: rise 0.4s calc(var(--t) + 0.9s) var(--ease) backwards; }
+.play h1 { animation: press 0.4s calc(var(--t) + 1.2s) var(--spring) backwards; } .play .glyph { animation: slam 0.4s calc(var(--t) + 1.4s + var(--i) * 0.06s) var(--spring) backwards; }
+.play .after, .play .btn { animation: rise 0.45s calc(var(--t) + 2.1s) var(--ease) backwards; } .play .skip-btn { animation: hold calc(var(--t) + 2s) linear; }
+
+/* Podio: terzo, secondo, poi il primo con i coriandoli. */
+.podium li { --d: 0.2s; } .podium .step-2 { --d: 0.6s; } .podium .step-1 { --d: 1.05s; }
+.podium .block { transform-origin: bottom; animation: stand 0.55s var(--d) var(--spring) backwards; } @keyframes stand { from { transform: scaleY(0); } }
+.podium .winner .figure { animation: popup 0.55s calc(var(--d) + 0.35s) var(--spring) backwards; }
+.confetti i { animation: confetti 2.6s calc(1.6s + var(--late) * 0.07s) cubic-bezier(0.3, 0.2, 0.7, 1); } @keyframes confetti { from { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; transform: translateY(620px) rotate(700deg); } }
+.table > li { animation: settle 0.4s calc(var(--i) * 0.06s) var(--ease) backwards; } .bar { animation: grow-part 0.8s calc(0.3s + var(--i) * 0.06s) var(--ease) backwards; } @keyframes grow-part { from { transform: scaleX(0); } }
+
 :root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { animation: none !important; transition: none !important; }
 :root[data-motion='off'] .wait, :root[data-motion='off'] .wait * { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {

@@ -1,0 +1,49 @@
+/* Scene a tutto schermo e classifica. Senza animazioni si vede subito la fine della scena. */
+.steps { padding-left: 1.4em; list-style: decimal; } .steps li { padding-left: 4px; }
+.word { display: inline-block; white-space: nowrap; } .glyph { display: inline-block; }
+.kicker { font-weight: 800; font-size: 1.25rem; }
+.cover { position: fixed; z-index: 20; inset: 0; overflow: hidden; visibility: hidden; }
+.skip-btn { position: fixed; z-index: 21; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 22px; border: 0; border-radius: var(--pill); background: #150f0ecc; color: var(--cream); font-weight: 800; visibility: hidden; }
+.slash { position: absolute; left: -20%; top: 50%; width: 140%; height: 12px; border-radius: 50%; background: var(--cream); transform: rotate(-24deg) scaleX(0); }
+.slash.two { transform: rotate(31deg) scaleX(0); }
+.skip, .skip * { animation: none !important; }
+
+.reveal { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: calc(40px + env(safe-area-inset-top)) 20px 0; border: 0; overflow: hidden auto; background: #050303; color: var(--ink); text-align: center; }
+.reveal[open] { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.reveal.light { color: var(--cream); } .reveal > :not(.cover, .flood, .skip-btn) { position: relative; z-index: 1; flex: none; }
+.flood { position: fixed; inset: 0; background: var(--field); }
+.reveal h2 { font-size: clamp(3.5rem, 19vw, 9rem); font-stretch: 70%; line-height: 0.86; letter-spacing: -0.02em; } .reveal .goal { max-width: 22em; margin: 14px auto 0; font-weight: 700; font-size: 1.1875rem; line-height: 1.3; }
+.reveal .figure { order: 3; width: min(66vw, 38dvh, 320px); margin-top: auto; margin-bottom: max(-14vw, -70px); }
+.seal i { position: absolute; inset: 0; display: grid; place-items: center; background: var(--red); color: var(--cream); clip-path: polygon(0 0, 100% 0, 100% 38%, 0 62%); }
+.seal i + i { clip-path: polygon(0 62%, 100% 38%, 100% 100%, 0 100%); }
+.seal b { padding: 12px 24px; border: 8px solid; border-radius: 14px; font-size: clamp(3rem, 15vw, 7rem); font-weight: 900; font-stretch: 72%; font-style: normal; line-height: 0.95; text-align: center; transform: rotate(-8deg); }
+
+.dead-screen .show-text { display: grid; justify-items: center; gap: 20px; } .dead-screen .after { font-size: 1.0625rem; }
+.grave { position: relative; width: min(62vw, 34svh, 280px); margin-bottom: max(-12vw, -56px); } .living { position: absolute; inset: 0; visibility: hidden; }
+.scene { display: grid; place-items: center; background: #050303; } .by-verdict .scene { background: var(--cream); } .by-other .scene { background: #050303; }
+.stalker { --field: #050303; --ink: #050303; width: min(70vw, 340px); } .stalker .eye { fill: #ff2d42; } .stalker .knife { opacity: 0; }
+.gavel { width: min(86vw, 460px); overflow: visible; fill: var(--ink); } .gavel .band { fill: var(--red); } .gavel .burst { fill: none; stroke: var(--red); stroke-width: 8; stroke-linecap: round; } .gavel .arm { transform-origin: 185px 67px; transform: rotate(-14deg) translateY(14px); }
+.bang { width: min(84vw, 560px); overflow: visible; fill: var(--cream); } .bang text { fill: var(--red); font: 900 44px/1 var(--sans); font-stretch: 72%; }
+
+.rank-hero, .rank-teaser { --field: #ffc533; position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 96px 20px 0; overflow: clip; background: #ffc533; color: var(--ink); text-align: center; }
+.rank-hero h1, .rank-teaser h2 { font-size: clamp(3rem, 14vw, 7.500rem); font-stretch: 70%; letter-spacing: -0.02em; line-height: 0.88; } .rank-hero p { max-width: 24em; font-weight: 700; font-size: 1.1875rem; }
+.rank-hero :focus-visible, .rank-teaser :focus-visible { outline-color: var(--ink); } .rank-hero .peek { margin-top: 24px; margin-bottom: max(-46vw, -216px); }
+.rank-teaser { padding-block: 72px; } .rank-teaser .btn { margin-top: 8px; }
+.podium { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; width: min(100%, 720px); } .podium.of-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px; } .podium.of-1 { grid-template-columns: minmax(0, 1fr); max-width: 240px; }
+.podium .step-1 { order: 2; } .podium .step-2 { order: 1; } .podium .step-3 { order: 3; }
+.winner { display: grid; justify-items: center; overflow: clip; overflow-clip-margin: 40px; } .winner .figure { width: 78%; margin-bottom: -52%; } .step-1 .winner .figure { width: 96%; margin-bottom: -58%; }
+.block { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 6px 20px; border-radius: 22px 22px 0 0; background: var(--ink); color: var(--cream); font-weight: 700; } .rank-teaser .block { border-radius: 22px; }
+.block .place { font-size: clamp(3.5rem, 17vw, 7rem); font-weight: 900; font-stretch: 70%; line-height: 0.8; color: var(--field); } .block .place + strong { margin-top: 8px; } .block strong { max-width: 100%; font-size: 1.25rem; line-height: 1.1; }
+.step-1 .block { min-height: 240px; } .step-2 .block { min-height: 190px; } .step-3 .block { min-height: 160px; } .podium .step-3 .block .place, .podium .step-1 .block .place { color: var(--cream); } .podium .step-1 .block .place { color: #ffc533; }
+.confetti { position: absolute; inset: 0; pointer-events: none; } .confetti i { position: absolute; top: -30px; left: calc(3% + var(--i) * 5.4%); width: 14px; height: 24px; border-radius: 3px; background: var(--red); opacity: 0; } .confetti i:nth-child(3n) { background: var(--ink); } .confetti i:nth-child(3n + 1) { background: var(--cream); }
+.rank-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 72px; max-width: 800px; padding-block: 64px 96px; } .rank-body h2 { margin-bottom: 24px; font-size: clamp(2.25rem, 9vw, 3.75rem); font-stretch: 75%; letter-spacing: -0.02em; line-height: 0.95; }
+.table, .archive { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .table > li, .archive > li { border-radius: 24px; background: #1e1817; overflow: clip; }
+.ranking summary { cursor: pointer; list-style: none; border-radius: 24px; } .ranking summary::-webkit-details-marker { display: none; } .ranking summary:focus-visible { outline-offset: -4px; }
+.table summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 80px; padding: 12px 18px 18px; } .table .place { min-width: 1.2em; font-size: 2rem; font-weight: 900; font-stretch: 70%; text-align: center; }
+.who { flex: 1 1 4.5em; min-width: 0; } .who b, .who small, .points b, .points small { display: block; } .who b { font-size: 1.1875rem; line-height: 1.2; } .ranking small { font-size: 0.9375rem; color: var(--muted); }
+.points { text-align: right; } .points b { font-size: 2rem; font-weight: 900; font-stretch: 72%; line-height: 1; font-variant-numeric: tabular-nums; }
+.bar { position: absolute; left: 0; bottom: 0; width: 100%; height: 6px; background: var(--field); transform: scaleX(var(--part)); transform-origin: left; }
+.table dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 16px; padding: 18px; } .ranking dt { color: var(--muted); } .ranking dd { margin: 0; font-weight: 800; font-size: 1.25rem; }
+.awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; } .awards li { padding: 22px 20px; border-radius: 6px 24px 24px 24px; background: var(--cream); color: var(--ink); } .awards li:nth-child(even) { background: var(--red); color: var(--cream); } .awards h3 { font-size: 1.75rem; font-stretch: 75%; line-height: 1; } .awards p { margin-top: 14px; font-weight: 500; } .awards p b { display: block; font-size: 1.25rem; }
+.archive summary { display: grid; gap: 2px; padding: 18px 20px; } .archive summary b { font-size: 1.25rem; } .archive time { color: var(--muted); font-weight: 700; } .archive ul { display: grid; gap: 12px; padding: 4px 20px 20px; } .archive ul li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.scoring { display: grid; gap: 4px; } .scoring div { display: flex; justify-content: space-between; gap: 16px; padding-block: 12px; border-bottom: 2px solid var(--line); } .ranking .scoring dt { color: var(--cream); font-weight: 600; }

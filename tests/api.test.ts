@@ -11,7 +11,7 @@ afterAll(() => db.close());
 
 const stores: [string, () => Promise<Store>][] = [
   ['Postgres', async () => {
-    await db.exec('truncate murder.game, murder.sessions, murder.attempts');
+    await db.exec('truncate murder.game, murder.sessions, murder.attempts, murder.devices, murder.matches, murder.settings');
     return sqlStore(async (text, params) => (await db.query(text, params)).rows as never);
   }],
   ['memoria', async () => memoryStore()],
@@ -20,7 +20,11 @@ const stores: [string, () => Promise<Store>][] = [
 describe.each(stores)('server su %s', (_name, make) => {
   let now: number, store: Store, api: ReturnType<typeof createApi>;
   let op = 0;
-  const setup = (masterPassword = 'parola-lunga') => (api = createApi({ store, masterPassword, pepper: 'pepe', now: () => now }));
+  let sent: [string, string][] = [];
+  const setup = (masterPassword = 'parola-lunga') => (api = createApi({ store, masterPassword, pepper: 'pepe', now: () => now, send: async (d, message) => {
+    sent.push([d.endpoint.split('/').pop()!, JSON.parse(message).title]);
+    return d.endpoint.endsWith('sparito') ? 'gone' : 'ok';
+  } }));
   const call = async (body: unknown, token?: string, ip = '1.1.1.1') => {
     const res = await api(new Request('https://x/api', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-forwarded-for': ip, ...(token ? { authorization: `Bearer ${token}` } : {}) } }));
     return { status: res.status, ...(await res.json()) };
@@ -30,6 +34,7 @@ describe.each(stores)('server su %s', (_name, make) => {
 
   beforeEach(async () => {
     now = Date.UTC(2026, 11, 24, 12);
+    sent = [];
     store = await make();
     setup();
   });
@@ -140,6 +145,64 @@ describe.each(stores)('server su %s', (_name, make) => {
     now += 60_000;
     expect((await call({ type: 'state' }, master)).view.game).toMatchObject({ status: 'ended', winner: 'superstiti' });
     expect((await store.load())!.state.status).toBe('ended');
+  });
+
+  const phone = (id: string) => ({ type: 'subscribe', endpoint: `https://web.push.apple.com/${id}`, p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 1)]).toString('base64url'), auth: Buffer.alloc(16, 2).toString('base64url') });
+  const begin = async () => {
+    const p = await party();
+    await act(p.master, { type: 'assignRoles', counts: { superstite: 3, maniac: 1 } });
+    await act(p.master, { type: 'start', durationMs: null });
+    return p;
+  };
+
+  test('le notifiche arrivano ai telefoni giusti, anche con le app chiuse, e una volta sola', async () => {
+    const { master, codes } = await begin();
+    const [ada, bruno] = await Promise.all([0, 1].map(async (i) => (await login(codes[i].name, codes[i].code)).token));
+    expect((await call({ type: 'pushKey' }, ada)).pushKey).toHaveLength(87);
+    expect((await call({ type: 'pushKey' }, ada)).pushKey).toBe((await call({ type: 'pushKey' }, bruno)).pushKey);
+    for (const [t, id] of [[ada, 'ada'], [bruno, 'bruno'], [bruno, 'sparito'], [master, 'capo']]) expect((await call(phone(id), t)).status).toBe(200);
+    expect((await call({ type: 'state' }, master)).view.reachable.sort()).toEqual([codes[0].id, codes[1].id].sort());
+    await act(master, { type: 'crime', victim: codes[0].id, weapon: 'x', place: 'y', time: now, delayMin: 15, pollute: false });
+    expect(sent).toEqual([['ada', 'C’è una novità per te']]);
+    now += 15 * 60_000;
+    sent = [];
+    await Promise.all([1, 2, 3].map(() => call({ type: 'tick' })));
+    expect(sent.map((s) => s[0]).sort()).toEqual(['ada', 'bruno', 'sparito']);
+    sent = [];
+    await act(master, { type: 'notify', to: 'players', text: 'ciao' });
+    expect(sent.map((s) => s[0]).sort()).toEqual(['ada', 'bruno']); // il telefono sparito non si riprova
+  });
+
+  test('il telefono segue la sessione: uscita, codice nuovo e cambio di persona', async () => {
+    const { master, codes } = await begin();
+    const [ada, bruno] = await Promise.all([0, 1].map(async (i) => (await login(codes[i].name, codes[i].code)).token));
+    await call(phone('uno'), ada);
+    await call(phone('uno'), bruno); // stesso telefono, altra persona
+    await act(master, { type: 'notify', to: codes[0].id, text: 'segreto' });
+    expect(sent).toEqual([]);
+    await call({ type: 'testPush' }, bruno);
+    expect(sent).toEqual([['uno', 'Funziona.']]);
+    await act(master, { type: 'renewCode', id: codes[1].id });
+    expect((await call({ type: 'state' }, master)).view.reachable).toEqual([]);
+    expect((await call({ ...phone('x'), endpoint: 'https://localhost/x' }, ada)).status).toBe(400);
+    expect((await call(phone('x'))).status).toBe(401);
+  });
+
+  test('la partita finita entra in classifica, quella riaperta ne esce', async () => {
+    const { master } = await begin();
+    const rows = async () => (await call({ type: 'ranking' })).ranking.rows.length;
+    expect(await rows()).toBe(0);
+    await act(master, { type: 'end', winner: 'maniac' });
+    expect(await rows()).toBe(4);
+    await act(master, { type: 'log', text: 'nota' });
+    expect((await call({ type: 'ranking' })).ranking.matches).toHaveLength(1);
+    await act(master, { type: 'setTimer', durationMs: null });
+    expect(await rows()).toBe(0);
+    await act(master, { type: 'end', winner: 'superstiti' });
+    await act(master, { type: 'reset', confirm: 'Murder Maniac' });
+    const { ranking } = await call({ type: 'ranking' });
+    expect(ranking.matches).toMatchObject([{ winner: 'superstiti' }]);
+    expect(JSON.stringify(ranking)).not.toMatch(/codeHash|notes/);
   });
 
   test('richieste storte ricevono un errore, non un guasto', async () => {

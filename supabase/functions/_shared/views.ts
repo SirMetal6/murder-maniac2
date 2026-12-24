@@ -27,7 +27,7 @@ const publish = (b: Bulletin): PublicBulletin => ({
 
 const base = (g: Game, now: number) => ({
   now,
-  game: { name: g.name, status: g.status, winner: g.winner, pausedAt: g.pausedAt, endsAt: g.endsAt },
+  game: { id: g.matchId, name: g.name, status: g.status, winner: g.winner, pausedAt: g.pausedAt, endsAt: g.endsAt },
   bulletins: g.bulletins.filter((b) => b.publishAt <= clock(g, now)).map(publish).sort((a, b) => b.at - a.at),
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
@@ -59,6 +59,8 @@ export function playerView(g: Game, id: string, now: number) {
       name: me.name,
       role: me.role,
       alive: me.alive,
+      /** Come è finita: decide quale scena mostrare. */
+      death: me.alive ? null : (g.bulletins.filter((b) => b.victim === me.id).pop()?.kind ?? null),
       canVote: me.canVote && (me.alive || hasIntel(g, 'seduta', now)),
       abilityUsed: me.role === 'maniac' ? g.polluted : me.abilityUsed,
       reserve: me.reserve,
@@ -72,7 +74,7 @@ export function playerView(g: Game, id: string, now: number) {
   };
 }
 
-export function masterView(g: Game, now: number) {
+export function masterView(g: Game, now: number, reachable: string[] = []) {
   const alive = g.players.filter((p) => p.alive);
   const maniacs = alive.filter((p) => p.role === 'maniac').length;
   const suggest = g.status !== 'running' ? null : maniacs === 0 ? ('superstiti' as const) : maniacs >= alive.length - maniacs ? ('maniac' as const) : null;
@@ -92,6 +94,8 @@ export function masterView(g: Game, now: number) {
     spy: g.spy,
     log: [...g.log].reverse(),
     suggest,
+    /** Giocatori con almeno un telefono che riceve le notifiche. */
+    reachable,
   };
 }
 

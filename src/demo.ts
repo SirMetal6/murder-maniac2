@@ -1,18 +1,36 @@
 import { createApi } from '../supabase/functions/_shared/api.ts';
 import { DAY, suggestRoles } from '../supabase/functions/_shared/engine.ts';
+import type { Match } from '../supabase/functions/_shared/ranking.ts';
 import { memoryStore } from '../supabase/functions/_shared/store.ts';
 import { getToken, setToken, useLocalServer } from './game/client';
+import type { RoleId } from './content/game';
 import { read, write } from './storage';
 
 // Prova senza server: la partita vive su questo telefono e si può guardare con gli occhi di chiunque.
-const KEY = 'mm-demo';
+const KEY = 'mm-demo-2';
 const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hugo'];
 type Person = { name: string; token: string };
+
+// Tre partite inventate, per vedere la classifica piena.
+const past = (): Match[] => {
+  const cards = (list: string) => list.split(' ').map((x) => {
+    const [name, role, won, alive, kills, votes, hits] = x.split(',');
+    const c = { name, role: role as RoleId, won: won === '1', alive: alive === '1', kills: +kills, votes: +votes, hits: +hits };
+    return { ...c, points: (c.won ? 3 : 0) + (c.alive ? 1 : 0) + c.kills + c.votes + c.hits * 2 };
+  }).sort((a, b) => b.points - a.points);
+  const day = (n: number) => Date.now() - n * DAY;
+  return [
+    { id: 'p1', start: day(40), end: day(34), winner: 'superstiti', crimes: 3, players: cards('Gaia,sceriffo,1,1,0,1,1 Ada,spia,1,1,0,2,0 Bruno,maniac,0,0,3,0,0 Carla,giudice,1,0,0,1,0 Dino,superstite,1,0,0,0,0 Elsa,sindaco,1,1,0,1,0') },
+    { id: 'p2', start: day(25), end: day(21), winner: 'maniac', crimes: 4, players: cards('Ada,maniac,1,1,4,0,0 Bruno,spia,0,0,0,1,0 Gaia,superstite,0,1,0,1,0 Hugo,sceriffo,0,0,0,0,0 Fabio,giudice,0,0,0,0,0 Elsa,celebrita,0,0,0,0,0') },
+    { id: 'p3', start: day(12), end: day(6), winner: 'superstiti', crimes: 2, players: cards('Gaia,giudice,1,1,0,2,0 Carla,maniac,0,0,2,0,0 Ada,superstite,1,0,0,1,0 Hugo,spia,1,1,0,1,0 Dino,sindaco,1,1,0,2,0 Fabio,superstite,1,0,0,0,0') },
+  ];
+};
 
 async function open(): Promise<Person[]> {
   const saved = JSON.parse(read(KEY) ?? 'null');
   const people: Person[] = saved?.people ?? [];
-  const store = memoryStore(saved?.memory, (memory) => write(KEY, JSON.stringify({ memory, people })));
+  const memory = saved?.memory ?? { game: null, sessions: {}, attempts: {}, matches: past(), devices: {}, settings: {} };
+  const store = memoryStore(memory, (memory) => write(KEY, JSON.stringify({ memory, people })));
   const api = createApi({ store, masterPassword: 'mastermind-demo', pepper: 'demo' });
   const send = (body: string, token: string | null) => api(new Request('https://demo.invalid/', { method: 'POST', body, headers: token ? { authorization: `Bearer ${token}` } : {} }));
   useLocalServer(send);

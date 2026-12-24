@@ -25,6 +25,30 @@ create table if not exists murder.attempts (
   since bigint not null
 );
 
+-- Telefoni che ricevono le notifiche: spariscono insieme alla sessione.
+create table if not exists murder.devices (
+  endpoint text primary key,
+  session text not null references murder.sessions (token_hash) on delete cascade,
+  p256dh text not null,
+  auth text not null
+);
+
+-- Partite concluse, per classifica e archivio.
+create table if not exists murder.matches (
+  id text primary key,
+  ended_at bigint not null,
+  data jsonb not null
+);
+
+-- Chiave con cui il server firma le notifiche, creata al primo uso.
+create table if not exists murder.settings (
+  key text primary key,
+  value text not null
+);
+
+alter table murder.devices enable row level security;
+alter table murder.matches enable row level security;
+alter table murder.settings enable row level security;
 alter table murder.game enable row level security;
 alter table murder.sessions enable row level security;
 alter table murder.attempts enable row level security;

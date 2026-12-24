@@ -1,0 +1,67 @@
+import { nameKey } from './engine.ts';
+import type { Game, RoleId, Side } from './types.ts';
+
+export const POINTS = { win: 3, alive: 1, kill: 1, vote: 1, hit: 2 };
+
+export type Card = { name: string; role: RoleId; alive: boolean; won: boolean; kills: number; votes: number; hits: number; points: number };
+export type Match = { id: string; start: number; end: number; winner: Side; crimes: number; players: Card[] };
+
+/** Il riassunto di una partita conclusa. */
+export function record(g: Game): Match {
+  const players = g.players.filter((p) => p.role).map((p) => {
+    const won = (p.role === 'maniac') === (g.winner === 'maniac');
+    const kills = g.bulletins.filter((b) => b.kind === 'crime' && b.killer === p.id).length;
+    const hits = g.bulletins.filter((b) => b.kind === 'shot' && b.killer === p.id && g.players.find((x) => x.id === b.victim)?.role === 'maniac').length;
+    const points = (won ? POINTS.win : 0) + (p.alive ? POINTS.alive : 0) + kills * POINTS.kill + p.goodVotes * POINTS.vote + hits * POINTS.hit;
+    return { name: p.name, role: p.role!, alive: p.alive, won, kills, votes: p.goodVotes, hits, points };
+  });
+  return { id: g.matchId!, start: g.startedAt!, end: g.endedAt!, winner: g.winner!, crimes: g.kills, players: players.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'it')) };
+}
+
+export type Row = { position: number; name: string; points: number; matches: number; wins: number; survived: number; kills: number; votes: number; role: RoleId };
+export type Award = { title: string; text: string; name: string };
+export type Ranking = { rows: Row[]; awards: Award[]; matches: Match[] };
+
+/** Somma le partite. Chi gioca con lo stesso nome è la stessa persona; a pari punti contano le vittorie. */
+export function ranking(matches: Match[]): Ranking {
+  const recent = [...matches].sort((a, b) => b.end - a.end);
+  const all = new Map<string, Omit<Row, 'position' | 'role'> & { roles: Map<RoleId, number>; sides: Set<Side> }>();
+  for (const m of recent) {
+    for (const c of m.players) {
+      const key = nameKey(c.name);
+      const r = all.get(key) ?? { name: c.name, points: 0, matches: 0, wins: 0, survived: 0, kills: 0, votes: 0, roles: new Map(), sides: new Set<Side>() };
+      r.points += c.points;
+      r.matches++;
+      r.wins += Number(c.won);
+      r.survived += Number(c.alive);
+      r.kills += c.kills;
+      r.votes += c.votes;
+      r.roles.set(c.role, (r.roles.get(c.role) ?? 0) + 1);
+      if (c.won) r.sides.add(c.role === 'maniac' ? 'maniac' : 'superstiti');
+      all.set(key, r);
+    }
+  }
+  const list = [...all.values()].sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, 'it'));
+  const rows: Row[] = [];
+  list.forEach(({ roles, sides: _, ...r }, i) => {
+    const before = rows[i - 1];
+    const position = before && before.points === r.points && before.wins === r.wins ? before.position : i + 1;
+    rows.push({ ...r, position, role: [...roles].sort((a, b) => b[1] - a[1])[0][0] });
+  });
+
+  // Un titolo va a una persona sola: con un pareggio in testa resta vacante.
+  const best = (value: (r: (typeof list)[number]) => number) => {
+    const top = Math.max(0, ...list.map(value));
+    const who = list.filter((r) => value(r) === top);
+    return top > 0 && who.length === 1 ? { name: who[0].name, n: top } : null;
+  };
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const awards: Award[] = [];
+  const add = (title: string, found: { name: string; n: number } | null, text: (n: number) => string) => found && awards.push({ title, name: found.name, text: text(found.n) });
+  add('Mano fredda', best((r) => r.kills), (n) => count(n, 'delitto', 'delitti'));
+  add('Fiuto infallibile', best((r) => r.votes), (n) => count(n, 'voto contro un Maniac', 'voti contro i Maniac'));
+  add('Pelle dura', best((r) => r.survived), (n) => `In vita alla fine ${count(n, 'volta', 'volte')}`);
+  add('Calamita per guai', best((r) => r.matches - r.survived), (n) => `Fantasma ${count(n, 'volta', 'volte')}`);
+  add('Doppia faccia', best((r) => (r.sides.size === 2 ? r.wins : 0)), (n) => `${count(n, 'vittoria', 'vittorie')} su entrambi i fronti`);
+  return { rows, awards, matches: recent.slice(0, 30) };
+}

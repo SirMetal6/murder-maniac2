@@ -3,6 +3,7 @@ import type { NewCode } from '../../supabase/functions/_shared/api.ts';
 import type { Action } from '../../supabase/functions/_shared/types.ts';
 import type { View } from '../../supabase/functions/_shared/views.ts';
 import { ApiError, request, setToken } from './client';
+import { disablePush, refreshPush } from './notify';
 
 const EVERY = 10_000;
 
@@ -46,6 +47,7 @@ export function useGame(onExit: () => void) {
   useEffect(() => {
     const refresh = () => document.visibilityState === 'visible' && pending.current.size === 0 && void run({ type: 'state' }).catch(() => {});
     refresh();
+    void refreshPush();
     const timer = setInterval(refresh, EVERY);
     document.addEventListener('visibilitychange', refresh);
     return () => {
@@ -78,6 +80,7 @@ export function useGame(onExit: () => void) {
   }, [run]);
 
   const logout = useCallback(async () => {
+    await disablePush().catch(() => {});
     await request({ type: 'logout' }).catch(() => {});
     setToken(null);
     exit.current();

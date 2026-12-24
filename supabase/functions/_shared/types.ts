@@ -15,6 +15,8 @@ export type Player = {
   notes: string;
   askedTribunal: boolean;
   askedIntel: boolean;
+  /** Voti dati a un vero Maniac: valgono punti in classifica. */
+  goodVotes: number;
 };
 
 export type Bulletin = {
@@ -31,7 +33,14 @@ export type Bulletin = {
   curfew: boolean;
   showWeapon: boolean;
   showTime: boolean;
+  /** Chi ha colpito: lo vede solo il Mastermind, serve alla classifica. */
+  killer: string | null;
+  /** Notifica già partita. */
+  announced: boolean;
 };
+
+/** Notifica da spedire. I testi si leggono anche a telefono bloccato: mai segreti. */
+export type Notice = { to: 'players' | 'master' | string; title: string; body: string };
 
 /** target null: "Nessun colpevole". stored: il Sindaco si è astenuto. */
 export type Ballot = { target: string | null; weight: number; stored: boolean; ghost: boolean };
@@ -58,6 +67,11 @@ export type Rules = {
 };
 
 export type Game = {
+  /** Cambia a ogni partita: lega archivio e animazioni già viste. */
+  matchId: string | null;
+  startedAt: number | null;
+  endedAt: number | null;
+  outbox: Notice[];
   name: string;
   status: 'setup' | 'running' | 'ended';
   winner: Side | null;
@@ -103,7 +117,8 @@ export type MasterAction =
   | { type: 'end'; winner: Side }
   | { type: 'reset'; confirm: string }
   | { type: 'setRules'; rules: Partial<Rules> }
-  | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean }
+  | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null }
+  | { type: 'notify'; to: string; text: string }
   | { type: 'shoot'; target: string }
   | { type: 'publish'; title: string; text: string }
   | { type: 'editBulletin'; id: string; patch: { title?: string; text?: string; place?: string; publishNow?: boolean } }

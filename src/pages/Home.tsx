@@ -5,9 +5,11 @@ import { Lineup, useLights } from '../ui/Lineup';
 import { usePop } from '../ui/motion';
 import { RULE_ART, WEAPON_ART } from '../ui/Props';
 import { Wordmark } from '../ui/Wordmark';
+import { Podium, useRanking } from './Ranking';
 
 export function Home() {
   const lights = useLights();
+  const { data } = useRanking();
   const hero = useRef<HTMLElement>(null);
   const deck = useRef<HTMLUListElement>(null);
   const [sticky, setSticky] = useState(false);
@@ -92,9 +94,15 @@ export function Home() {
           <dl className="notes">
             <div><dt>I fantasmi tacciono</dt><dd>Chi viene eliminato non parla, non fa gesti e non dà indizi ai vivi.</dd></div>
             <div><dt>L’Intelligence interviene</dt><dd>Se lo chiede più della metà dei superstiti vivi, entra in vigore una regola a sorpresa.</dd></div>
-            <div><dt>Classifica e archivio</dt><dd>Ancora nessuna partita conclusa. Qui finiranno vincitori, delitti e meme.</dd></div>
+            <div><dt>Ogni partita vale punti</dt><dd>Contano le vittorie, i voti azzeccati e arrivare in vita alla fine.</dd></div>
           </dl>
         </div>
+      </section>
+
+      <section className="rank-teaser" aria-labelledby="podio">
+        <h2 id="podio">{data?.rows.length ? 'Chi comanda in città' : 'Il podio ti aspetta.'}</h2>
+        {data?.rows.length ? <Podium rows={data.rows} /> : null}
+        <a className="btn btn-ink" href="#/classifica">Vedi la classifica</a>
       </section>
 
       <section className="finale">

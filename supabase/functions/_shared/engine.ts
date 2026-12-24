@@ -1,5 +1,5 @@
 import { INTEL } from './intel.ts';
-import type { Action, Actor, Ballot, Bulletin, Ctx, Game, IntelId, MasterAction, Player, PlayerAction, RoleId, Rules } from './types.ts';
+import type { Action, Actor, Ballot, Bulletin, Ctx, Game, IntelId, MasterAction, Notice, Player, PlayerAction, RoleId, Rules } from './types.ts';
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -15,6 +15,10 @@ const ROLE_IDS: RoleId[] = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco
 const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'vote', 'abstain', 'askMaster', 'notes'];
 
 export const newGame = (): Game => ({
+  matchId: null,
+  startedAt: null,
+  endedAt: null,
+  outbox: [],
   name: 'Murder Maniac',
   status: 'setup',
   winner: null,
@@ -86,8 +90,22 @@ const note = (g: Game, ctx: Ctx, text: string, at = ctx.now) => {
 };
 
 const bulletin = (g: Game, ctx: Ctx, b: Partial<Bulletin> & Pick<Bulletin, 'kind' | 'title'>) => {
-  g.bulletins.push({ id: ctx.id(), publishAt: ctx.now, text: '', victim: null, weapon: '', place: '', time: null, polluted: false, curfew: false, showWeapon: false, showTime: false, ...b });
+  g.bulletins.push({ id: ctx.id(), publishAt: ctx.now, text: '', victim: null, weapon: '', place: '', time: null, polluted: false, curfew: false, showWeapon: false, showTime: false, killer: null, announced: false, ...b });
 };
+
+const tell = (g: Game, to: Notice['to'], title: string, body: string) => {
+  g.outbox.push({ to, title, body: body.length > 160 ? `${body.slice(0, 157)}…` : body });
+};
+/** Uguale per vittime e Spia: chi sbircia lo schermo non capisce di cosa si tratta. */
+const tellSecret = (g: Game, id: string) => tell(g, id, 'C’è una novità per te', 'Apri l’app quando nessuno guarda.');
+
+const fresh = (g: Game, now: number) => g.bulletins.filter((b) => !b.announced && b.publishAt <= clock(g, now));
+function announce(g: Game, now: number) {
+  for (const b of fresh(g, now).sort((x, y) => x.publishAt - y.publishAt)) {
+    b.announced = true;
+    tell(g, 'players', b.title, b.kind === 'crime' ? `Luogo: ${b.polluted ? 'sconosciuto' : b.place}.` : b.text);
+  }
+}
 
 function closeTribunal(g: Game, ctx: Ctx, at: number) {
   const entries = Object.entries(g.tribunal.votes);
@@ -105,6 +123,11 @@ function closeTribunal(g: Game, ctx: Ctx, at: number) {
     const judge = g.players.find((p) => p.role === 'giudice' && g.tribunal.votes[p.id] && !g.tribunal.votes[p.id].ghost);
     const pick = judge && g.tribunal.votes[judge.id].target;
     if (pick !== undefined && top.includes(pick)) chosen = pick;
+  }
+
+  for (const [id, b] of entries) {
+    const voter = g.players.find((p) => p.id === id);
+    if (voter && voter.role !== 'maniac' && !b.ghost && g.players.find((p) => p.id === b.target)?.role === 'maniac') voter.goodVotes++;
   }
 
   const target = g.players.find((p) => p.id === chosen);
@@ -139,22 +162,29 @@ function closeTribunal(g: Game, ctx: Ctx, at: number) {
 function finish(g: Game, ctx: Ctx, winner: 'superstiti' | 'maniac', at: number) {
   g.status = 'ended';
   g.winner = winner;
+  g.endedAt = at;
   g.pausedAt = null;
   g.tribunal = { ...g.tribunal, open: false, endsAt: null, votes: {} };
-  for (const b of g.bulletins) b.publishAt = Math.min(b.publishAt, at);
+  for (const b of g.bulletins) {
+    b.publishAt = Math.min(b.publishAt, at);
+    b.announced = true;
+  }
+  tell(g, 'players', winner === 'maniac' ? 'Vincono i Maniac' : 'Vincono i Superstiti', 'La partita è finita. Guarda la classifica.');
   note(g, ctx, winner === 'maniac' ? 'Partita finita: vincono i Maniac.' : 'Partita finita: vincono i Superstiti.', at);
 }
 
 /** Applica le scadenze passate. Rifarlo non cambia nulla. */
 export function settle(game: Game, now: number, ctx?: Ctx): Game {
-  if (game.status !== 'running' || game.pausedAt !== null) return game;
-  const court = game.tribunal.open && game.tribunal.endsAt !== null && game.tribunal.endsAt <= Math.min(now, game.endsAt ?? now);
-  const over = game.endsAt !== null && game.endsAt <= now;
-  if (!court && !over) return game;
+  if (game.pausedAt !== null) return game;
+  const running = game.status === 'running';
+  const court = running && game.tribunal.open && game.tribunal.endsAt !== null && game.tribunal.endsAt <= Math.min(now, game.endsAt ?? now);
+  const over = running && game.endsAt !== null && game.endsAt <= now;
+  if (!court && !over && !fresh(game, now).length) return game;
   const g = structuredClone(game);
   let n = 0;
   const c = ctx ?? { now, random: Math.random, id: () => `s${now}-${n++}` };
   if (court) closeTribunal(g, c, g.tribunal.endsAt!);
+  announce(g, now);
   if (over) finish(g, c, g.kills > 0 ? 'maniac' : 'superstiti', g.endsAt!);
   return g;
 }
@@ -182,6 +212,7 @@ export function apply(game: Game, actor: Actor, action: Action, ctx: Ctx): Game 
     if (!forPlayers) stop('Solo il Mastermind può farlo.');
     asPlayer(g, find(g, actor.id), action as PlayerAction, ctx);
   }
+  announce(g, ctx.now);
   return g;
 }
 
@@ -224,6 +255,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (g.tribunal.open) stop('Il Tribunale è già aperto.');
     if (me.askedTribunal) stop('Hai già chiesto la convocazione.');
     me.askedTribunal = true;
+    if (g.players.filter((p) => p.askedTribunal).length === threshold(g, ctx.now)) tell(g, 'master', 'Vogliono il Tribunale', 'Le richieste bastano: puoi aprire la seduta.');
   } else if (a.type === 'askIntel') {
     if (me.askedIntel) stop('Hai già chiesto l’intervento.');
     if (g.intel.length === Object.keys(INTEL).length) stop('Tutte le regole sono già attive.');
@@ -237,6 +269,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     const text = clean(a.text, 500, 'la domanda');
     if (g.spy.some((x) => x.kind === 'question' && romeDay(x.at) === romeDay(ctx.now))) stop('Hai già fatto la domanda di oggi. Riprova domani.');
     g.spy.push({ id: ctx.id(), at: ctx.now, kind: 'question', text, answer: null });
+    tell(g, 'master', 'La Spia ti ha scritto', 'C’è una domanda che aspetta risposta.');
   }
 }
 
@@ -267,7 +300,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (!a.players?.length) stop('Scrivi almeno un nome.');
       for (const p of a.players) {
         if (g.players.length >= 40) stop('Al massimo 40 giocatori.');
-        g.players.push({ id: p.id, name: checkName(p.name), codeHash: p.codeHash, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false });
+        g.players.push({ id: p.id, name: checkName(p.name), codeHash: p.codeHash, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0 });
       }
       return;
     case 'setCode':
@@ -287,6 +320,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (patch.role !== undefined) {
         if (patch.role !== null && !ROLE_IDS.includes(patch.role)) stop('Ruolo non valido.');
         p.role = patch.role;
+        g.matchId ??= ctx.id();
       }
       if (patch.reserve !== undefined) p.reserve = whole(patch.reserve, 0, 1000, 'voti di riserva');
       if (patch.canVote !== undefined) p.canVote = !!patch.canVote;
@@ -312,6 +346,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
         [deck[i], deck[j]] = [deck[j], deck[i]];
       }
       g.players.forEach((p, i) => (p.role = deck[i]));
+      g.matchId = ctx.id();
       note(g, ctx, 'Ruoli assegnati.');
       return;
     }
@@ -323,12 +358,16 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       const ms = duration(a.durationMs);
       g.status = 'running';
       g.endsAt = ms === null ? null : ctx.now + ms;
+      g.startedAt = ctx.now;
+      g.matchId ??= ctx.id();
+      tell(g, 'players', 'Si comincia.', 'Il tuo fascicolo ti aspetta. Aprilo quando nessuno guarda.');
       note(g, ctx, 'La partita comincia.');
       return;
     }
     case 'pause':
       running();
       g.pausedAt = ctx.now;
+      tell(g, 'players', 'Fermi tutti.', 'La partita è in pausa.');
       note(g, ctx, 'Partita in pausa.');
       return;
     case 'resume': {
@@ -341,6 +380,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.lastKillAt !== null) g.lastKillAt += late;
       for (const b of g.bulletins) if (b.publishAt > from) b.publishAt += late;
       for (const x of g.intel) if (x.until !== null && x.until > from) x.until += late;
+      tell(g, 'players', 'Si riprende.', 'La partita è di nuovo in corso.');
       note(g, ctx, 'La partita riprende.');
       return;
     }
@@ -350,6 +390,8 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.status === 'ended') {
         g.status = 'running';
         g.winner = null;
+        g.endedAt = null;
+        g.matchId ??= ctx.id();
       }
       g.endsAt = ms === null ? null : clock(g, ctx.now) + ms;
       note(g, ctx, 'Durata della partita cambiata.');
@@ -362,9 +404,8 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       return;
     case 'reset': {
       if (typeof a.confirm !== 'string' || nameKey(a.confirm) !== nameKey(g.name)) stop('Il nome della partita non corrisponde.');
-      const fresh = newGame();
-      const players = g.players.map((p) => ({ ...p, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false }));
-      Object.assign(g, fresh, { players, rules: g.rules, ops: g.ops });
+      const players = g.players.map((p) => ({ ...p, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0 }));
+      Object.assign(g, newGame(), { players, rules: g.rules, ops: g.ops });
       note(g, ctx, 'Partita azzerata.');
       return;
     }
@@ -389,6 +430,8 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       const delay = whole(a.delayMin, 0, 24 * 60, 'ritardo');
       if (a.pollute && g.polluted) stop('Le prove sono già state inquinate una volta.');
       if (g.rules.cooldown && !hasIntel(g, 'marziale', ctx.now) && g.lastKillAt !== null && ctx.now < g.lastKillAt + DAY) stop('Devono passare 24 ore dal delitto precedente.');
+      const killer = a.killer ? find(g, a.killer) : null;
+      if (killer === victim) stop('La vittima non può essere chi ha colpito.');
       const star = victim.role === 'celebrita';
       victim.alive = false;
       g.kills++;
@@ -399,6 +442,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
         publishAt: star ? ctx.now : ctx.now + delay * MIN,
         title: `Hanno ucciso ${victim.name}`,
         victim: victim.id,
+        killer: killer?.id ?? null,
         weapon,
         place,
         time,
@@ -407,7 +451,8 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
         showWeapon: star,
         showTime: star || hasIntel(g, 'satellite', ctx.now),
       });
-      note(g, ctx, `Delitto: ${victim.name}, ${place}, ${weapon}.`);
+      tellSecret(g, victim.id);
+      note(g, ctx, `Delitto: ${victim.name}, ${place}, ${weapon}${killer ? `, per mano di ${killer.name}` : ''}.`);
       return;
     }
     case 'shoot': {
@@ -419,7 +464,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       sheriff.abilityUsed = true;
       target.alive = false;
       if (target.role !== 'maniac') sheriff.canVote = false;
-      bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id });
+      bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id, killer: sheriff.id });
       note(g, ctx, `${sheriff.name} spara a ${target.name}${target.role === 'maniac' ? '.' : ' e perde il diritto di voto.'}`);
       return;
     }
@@ -445,6 +490,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.tribunal.last) g.tribunal.last.final = true;
       g.tribunal = { ...g.tribunal, open: true, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {} };
       for (const p of g.players) p.askedTribunal = false;
+      tell(g, 'players', 'Il Tribunale è aperto', 'Entra e vota: chi è il Maniac?');
       note(g, ctx, 'Il Tribunale si apre.');
       return;
     case 'closeTribunal':
@@ -485,12 +531,21 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
     case 'answerSpy': {
       const q = g.spy.find((x) => x.id === a.id && x.kind === 'question') ?? stop('Domanda non trovata.');
       q.answer = clean(a.text, 1000, 'la risposta');
+      for (const p of g.players) if (p.role === 'spia') tellSecret(g, p.id);
       return;
     }
     case 'hintSpy':
       if (!g.players.some((p) => p.role === 'spia')) stop('In questa partita non c’è la Spia.');
       g.spy.push({ id: ctx.id(), at: ctx.now, kind: 'hint', text: clean(a.text, 1000, 'l’indizio'), answer: null });
+      for (const p of g.players) if (p.role === 'spia') tellSecret(g, p.id);
       return;
+    case 'notify': {
+      const text = clean(a.text, 160, 'il messaggio');
+      const who = a.to === 'players' ? null : find(g, a.to);
+      tell(g, who?.id ?? 'players', 'Il Mastermind', text);
+      note(g, ctx, `Notifica a ${who?.name ?? 'tutti'}: ${text}`);
+      return;
+    }
     case 'log':
       note(g, ctx, clean(a.text, 500, 'la nota'));
       return;

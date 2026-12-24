@@ -40,3 +40,5 @@ jobs:
           stato=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -d '{"type":"state"}' "https://$PROGETTO.supabase.co/functions/v1/api")
           echo "Risposta: $stato (attesa 401: il server risponde e chiede di entrare)"
           [ "$stato" = 401 ]
+          battito=$(curl -sS -X POST -d '{"type":"tick"}' "https://$PROGETTO.supabase.co/functions/v1/api")
+          if [ "$(jq -r .timer <<< "$battito")" != true ]; then echo "::warning::Il controllo a ogni minuto non è attivo: i bollettini programmati partono solo quando qualcuno apre l'app. Guarda i log della funzione su Supabase."; fi

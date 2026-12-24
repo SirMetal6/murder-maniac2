@@ -3,12 +3,13 @@ import { getToken, isReady } from './game/client';
 import { Login } from './game/Login';
 import { Play } from './game/Play';
 import { Enter } from './pages/Enter';
+import { RankingPage } from './pages/Ranking';
 import { Home } from './pages/Home';
 import { useMotion } from './ui/motion';
 
-export type Route = 'home' | 'enter' | 'play';
+export type Route = 'home' | 'enter' | 'play' | 'ranking';
 
-export const routeFrom = (hash: string): Route => (hash === '#/entra' ? 'enter' : hash === '#/gioco' ? 'play' : 'home');
+export const routeFrom = (hash: string): Route => (hash === '#/entra' ? 'enter' : hash === '#/gioco' ? 'play' : hash === '#/classifica' ? 'ranking' : 'home');
 
 export function App() {
   const [route, setRoute] = useState<Route>(() => routeFrom(location.hash));
@@ -35,6 +36,7 @@ export function App() {
   // Chi ha già una sessione va dritto alla partita; chi non ce l'ha passa dall'ingresso.
   const page = () => {
     if (route === 'home') return <Home />;
+    if (route === 'ranking') return <RankingPage />;
     if (!isReady()) return <Enter />;
     if (!getToken()) return <Login onEnter={() => (location.hash === '#/gioco' ? setRound(round + 1) : (location.hash = '#/gioco'))} />;
     return <Play key={round} onExit={() => setRound((n) => n + 1)} />;
@@ -42,7 +44,7 @@ export function App() {
 
   return (
     <>
-      {(route === 'home' || !isReady() || !getToken()) && <header className="top">
+      {(route === 'home' || route === 'ranking' || !isReady() || !getToken()) && <header className="top">
         <a className="brand" href="#/" aria-label="Murder Maniac, home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1Q31 13 28 31H4Q1 13 17 1Z" fill="var(--ink)" /><path d="M14 20Q9 17 6 14Q6 22 10 22T14 20ZM18 20Q23 17 26 14Q26 22 22 22T18 20Z" fill="var(--cream)" /></svg>
         </a>

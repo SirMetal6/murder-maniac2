@@ -2,7 +2,7 @@
 
 Gioco dal vivo di deduzione sociale: uno di voi è l'assassino, il telefono custodisce i segreti.
 
-In costruzione. Pronti: home, accessi e partita completa. Mancano notifiche, archivio, classifica e aggiornamenti.
+In costruzione. Pronti: app installabile, accessi, partita completa, notifiche, classifica e archivio. Mancano i meme nell'archivio e la pagina degli aggiornamenti.
 
 [Collegare il server](docs/supabase.md) · [Progetto](docs/superpowers/specs/2026-12-24-murder-maniac-design.md)
 
