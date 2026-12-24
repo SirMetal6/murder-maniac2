@@ -1,0 +1,163 @@
+# Murder Maniac: progetto della nuova app
+
+**Stato:** in attesa di approvazione. Direzione scelta il 24 dicembre 2026: app completa nuova, con database nuovo, senza Vercel.
+
+Le voci segnate **(proposta)** sono scelte di progetto non chieste esplicitamente: vanno controllate in fase di approvazione.
+
+## Perché
+Murder Maniac è un gioco dal vivo: indagini e omicidi avvengono di persona, l'app custodisce i segreti e fa da arbitro. Il sito attuale funziona, ma è affollato, poco leggibile sul telefono e protegge male ruoli e password. Il codice originale non è disponibile, quindi si riparte da zero.
+
+**Riuscito se:** un giocatore capisce cosa può fare in pochi secondi, sul telefono, durante la partita; il Mastermind gestisce tutto dal telefono; nessuno può vedere il ruolo di un altro.
+
+## Obiettivi
+- Grafica nuova, pulita, accessibile, con pulsanti arrotondati e animazioni curate.
+- Stesse regole di gioco di oggi.
+- Accessi sicuri e notifiche sul telefono.
+
+## Fuori dal progetto
+- Più partite in contemporanea, registrazione libera, chat, altre lingue.
+- Importare i dati del vecchio sito: classifica e archivio sono vuoti, i giocatori si reinseriscono.
+
+## Da evitare
+- Inviare al telefono di un giocatore dati che non deve conoscere, anche se non mostrati.
+- Animazioni che rallentano un'azione o rivelano il ruolo a chi sta vicino.
+
+## Approcci
+- **App nuova su Cloudflare (scelta):** sito, server, database e operazioni a orario in un solo posto, con un piano gratuito. Il server risponde subito anche dopo giorni di inattività.
+- **Sito su GitHub Pages e Supabase:** buon database, ma due servizi da gestire, e nel piano gratuito il progetto si sospende se resta inattivo.
+- **Grafica nuova sul vecchio server:** scartata. Restano i problemi di sicurezza e la dipendenza da Vercel.
+- **Sito senza server:** scartata. Non può custodire segreti né inviare notifiche.
+
+## Tecnica
+- TypeScript ovunque. Interfaccia in React con Vite; server Cloudflare Workers; database Cloudflare D1.
+- Pubblicazione: il repository si collega a Cloudflare, che pubblica da `main` e crea un'anteprima per gli altri rami.
+- Indirizzo iniziale gratuito su `workers.dev`; un dominio proprio si può aggiungere dopo.
+- Un'operazione ogni minuto pubblica i bollettini programmati, chiude i Tribunali scaduti e conclude la partita a tempo. Le stesse scadenze sono ricontrollate a ogni lettura e applicate una volta sola.
+- Con l'app aperta lo stato si aggiorna ogni 10 secondi e dopo ogni azione; in secondo piano si ferma.
+- App installabile sulla schermata Home, con notifiche Web Push. Su iPhone le notifiche richiedono l'installazione. I telefoni vanno registrati di nuovo.
+
+## Sicurezza
+- Il Mastermind accede con una password scelta alla prima configurazione e salvata tra i segreti di Cloudflare. Nessuna password predefinita.
+- I giocatori accedono con nome e codice casuale di 6 cifre. Il codice si vede quando viene creato, poi si può solo rigenerare **(proposta)**.
+- Nel database restano solo impronte dei codici, calcolate con una chiave segreta.
+- Ogni accesso crea una sessione casuale in un cookie non leggibile dagli script. Rigenerare il codice chiude le sessioni di quel giocatore.
+- Dopo 5 tentativi errati, attesa di 15 minuti per quel nome e quell'indirizzo di rete.
+- È il server a decidere permessi e dati per ogni ruolo. Oggi ogni giocatore riceve anche il numero di Maniac vivi: nella nuova app no.
+- Nessuna password o chiave nel repository.
+
+## Regole di gioco
+
+### Ruoli
+| Ruolo | Fazione | Potere |
+|---|---|---|
+| Sceriffo | Superstiti | Un colpo. Se colpisce un innocente perde il diritto di voto |
+| Giudice | Superstiti | Un veto su una condanna. A parità di voti decide la sua scelta |
+| Spia | Superstiti | Una domanda al giorno al Mastermind, mai sull'identità di qualcuno. Può ricevere indizi |
+| Celebrità | Superstiti | Se uccisa da un Maniac, il bollettino esce subito con arma e ora |
+| Sindaco | Superstiti | Può astenersi e mettere da parte il voto, poi usare i voti in riserva |
+| Superstite semplice | Superstiti | Nessuno |
+| Maniac | Maniac | Conosce i complici. La squadra può inquinare le prove una volta |
+
+Il changelog attuale nomina un "Medico Legale" che non esiste tra i ruoli assegnabili: resta fuori **(proposta)**.
+
+### Delitti e bollettini
+- Il Maniac avvisa il Mastermind, che registra vittima, arma, luogo, ora e ritardo: subito, 15, 30 (predefinito) o 60 minuti.
+- Il bollettino mostra solo vittima e luogo. Con le prove inquinate il luogo è "Sconosciuto / non rinvenuto".
+- Fino alla pubblicazione gli altri vedono la vittima ancora viva, anche nei conteggi. La vittima passa subito alla schermata fantasma **(proposta)**.
+- Il Mastermind può pubblicare testi liberi, modificare e cancellare bollettini.
+- Il coprifuoco, se attivo, avvisa il Mastermind e segna il bollettino. L'attesa di 24 ore tra i delitti è facoltativa e spenta in partenza.
+
+### Tribunale
+- I superstiti vivi chiedono la convocazione; la soglia iniziale è 2. Raggiunta la soglia, il Mastermind apre la seduta: 15 minuti, 1, 12 o 24 ore.
+- Ogni giocatore vivo con diritto di voto sceglie un sospettato o "Nessun colpevole". Il voto non si cambia dopo l'invio, salvo azzeramento del Mastermind **(proposta)**.
+- Il Sindaco che si astiene mette da parte 1 voto. Se usa N voti di riserva, il suo voto vale 1 + N.
+- Alla chiusura è condannato chi ha più voti. In parità decide il Giudice, se ha votato una delle scelte pari; altrimenti nessun condannato **(proposta)**.
+- Ruolo e fazione del condannato non vengono rivelati.
+- Il veto è possibile fino all'apertura della seduta successiva **(proposta)** e riporta in vita il condannato.
+- Opzioni: voto segreto o palese; voti mancanti contati come "Nessun colpevole".
+
+### Intelligence
+Quando metà + 1 dei superstiti vivi la richiede, si attiva a sorte una regola permanente non ancora attiva. Il Mastermind può anche sceglierla o rimuoverla.
+- **Legge Marziale:** tutti i vivi possono uccidere, senza limiti.
+- **Rinascita dello Spettro:** per 24 ore i Maniac morti collaborano e possono compiere un omicidio di squadra.
+- **Seduta Spiritica:** i fantasmi votano al Tribunale, sempre in segreto.
+- **Sorveglianza Satellitare:** i bollettini futuri mostrano l'ora del delitto.
+- **Stato d'Assedio:** basta una richiesta per convocare il Tribunale.
+- **Scrutinio Palese:** tutte le votazioni future sono palesi. I voti dei fantasmi restano segreti.
+
+### Durata e vittoria
+- Durata iniziale 7 giorni, modificabile o infinita. La pausa blocca le azioni e sposta tutte le scadenze.
+- A tempo scaduto vincono i Superstiti se non ci sono stati delitti, altrimenti i Maniac.
+- Se muoiono tutti i Maniac, o i Maniac vivi eguagliano i superstiti vivi, l'app propone la fine al Mastermind, che conferma o continua **(proposta)**.
+- I fantasmi non possono votare, salvo Seduta Spiritica, e sono invitati al silenzio.
+
+## Schermate
+
+### Pubbliche
+- **Home:** cos'è il gioco, un solo pulsante "Entra in partita", le 3 regole d'oro, armi simulate, ruoli in schede apribili, classifica e archivio compatti se vuoti.
+- **Accesso:** una sola pagina per giocatori e Mastermind.
+- **Aggiornamenti:** novità e modifiche alle regole.
+
+### Giocatore
+Barra in basso con quattro sezioni:
+- **Partita:** stato, tempo rimasto, ultimi bollettini, caduti, notifiche, richiesta all'Intelligence.
+- **Ruolo:** fascicolo coperto; si apre al tocco e si richiude da solo dopo 30 secondi o cambiando sezione **(proposta)**. Dentro: obiettivo, potere, consigli, complici per i Maniac, domande per la Spia.
+- **Tribunale:** richiesta, voto, risultati.
+- **Appunti:** testo privato salvato da solo.
+
+Le azioni urgenti, come un voto aperto, compaiono in cima a Partita. Pausa e morte hanno una schermata dedicata.
+
+### Mastermind
+Cinque aree, in basso sul telefono e di lato sul computer:
+- **Giocatori:** elenco, codici, modifica completa, assegnazione casuale dei ruoli, gruppi pronti da 6 a 20.
+- **Delitti:** nuovo bollettino, elenco, colpo dello Sceriffo, prove inquinate, conteggio e attesa.
+- **Tribunale:** richieste, apertura, voti, chiusura, veto.
+- **Messaggi:** notifiche con modelli pronti, dispositivi, domande e indizi della Spia.
+- **Impostazioni:** pausa, durata, modificatori, Intelligence, registro, classifica, archivio con meme, aggiornamenti, azzeramento.
+
+Le azioni irreversibili chiedono conferma e dicono cosa succederà. Per azzerare la partita bisogna scriverne il nome.
+
+## Stile
+- **Atmosfera:** dossier investigativo. Fondo quasi nero, superfici scure, testo chiaro e caldo.
+- **Rosso:** solo per l'azione principale. I colori dei ruoli compaiono solo su icona ed etichetta, mai come unica informazione.
+- **Firma:** nastro giallo sottile in alto e timbro inclinato. Niente righe da schermo né bagliori.
+- **Testi:** 16px o più per la lettura, 14px il minimo assoluto. Titoli in un carattere senza grazie robusto; il carattere da macchina da scrivere solo per codici, ore e timbri. Maiuscolo solo sui timbri. Caratteri inclusi nell'app.
+- **Pulsanti:** a pillola, alti almeno 48px, uno solo principale per schermata.
+- **Schede:** angoli da 20px, poche cornici, più spazio.
+
+## Animazioni
+- Timbro che si stampa sulla home e sui verdetti.
+- Fascicolo del ruolo che si apre come una cartellina.
+- Bollettini che entrano dall'alto, schede che salgono in sequenza, pulsanti che cedono al tocco.
+- Spoglio dei voti una riga alla volta.
+- Durata tra 150 e 500 ms; mai più di un'animazione continua per schermata. Con "riduci movimento" restano solo cambi immediati.
+
+## Accessibilità
+- Livello WCAG 2.2 AA: contrasto almeno 4,5:1, zoom libero, uso completo da tastiera, focus visibile.
+- Etichette per lettori di schermo; voti, errori e nuovi bollettini annunciati.
+- Nessuno scorrimento orizzontale a 320px di larghezza.
+
+## Errori
+- Senza rete resta visibile l'ultimo stato, con un avviso; le azioni non vengono messe in coda.
+- Un'azione ripetuta per un doppio tocco vale una volta sola.
+- Se una notifica non parte, l'evento resta comunque nell'app.
+
+## Verifiche
+- Test sulle regole: pareggi, Sindaco, veto, soglie, scadenze, pausa, vittoria.
+- Test sui dati inviati: per ogni ruolo, nessun segreto altrui.
+- Prova nel browser di una partita completa con Mastermind e giocatori, su telefono e computer.
+- Controllo automatico di accessibilità su ogni schermata.
+
+## Ordine dei lavori
+1. Base del progetto, stile comune, home e anteprima da approvare.
+2. Accessi, giocatori e ruoli.
+3. Delitti, bollettini, Tribunale, Intelligence, timer.
+4. Notifiche, archivio, classifica, aggiornamenti.
+5. Partita di prova completa, poi uso reale.
+
+## Cosa serve dal proprietario
+- Un account Cloudflare gratuito, da collegare al repository dopo la prima parte.
+- La scelta della nuova password del Mastermind, da inserire direttamente in Cloudflare.
+
+## Lasciato a chi costruisce
+Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di quanto scritto sopra.
