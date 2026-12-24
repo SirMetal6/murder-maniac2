@@ -12,7 +12,7 @@ export const markRole = (mark: string) => write(KEY, mark);
 export const Letters = ({ text }: { text: string }) => (
   <><span className="sr">{text}</span><span aria-hidden="true">{text.split(' ').map((word, w, all) => {
     const before = all.slice(0, w).join('').length;
-    return <span className="word" key={w}>{[...word].map((c, i) => <span className="glyph" key={i} style={{ ['--i' as string]: before + i }}>{c}</span>)}{w < all.length - 1 && ' '}</span>;
+    return <span className="glyphs" key={w}>{[...word].map((c, i) => <span className="glyph" key={i} style={{ ['--i' as string]: before + i }}>{c}</span>)}{w < all.length - 1 && ' '}</span>;
   })}</span></>
 );
 

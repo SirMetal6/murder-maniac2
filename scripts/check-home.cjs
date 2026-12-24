@@ -42,6 +42,11 @@ const problems = [];
         if (own && e.tagName !== 'SCRIPT' && parseFloat(getComputedStyle(e).fontSize) < 14) out.push(`testo piccolo: ${e.textContent}`);
         if (own && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.push(`testo tagliato: ${e.textContent}`);
       }
+      // "Murder" e "Maniac" sono due righe di lettere affiancate, mai una colonna.
+      for (const w of document.querySelectorAll('.wordmark .word')) {
+        const tops = [...w.children].map((l) => l.getBoundingClientRect());
+        if (tops.length < 6 || Math.max(...tops.map((r) => r.left)) - Math.min(...tops.map((r) => r.left)) < w.parentElement.clientWidth * 0.3) out.push('il titolo non è su una riga');
+      }
       const primary = [...document.querySelectorAll('a.btn-ink, a.btn-red')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
       if (primary.length > 1) out.push('due pulsanti principali visibili');
       return out;

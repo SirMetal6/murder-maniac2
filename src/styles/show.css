@@ -1,6 +1,6 @@
 /* Scene a tutto schermo e classifica. Senza animazioni si vede subito la fine della scena. */
 .steps { padding-left: 1.4em; list-style: decimal; } .steps li { padding-left: 4px; }
-.word { display: inline-block; white-space: nowrap; } .glyph { display: inline-block; }
+.glyphs { display: inline-block; white-space: nowrap; } .glyph { display: inline-block; }
 .kicker { font-weight: 800; font-size: 1.25rem; }
 .cover { position: fixed; z-index: 20; inset: 0; overflow: hidden; visibility: hidden; }
 .skip-btn { position: fixed; z-index: 21; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); min-height: 48px; padding: 0 22px; border: 0; border-radius: var(--pill); background: #150f0ecc; color: var(--cream); font-weight: 800; visibility: hidden; }
@@ -26,6 +26,7 @@
 .bang { width: min(84vw, 560px); overflow: visible; fill: var(--cream); } .bang text { fill: var(--red); font: 900 44px/1 var(--sans); font-stretch: 72%; }
 
 .rank-hero, .rank-teaser { --field: #ffc533; position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 96px 20px 0; overflow: clip; background: #ffc533; color: var(--ink); text-align: center; }
+.rank-hero:last-child { min-height: 100svh; } .rank-hero:last-child .peek { margin-top: auto; }
 .rank-hero h1, .rank-teaser h2 { font-size: clamp(3rem, 14vw, 7.500rem); font-stretch: 70%; letter-spacing: -0.02em; line-height: 0.88; } .rank-hero p { max-width: 24em; font-weight: 700; font-size: 1.1875rem; }
 .rank-hero :focus-visible, .rank-teaser :focus-visible { outline-color: var(--ink); } .rank-hero .peek { margin-top: 24px; margin-bottom: max(-46vw, -216px); }
 .rank-teaser { padding-block: 72px; } .rank-teaser .btn { margin-top: 8px; }
