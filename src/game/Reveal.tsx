@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ROLES, type RoleId } from '../content/game';
 import { GUIDE } from '../content/guide';
 import { read, write } from '../storage';
@@ -9,10 +9,13 @@ const KEY = 'mm-role-seen';
 export const roleSeen = (mark: string) => read(KEY) === mark;
 export const markRole = (mark: string) => write(KEY, mark);
 
+/** Lunghezza della parola più lunga: i titoli si stringono quanto basta per farla stare. */
+export const longest = (text: string) => Math.max(...text.split(' ').map((w) => w.length));
+
 export const Letters = ({ text }: { text: string }) => (
   <><span className="sr">{text}</span><span aria-hidden="true">{text.split(' ').map((word, w, all) => {
     const before = all.slice(0, w).join('').length;
-    return <span className="glyphs" key={w}>{[...word].map((c, i) => <span className="glyph" key={i} style={{ ['--i' as string]: before + i }}>{c}</span>)}{w < all.length - 1 && ' '}</span>;
+    return <Fragment key={w}><span className="glyphs">{[...word].map((c, i) => <span className="glyph" key={i} style={{ ['--i' as string]: before + i }}>{c}</span>)}</span>{w < all.length - 1 && ' '}</Fragment>;
   })}</span></>
 );
 

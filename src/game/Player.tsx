@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { PlayerView, PublicBulletin } from '../../supabase/functions/_shared/views.ts';
 import { canCast, Court } from './Court';
 import { Death, forgetDeath } from './Death';
+import { Intelligence } from './Intelligence';
+import { MomentScene, useMoments } from './Moment';
 import { Notifications } from './Notifications';
 import { RoleFile } from './RoleFile';
-import { left, Meter, Panel, Tabs, useConfirm, useNow, when } from './ui';
+import { left, Panel, Tabs, useConfirm, useNow, when } from './ui';
 import type { Act } from './useGame';
 
 type Tab = 'game' | 'role' | 'court' | 'notes';
@@ -21,13 +22,13 @@ export function Bulletins({ list }: { list: PublicBulletin[] }) {
             <time dateTime={new Date(b.at).toISOString()}>{when(b.at)}</time>
             <h3>{b.title}</h3>
             {b.text && <p>{b.text}</p>}
-            {b.kind === 'crime' && (
+            {(b.weapon || b.time) && (
               <dl>
-                <div><dt>Luogo</dt><dd>{b.place}</dd></div>
                 {b.weapon && <div><dt>Arma</dt><dd>{b.weapon}</dd></div>}
                 {b.time && <div><dt>Ora</dt><dd>{when(b.time)}</dd></div>}
               </dl>
             )}
+            {b.polluted && <p className="flag">Prove inquinate</p>}
             {b.curfew && <p className="flag">Delitto durante il coprifuoco</p>}
           </li>
         ))}
@@ -66,7 +67,7 @@ function Notes({ view, act }: { view: PlayerView; act: Act }) {
 }
 
 function Overview({ view, act, busy, onVote }: { view: PlayerView; act: Act; busy: boolean; onVote: () => void }) {
-  const { game, me, intel } = view;
+  const { game, me } = view;
   const now = useNow(view.now, game.pausedAt);
   const alive = view.players.filter((p) => p.alive).length;
   return (
@@ -83,13 +84,8 @@ function Overview({ view, act, busy, onVote }: { view: PlayerView; act: Act; bus
       <Panel title="In città" side={`${alive} vivi su ${view.players.length}`}>
         <ul className="names">{view.players.map((p) => <li key={p.id} className={p.alive ? undefined : 'gone'}>{p.name}{p.id === me.id && ' (tu)'}{!p.alive && <span className="sr">, fantasma</span>}</li>)}</ul>
       </Panel>
+      <Intelligence view={view} act={act} busy={busy} now={now} />
       <Notifications />
-      <Panel title="Intelligence">
-        {intel.active.length > 0 && <ul className="intel">{intel.active.map((x) => <li key={x.id}><b>{INTEL[x.id].name}</b><p>{INTEL[x.id].text}</p></li>)}</ul>}
-        <p>Con abbastanza richieste entra in vigore una regola a sorpresa.</p>
-        <Meter value={intel.asked} max={intel.needed} label="Richieste" />
-        <button type="button" className="btn btn-cream" disabled={busy || me.askedIntel || !me.alive || game.status !== 'running'} onClick={() => act({ type: 'askIntel' })}>{me.askedIntel ? 'Richiesta inviata' : 'Chiedi l’intervento'}</button>
-      </Panel>
     </>
   );
 }
@@ -99,6 +95,7 @@ export function Player({ view, act, busy, onLogout }: { view: PlayerView; act: A
   const [watching, setWatching] = useState(false);
   const { ask, dialog } = useConfirm();
   const { me, game } = view;
+  const news = useMoments(view);
   const leave = async () => {
     if (await ask({ title: 'Vuoi uscire?', text: 'Per rientrare ti servirà di nuovo il tuo codice.', yes: 'Esci' })) onLogout();
   };
@@ -136,6 +133,7 @@ export function Player({ view, act, busy, onLogout }: { view: PlayerView; act: A
         { id: 'notes', label: 'Appunti', icon: 'notes' },
       ]} />
       {dialog}
+      {news.next && <MomentScene key={news.next.ids.join()} moment={news.next} canVote={canCast(view)} onDone={news.done} onCourt={() => { news.done(); go('court'); }} />}
     </div>
   );
 }

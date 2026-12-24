@@ -32,11 +32,11 @@
 .news:not(:empty) { animation: rise 0.35s var(--ease); }
 
 /* Entrate mentre si scorre. */
-.card, .card .figure, .rules li, .weapons li, .peek .figure { transition: transform 0.5s var(--spring); }
+.card, .card .figure, .rules li, .weapons li, .facts li, .peek .figure { transition: transform 0.5s var(--spring); }
 .card { transition-delay: calc(var(--i) * 0.07s); }
 .deck.wait .card { transform: translateY(60px) rotate(4deg); }
 .deck.wait .figure { transform: translateY(80%); }
-.rules li.wait, .weapons li.wait { transform: translateY(50px); }
+.rules li.wait, .weapons li.wait, .facts li.wait { transform: translateY(50px); }
 .peek.wait .figure { transform: translateY(100%); }
 @media (hover: hover) { .card:hover .figure { transform: translateY(-5%) rotate(-2deg); } }
 
@@ -111,6 +111,30 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 .play .kicker { animation: rise 0.4s calc(var(--t) + 0.9s) var(--ease) backwards; }
 .play h1 { animation: press 0.4s calc(var(--t) + 1.2s) var(--spring) backwards; } .play .glyph { animation: slam 0.4s calc(var(--t) + 1.4s + var(--i) * 0.06s) var(--spring) backwards; }
 .play .after, .play .btn { animation: rise 0.45s calc(var(--t) + 2.1s) var(--ease) backwards; } .play .skip-btn { animation: hold calc(var(--t) + 2s) linear; }
+
+/* Notizie: la foto della scientifica, il messaggio in codice, il sipario. */
+.event.by-crime { --t: 2.1s; } .event.by-intel { --t: 2.2s; } .event.by-court { --t: 1.5s; }
+.event h2 { animation: press 0.4s calc(var(--t) + 0.2s) var(--spring) backwards; } .event .kicker { animation-delay: var(--t); } .event .glyph { animation-delay: calc(var(--t) + 0.25s + var(--i) * 0.045s); } .event .after, .event .btn { animation-delay: calc(var(--t) + 1.1s); } .event .skip-btn { animation-duration: calc(var(--t) + 1s); }
+.photo i { animation: flash 0.5s 0.5s ease-out, flash 0.5s 1.35s ease-out; } @keyframes flash { from { opacity: 0; } 8% { opacity: 1; } to { opacity: 0; } }
+.photo .chalk { animation: develop 2.1s linear both; } @keyframes develop { from, 23% { opacity: 0; transform: scale(0.75) rotate(-14deg); } 25% { opacity: 1; transform: scale(0.75) rotate(-14deg); } 52% { opacity: 1; } 63% { opacity: 0; transform: scale(0.8) rotate(-12deg); } 65% { opacity: 1; transform: scale(1.35) rotate(8deg); } to { opacity: 1; transform: scale(1.42) rotate(9deg); } }
+.event-art .chalk { animation: ascend 0.7s var(--t) var(--ease) backwards; } .event-art .marker { animation: pin 0.4s calc(var(--t) + 0.7s + var(--i) * 0.14s) var(--spring) backwards; } @keyframes pin { from { transform: translateY(-300px); opacity: 0; } }
+.event-art .tape { animation: tape 0.55s calc(var(--t) + 0.35s) var(--ease) backwards; } .event-art .tape.two { animation: tape-two 0.55s calc(var(--t) + 0.55s) var(--ease) backwards; } @keyframes tape { from { transform: rotate(-9deg) translateX(-110%); } } @keyframes tape-two { from { transform: rotate(7deg) translateX(110%); } }
+.event-art .who-body { animation: ascend 0.5s var(--t) var(--ease) backwards; } .bars path { animation: bar 0.35s 0.3s cubic-bezier(0.6, 0, 1, 0.7) backwards; } .event-art .bars path { animation-delay: calc(var(--t) + 0.5s); } @keyframes bar { from { transform: translateY(-150%); } }
+.bars path:nth-child(even) { animation-duration: 0.5s; }
+.radar .sweep { animation: sweep 3.2s linear infinite; } @keyframes sweep { to { transform: rotate(1turn); } } .radar .blip { transform-box: fill-box; transform-origin: center; animation: ping 1.6s calc(var(--i) * 0.2s) ease-in-out infinite alternate; } @keyframes ping { from { transform: scale(0.6); opacity: 0.6; } }
+.signal .sweep { animation-duration: 1.1s; } .signal b { clip-path: inset(0); animation: type 1.1s 0.5s steps(20) backwards; } @keyframes type { from { clip-path: inset(0 100% 0 0); } }
+.event.by-intel { animation: signal-in 0.6s var(--t) var(--ease) backwards; } @keyframes signal-in { from { background: #050303; } }
+.event-art .intel-art { animation: spin-in 0.8s var(--t) var(--spring) backwards; } @keyframes spin-in { from { opacity: 0; transform: translateY(40%) scale(0.2) rotate(-200deg); } }
+.event .curtain { animation: curtain-left 0.8s 0.6s cubic-bezier(0.7, 0, 0.3, 1) both; } .event .curtain.right { animation-name: curtain-right; } @keyframes curtain-left { to { transform: translateX(-102%); } } @keyframes curtain-right { to { transform: translateX(102%); } }
+.event .hall-art .figure { animation: popup 0.6s 1.1s var(--spring) backwards; } .event .hall-art .gavel .arm { animation-delay: 1.7s; } .event .hall-art .gavel .burst { animation-delay: 1.7s; } .event .hall-art .gavel { animation-delay: 2.24s, 2.99s; } .event.by-court .show-text { animation: shake 0.35s 2.99s linear; }
+
+/* Tribunale e Intelligence nella partita */
+.hall .hall-art .figure { animation: popup 0.55s 0.15s var(--spring) backwards; } .snore { animation: snore 2.8s ease-in-out infinite; } @keyframes snore { from { opacity: 0; transform: translate(-14px, 18px) scale(0.6); } 40% { opacity: 1; } to { opacity: 0; transform: translate(12px, -18px) scale(1.1); } }
+.hall.is-open .gavel .arm { transform-origin: 185px 67px; animation: gavel 0.75s 0.6s cubic-bezier(0.6, 0, 0.9, 0.5) backwards; } .hall.is-open .gavel .burst { animation: burst 0.75s 0.6s both; }
+.stamp { animation: stamp 0.3s var(--spring) backwards; } .cell .stamp { animation-delay: 0.9s; } @keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(2.4); } }
+.urn i { animation: drop-in 0.8s 0.25s var(--ease) backwards; } @keyframes drop-in { from { opacity: 0; transform: translateY(-60px) rotate(-12deg); } 45% { opacity: 1; transform: translateY(-34px); } }
+.orders li { animation: deliver 0.45s var(--spring) backwards; }
+.facts li:not(.wait) .intel-art { animation: slosh 0.7s 0.3s ease-in-out 2; } .facts li:not(.wait) .podium-art path:nth-child(3) { transform-box: fill-box; transform-origin: center; animation: tick 0.8s 0.4s var(--ease); }
 
 /* Podio: terzo, secondo, poi il primo con i coriandoli. */
 .podium li { --d: 0.2s; } .podium .step-2 { --d: 0.6s; } .podium .step-1 { --d: 1.05s; }

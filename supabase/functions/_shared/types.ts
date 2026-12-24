@@ -42,6 +42,19 @@ export type Bulletin = {
 /** Notifica da spedire. I testi si leggono anche a telefono bloccato: mai segreti. */
 export type Notice = { to: 'players' | 'master' | string; title: string; body: string };
 
+/** Delitto comunicato da chi l'ha commesso: vale solo quando il Mastermind lo registra. */
+export type Report = {
+  id: string;
+  at: number;
+  by: string;
+  victim: string;
+  weapon: string;
+  place: string;
+  time: number;
+  pollute: boolean;
+  status: 'waiting' | 'done' | 'refused';
+};
+
 /** target null: "Nessun colpevole". stored: il Sindaco si è astenuto. */
 export type Ballot = { target: string | null; weight: number; stored: boolean; ghost: boolean };
 
@@ -83,7 +96,9 @@ export type Game = {
   lastKillAt: number | null;
   polluted: boolean;
   bulletins: Bulletin[];
-  tribunal: { open: boolean; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null };
+  /** Manca nelle partite salvate prima che esistessero le segnalazioni. */
+  reports?: Report[];
+  tribunal: { open: boolean; openedAt?: number; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null };
   intel: { id: IntelId; until: number | null }[];
   spy: { id: string; at: number; kind: 'question' | 'hint'; text: string; answer: string | null }[];
   log: { id: string; at: number; text: string }[];
@@ -102,6 +117,7 @@ export type PlayerAction =
   | { type: 'vote'; target: string | null; use: number }
   | { type: 'abstain' }
   | { type: 'askMaster'; text: string }
+  | { type: 'reportCrime'; victim: string; weapon: string; place: string; time: number; pollute: boolean }
   | { type: 'notes'; text: string };
 
 export type MasterAction =
@@ -117,7 +133,8 @@ export type MasterAction =
   | { type: 'end'; winner: Side }
   | { type: 'reset'; confirm: string }
   | { type: 'setRules'; rules: Partial<Rules> }
-  | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null }
+  | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null; report?: string | null }
+  | { type: 'refuseReport'; id: string }
   | { type: 'notify'; to: string; text: string }
   | { type: 'shoot'; target: string }
   | { type: 'publish'; title: string; text: string }

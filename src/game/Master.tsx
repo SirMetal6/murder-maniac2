@@ -41,7 +41,7 @@ export function Master({ view, act, busy, onLogout }: { view: MasterView; act: A
       </div>
       <Tabs value={area} onChange={(a) => { setArea(a); scrollTo(0, 0); }} items={[
         { id: 'people', label: 'Giocatori', icon: 'people' },
-        { id: 'crimes', label: 'Delitti', icon: 'knife' },
+        { id: 'crimes', label: 'Delitti', icon: 'knife', alert: view.reports.some((r) => r.status === 'waiting') },
         { id: 'court', label: 'Tribunale', icon: 'court', alert: game.status === 'running' && !tribunal.open && tribunal.asked >= tribunal.needed },
         { id: 'messages', label: 'Messaggi', icon: 'mail', alert: view.spy.some((x) => x.kind === 'question' && !x.answer) },
         { id: 'settings', label: 'Regole', icon: 'gear' },

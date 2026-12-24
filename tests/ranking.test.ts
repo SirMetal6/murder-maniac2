@@ -29,7 +29,7 @@ test('il delitto avvisa subito solo la vittima, gli altri quando esce il bollett
   expect(JSON.stringify(first)).not.toMatch(/ucciso|Cantina|Bruno/);
   now += 30 * MIN;
   g = settle(g, now);
-  expect(inbox()).toEqual([{ to: 'players', title: 'Hanno ucciso Bruno', body: 'Luogo: Cantina.' }]);
+  expect(inbox()).toEqual([{ to: 'players', title: 'Hanno ucciso Bruno', body: 'La città ha un abitante in meno. Apri l’app.' }]);
   expect(settle(g, now)).toBe(g);
 });
 

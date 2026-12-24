@@ -3,6 +3,7 @@ import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { ROLES } from '../content/game';
 import { GUIDE } from '../content/guide';
 import { Figure } from '../ui/Figure';
+import { Report } from './Report';
 import { markRole, Reveal, roleSeen } from './Reveal';
 import type { Act } from './useGame';
 import { Panel, when } from './ui';
@@ -13,6 +14,7 @@ const CLOSE_AFTER = 30_000;
 export function RoleFile({ view, act, busy }: { view: PlayerView; act: Act; busy: boolean }) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
+  const [draft, setDraft] = useState('');
   const { me } = view;
   const mark = `${me.id}:${view.game.id}:${me.role}`;
   const [scene, setScene] = useState(false);
@@ -28,15 +30,15 @@ export function RoleFile({ view, act, busy }: { view: PlayerView; act: Act; busy
 
   useEffect(() => {
     if (!open || scene) return;
-    // Chi sta scrivendo una domanda non viene interrotto.
-    const timer = setTimeout(() => setOpen(false), question ? CLOSE_AFTER * 4 : CLOSE_AFTER);
+    // Chi sta scrivendo non viene interrotto.
+    const timer = setTimeout(() => setOpen(false), question || draft ? CLOSE_AFTER * 4 : CLOSE_AFTER);
     const hide = () => document.visibilityState === 'hidden' && setOpen(false);
     document.addEventListener('visibilitychange', hide);
     return () => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', hide);
     };
-  }, [open, question, scene]);
+  }, [open, question, draft, scene]);
 
   if (!role) return <Panel title="Il tuo ruolo"><p>Il Mastermind non ha ancora assegnato i ruoli.</p></Panel>;
   if (!open) {
@@ -60,6 +62,7 @@ export function RoleFile({ view, act, busy }: { view: PlayerView; act: Act; busy
       </article>
       <button type="button" className="btn btn-red" onClick={() => setOpen(false)}>Chiudi il fascicolo</button>
       <button type="button" className="btn btn-quiet" onClick={() => setScene(true)}>Rivedi la scena</button>
+      {me.canReport && view.game.status === 'running' && <Report view={view} act={act} busy={busy} onEdit={setDraft} />}
       <Panel title="Il tuo potere" side={used ? 'Già usato' : role.id === 'sindaco' ? `${me.reserve} voti da parte` : undefined}>
         <p>{role.detail}</p>
       </Panel>

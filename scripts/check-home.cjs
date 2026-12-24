@@ -67,7 +67,7 @@ const problems = [];
   // Con le animazioni attive: tutto entra in scena e le carte scorrono solo di lato.
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(url);
-  for (const id of ['.deck', '.rules ol', '.weapons ul', '.finale .btn']) {
+  for (const id of ['.deck', '.rules ol', '.weapons ul', '.facts ul', '.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     if (id === '.deck') {
       await page.locator(id).evaluate((e) => (e.scrollTop = 50));

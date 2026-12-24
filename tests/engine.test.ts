@@ -283,3 +283,54 @@ test('riportare in vita una vittima cancella il delitto non ancora annunciato', 
   expect(g.bulletins).toHaveLength(0);
   expect(g.kills).toBe(0);
 });
+
+const report = (who: string, victim: string, more = {}) => act(who, { type: 'reportCrime', victim, weapon: 'Corda', place: 'Soffitta', time: now, pollute: false, ...more });
+
+test('un Maniac segnala il delitto: nessuno muore finché il Mastermind non conferma', () => {
+  g.outbox = [];
+  report('man', 'sup');
+  expect(p('sup').alive).toBe(true);
+  expect(g.outbox.map((x) => x.to)).toEqual(['master']);
+  expect(JSON.stringify(g.outbox)).not.toMatch(/sup|Corda|Soffitta|man/);
+  expect(() => report('mad', 'sup')).toThrow(/già/);
+  crime('sup', { report: g.reports![0].id, killer: 'man' });
+  expect(p('sup').alive).toBe(false);
+  expect(g.reports![0].status).toBe('done');
+});
+
+test('una segnalazione rifiutata si può rifare', () => {
+  report('man', 'sup');
+  act('master', { type: 'refuseReport', id: g.reports![0].id });
+  expect(p('sup').alive).toBe(true);
+  report('man', 'sup');
+  expect(g.reports!.map((r) => r.status)).toEqual(['refused', 'waiting']);
+  expect(() => act('master', { type: 'refuseReport', id: 'boh' })).toThrow();
+});
+
+test('segnala solo chi può uccidere', () => {
+  expect(() => report('sup', 'bob')).toThrow();
+  expect(() => report('man', 'man')).toThrow();
+  act('master', { type: 'editPlayer', id: 'mad', patch: { alive: false } });
+  expect(() => report('mad', 'bob')).toThrow();
+  act('master', { type: 'addIntel', id: 'spettro' });
+  report('mad', 'bob');
+  act('master', { type: 'addIntel', id: 'marziale' });
+  report('sup', 'giu');
+  expect(() => report('sup', 'cel', { pollute: true })).toThrow();
+});
+
+test('una partita salvata prima delle segnalazioni continua a funzionare', () => {
+  delete g.reports;
+  crime('bob');
+  report('man', 'sup');
+  expect(g.reports).toHaveLength(1);
+});
+
+test('ogni seduta ha il suo momento di apertura', () => {
+  act('master', { type: 'openTribunal', minutes: 15 });
+  expect(g.tribunal.openedAt).toBe(now);
+  act('master', { type: 'pause' });
+  now += HOUR;
+  act('master', { type: 'resume' });
+  expect(g.tribunal.openedAt).toBe(T0);
+});

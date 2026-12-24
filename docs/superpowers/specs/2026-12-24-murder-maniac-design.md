@@ -63,8 +63,8 @@ Murder Maniac è un gioco dal vivo: indagini e omicidi avvengono di persona, l'a
 Il changelog attuale nomina un "Medico Legale" che non esiste tra i ruoli assegnabili: resta fuori **(proposta)**.
 
 ### Delitti e bollettini
-- Il Maniac avvisa il Mastermind, che registra vittima, arma, luogo, ora e ritardo: subito, 15, 30 (predefinito) o 60 minuti.
-- Il bollettino mostra solo vittima e luogo. Con le prove inquinate il luogo è "Sconosciuto / non rinvenuto".
+- Il Maniac segnala il delitto dal suo fascicolo e il Mastermind lo conferma o lo rifiuta. Il Mastermind registra vittima, arma, luogo, ora e ritardo: subito, 15, 30 (predefinito) o 60 minuti.
+- Il bollettino mostra solo la vittima: il luogo lo vede solo il Mastermind. Con le prove inquinate restano nascoste arma e ora anche quando normalmente si vedrebbero.
 - Fino alla pubblicazione gli altri vedono la vittima ancora viva, anche nei conteggi. La vittima passa subito alla schermata fantasma **(proposta)**.
 - Il Mastermind può pubblicare testi liberi, modificare e cancellare bollettini.
 - Il coprifuoco, se attivo, avvisa il Mastermind e segna il bollettino. L'attesa di 24 ore tra i delitti è facoltativa e spenta in partenza.

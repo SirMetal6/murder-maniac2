@@ -89,7 +89,10 @@ export function useConfirm() {
   const answer = useRef<(ok: boolean) => void>(() => {});
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (question && !box.current!.open) box.current!.showModal();
+    if (!question || box.current!.open) return;
+    box.current!.showModal();
+    // Niente contorno acceso sul pulsante che conferma.
+    box.current!.focus();
   }, [question]);
   const close = (ok: boolean) => {
     answer.current(ok);
@@ -105,7 +108,7 @@ export function useConfirm() {
     });
   const match = question?.match;
   const dialog = question && (
-    <dialog ref={box} className="ask" aria-labelledby="ask-title" onCancel={(e) => { e.preventDefault(); close(false); }}>
+    <dialog ref={box} tabIndex={-1} className="ask" aria-labelledby="ask-title" onCancel={(e) => { e.preventDefault(); close(false); }}>
       <h2 id="ask-title">{question.title}</h2>
       <p>{question.text}</p>
       {match && (

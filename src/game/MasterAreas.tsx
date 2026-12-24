@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { DAY, HOUR } from '../../supabase/functions/_shared/engine.ts';
 import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { IntelId, Side } from '../../supabase/functions/_shared/types.ts';
@@ -33,6 +33,10 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   const [pollute, setPollute] = useState(false);
   const [target, setTarget] = useState('');
   const [killer, setKiller] = useState('');
+  const [report, setReport] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const waiting = view.reports.filter((r) => r.status === 'waiting');
+  const from = waiting.find((r) => r.id === report);
   const live = view.game.status === 'running' && view.game.pausedAt === null;
   const now = useNow(view.now, view.game.pausedAt);
   const sheriff = view.players.find((p) => p.role === 'sceriffo' && p.alive && !p.abilityUsed);
@@ -43,28 +47,42 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   return (
     <>
       {!live && <Panel title="Tutto fermo"><p>I delitti si registrano solo a partita in corso.</p></Panel>}
+      {waiting.map((r) => {
+        const alive = view.players.some((p) => p.id === r.victim && p.alive);
+        return (
+          <Panel key={r.id} title={`${name(r.by)} segnala un delitto`} side={when(r.at)} tone="red">
+            <p><b>{name(r.victim)}</b>: {r.weapon}, {r.place}, {when(r.time)}.{r.pollute && ' Vuole inquinare le prove.'}{!alive && ' È già un fantasma: puoi solo rifiutare.'}</p>
+            {alive && <button type="button" className="btn btn-ink" disabled={busy || !live} onClick={() => {
+              const known = WEAPONS.some((w) => w.title === r.weapon);
+              setReport(r.id); setVictim(r.victim); setWeapon(known ? r.weapon : ''); setOther(known ? '' : r.weapon); setPlace(r.place); setTime(local(r.time)); setKiller(r.by); setPollute(r.pollute && !view.polluted);
+              form.current?.scrollIntoView();
+            }}>{report === r.id ? 'Dati copiati qui sotto' : 'Controlla e registra'}</button>}
+            <button type="button" className="btn btn-line" disabled={busy} onClick={async () => { if (await ask({ title: 'Rifiutare la segnalazione?', text: `${name(r.by)} lo saprà e potrà rifarla.`, yes: 'Rifiuta' })) void act({ type: 'refuseReport', id: r.id }); }}>Rifiuta</button>
+          </Panel>
+        );
+      })}
       {live && (
-        <Panel title="Nuovo delitto" side={`${view.kills} finora`}>
+        <Panel title="Nuovo delitto" side={from ? `Da ${name(from.by)}` : `${view.kills} finora`}>
           {wait > 0 && <p className="flag">Prossimo delitto possibile tra {left(wait)}.</p>}
-          <form onSubmit={async (e) => {
+          <form ref={form} onSubmit={async (e) => {
             e.preventDefault();
             if (!(await ask({ title: `Hanno ucciso ${name(victim)}?`, text: star || delay === '0' ? 'Il bollettino esce subito.' : `Lo saprà subito. Gli altri lo scopriranno tra ${delay} minuti.`, yes: 'Registra il delitto' }))) return;
-            const { ok } = await act({ type: 'crime', victim, weapon: weapon || other, place, time: new Date(time).getTime(), delayMin: Number(delay), pollute, killer: killer || null });
-            if (ok) { setVictim(''); setKiller(''); setPlace(''); setPollute(false); setTime(local(Date.now())); }
+            const { ok } = await act({ type: 'crime', victim, weapon: weapon || other, place, time: new Date(time).getTime(), delayMin: Number(delay), pollute, killer: killer || null, report: from && from.victim === victim ? from.id : null });
+            if (ok) { setVictim(''); setKiller(''); setReport(null); setPlace(''); setPollute(false); setTime(local(Date.now())); }
           }}>
             <Pick view={view} label="Vittima" value={victim} onChange={setVictim} />
             <label className="field">Arma
               <select value={weapon} onChange={(e) => setWeapon(e.target.value)}>{WEAPONS.map((w) => <option key={w.title}>{w.title}</option>)}<option value="">Altro</option></select>
             </label>
             {!weapon && <label className="field">Quale arma?<input required maxLength={80} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
-            <label className="field">Luogo<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
+            <label className="field">Luogo, lo vedi solo tu<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
             <label className="field">Ora del delitto<input type="datetime-local" required value={time} onChange={(e) => setTime(e.target.value)} /></label>
-            {star ? <p className="flag">È la Celebrità: il bollettino esce subito, con arma e ora.</p> : (
+            {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma e ora restano nascoste' : 'con arma e ora'}.</p> : (
               <label className="field">Il bollettino esce
                 <select value={delay} onChange={(e) => setDelay(e.target.value)}><option value="0">Subito</option><option value="15">Tra 15 minuti</option><option value="30">Tra 30 minuti</option><option value="60">Tra un’ora</option></select>
               </label>
             )}
-            <Switch label="Prove inquinate" hint={view.polluted ? 'Già usato in questa partita.' : 'Nasconde il luogo. Una volta per partita.'} on={pollute} disabled={view.polluted} onChange={setPollute} />
+            <Switch label="Prove inquinate" hint={view.polluted ? 'Già usato in questa partita.' : 'Nasconde arma e ora, anche per la Celebrità. Una volta per partita.'} on={pollute} disabled={view.polluted} onChange={setPollute} />
             <label className="field">Chi ha colpito, per la classifica
               <select value={killer} onChange={(e) => setKiller(e.target.value)}><option value="">Non indicato</option>{view.players.filter((p) => p.id !== victim && (p.role === 'maniac' || view.intel.active.some((x) => x.id === 'marziale'))).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             </label>
@@ -92,7 +110,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             return (
               <li key={b.id}>
                 <b>{b.title}</b>
-                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ' (nascosto)' : ''}`}</small>
+                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ', prove inquinate' : ''}`}</small>
                 {b.text && <p>{b.text}</p>}
                 <div className="buttons">
                   {waiting && <button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'editBulletin', id: b.id, patch: { publishNow: true } })}>Pubblica ora</button>}

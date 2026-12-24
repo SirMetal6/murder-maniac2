@@ -12,7 +12,7 @@ const stop = (message: string): never => {
 };
 
 const ROLE_IDS: RoleId[] = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'maniac'];
-const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'vote', 'abstain', 'askMaster', 'notes'];
+const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes'];
 
 export const newGame = (): Game => ({
   matchId: null,
@@ -30,6 +30,7 @@ export const newGame = (): Game => ({
   lastKillAt: null,
   polluted: false,
   bulletins: [],
+  reports: [],
   tribunal: { open: false, endsAt: null, votes: {}, last: null },
   intel: [],
   spy: [],
@@ -84,6 +85,10 @@ export const seemsAlive = (g: Game, p: Player, now: number) =>
 
 export const quorum = (g: Game, now: number) => Math.floor(g.players.filter((p) => seemsAlive(g, p, now)).length / 2) + 1;
 
+/** Chi può aver commesso un delitto adesso, secondo ruolo e regole dell'Intelligence. */
+export const canReport = (g: Game, p: Player, now: number) =>
+  p.alive ? p.role === 'maniac' || hasIntel(g, 'marziale', now) : p.role === 'maniac' && hasIntel(g, 'spettro', now);
+
 const note = (g: Game, ctx: Ctx, text: string, at = ctx.now) => {
   g.log.push({ id: ctx.id(), at, text });
   if (g.log.length > 500) g.log.shift();
@@ -103,7 +108,7 @@ const fresh = (g: Game, now: number) => g.bulletins.filter((b) => !b.announced &
 function announce(g: Game, now: number) {
   for (const b of fresh(g, now).sort((x, y) => x.publishAt - y.publishAt)) {
     b.announced = true;
-    tell(g, 'players', b.title, b.kind === 'crime' ? `Luogo: ${b.polluted ? 'sconosciuto' : b.place}.` : b.text);
+    tell(g, 'players', b.title, b.kind === 'crime' ? 'La città ha un abitante in meno. Apri l’app.' : b.text);
   }
 }
 
@@ -250,6 +255,20 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     return;
   }
 
+  if (a.type === 'reportCrime') {
+    if (!canReport(g, me, ctx.now)) stop('Non puoi segnalare un delitto.');
+    const victim = find(g, a.victim);
+    if (victim === me) stop('La vittima non puoi essere tu.');
+    if (!seemsAlive(g, victim, ctx.now)) stop(`${victim.name} è già un fantasma.`);
+    const list = (g.reports ??= []);
+    if (list.some((r) => r.status === 'waiting' && (r.by === me.id || (r.victim === victim.id && me.role === 'maniac' && g.players.find((p) => p.id === r.by)?.role === 'maniac')))) stop('C’è già una segnalazione in attesa.');
+    if (a.pollute && me.role !== 'maniac') stop('Solo i Maniac possono inquinare le prove.');
+    if (a.pollute && g.polluted) stop('Le prove sono già state inquinate una volta.');
+    list.push({ id: ctx.id(), at: ctx.now, by: me.id, victim: victim.id, weapon: clean(a.weapon, 80, 'l’arma'), place: clean(a.place, 120, 'il luogo'), time: whole(a.time, 0, ctx.now + 5 * MIN, 'ora del delitto'), pollute: !!a.pollute, status: 'waiting' });
+    tell(g, 'master', 'Nuova segnalazione', 'Apri l’app quando nessuno guarda.');
+    return;
+  }
+
   if (!me.alive) stop('I fantasmi tacciono.');
   if (a.type === 'askTribunal') {
     if (g.tribunal.open) stop('Il Tribunale è già aperto.');
@@ -310,6 +329,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       const gone = find(g, a.id);
       g.players = g.players.filter((p) => p !== gone);
       delete g.tribunal.votes[gone.id];
+      g.reports = (g.reports ?? []).filter((r) => r.by !== gone.id && r.victim !== gone.id);
       note(g, ctx, `${gone.name} lascia la partita.`);
       return;
     }
@@ -432,6 +452,8 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.rules.cooldown && !hasIntel(g, 'marziale', ctx.now) && g.lastKillAt !== null && ctx.now < g.lastKillAt + DAY) stop('Devono passare 24 ore dal delitto precedente.');
       const killer = a.killer ? find(g, a.killer) : null;
       if (killer === victim) stop('La vittima non può essere chi ha colpito.');
+      const report = a.report ? (g.reports ?? []).find((r) => r.id === a.report && r.status === 'waiting') ?? stop('Segnalazione non trovata.') : null;
+      if (report) report.status = 'done';
       const star = victim.role === 'celebrita';
       victim.alive = false;
       g.kills++;
@@ -453,6 +475,12 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       });
       tellSecret(g, victim.id);
       note(g, ctx, `Delitto: ${victim.name}, ${place}, ${weapon}${killer ? `, per mano di ${killer.name}` : ''}.`);
+      return;
+    }
+    case 'refuseReport': {
+      const report = (g.reports ?? []).find((r) => r.id === a.id && r.status === 'waiting') ?? stop('Segnalazione non trovata.');
+      report.status = 'refused';
+      tellSecret(g, report.by);
       return;
     }
     case 'shoot': {
@@ -488,7 +516,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       running();
       if (g.tribunal.open) stop('Il Tribunale è già aperto.');
       if (g.tribunal.last) g.tribunal.last.final = true;
-      g.tribunal = { ...g.tribunal, open: true, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {} };
+      g.tribunal = { ...g.tribunal, open: true, openedAt: ctx.now, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {} };
       for (const p of g.players) p.askedTribunal = false;
       tell(g, 'players', 'Il Tribunale è aperto', 'Entra e vota: chi è il Maniac?');
       note(g, ctx, 'Il Tribunale si apre.');

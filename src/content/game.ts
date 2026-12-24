@@ -63,7 +63,7 @@ export const ROLES: Role[] = [
     faction: 'maniac',
     power: 'Uccide senza farsi vedere',
     detail:
-      'Conosce i suoi complici. Una volta per partita la squadra può inquinare le prove: il luogo del delitto resta sconosciuto.',
+      'Conosce i suoi complici. Una volta per partita la squadra può inquinare le prove: arma e ora del delitto restano sconosciute, anche se muore la Celebrità.',
   },
 ];
 
@@ -74,7 +74,7 @@ export const RULES = [
   },
   {
     title: 'Il cadavere si scopre dopo',
-    text: 'Il Maniac avvisa il Mastermind. Il bollettino esce più tardi, di solito dopo 15-30 minuti, e rivela solo la vittima e il luogo.',
+    text: 'Il Maniac avvisa il Mastermind. Il bollettino esce più tardi, di solito dopo 15-30 minuti, e rivela solo la vittima.',
   },
   {
     title: 'Si colpisce quando si può',

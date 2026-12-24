@@ -1,4 +1,4 @@
-import { clock, hasIntel, isOpenVote, quorum, seemsAlive, threshold } from './engine.ts';
+import { canReport, clock, hasIntel, isOpenVote, quorum, seemsAlive, threshold } from './engine.ts';
 import type { Bulletin, Game } from './types.ts';
 
 export type PublicBulletin = {
@@ -7,28 +7,31 @@ export type PublicBulletin = {
   at: number;
   title: string;
   text: string;
-  place: string | null;
+  /** Chi non c'è più: accende la scena sui telefoni degli altri. */
+  victim: { id: string; name: string } | null;
+  polluted: boolean;
   weapon: string | null;
   time: number | null;
   curfew: boolean;
 };
 
-const publish = (b: Bulletin): PublicBulletin => ({
+const publish = (g: Game) => (b: Bulletin): PublicBulletin => ({
   id: b.id,
   kind: b.kind,
   at: b.publishAt,
   title: b.title,
   text: b.text,
-  place: b.kind !== 'crime' ? null : b.polluted ? 'Sconosciuto, non rinvenuto' : b.place,
-  weapon: b.showWeapon ? b.weapon : null,
-  time: b.showTime ? b.time : null,
+  victim: g.players.filter((p) => p.id === b.victim).map((p) => ({ id: p.id, name: p.name }))[0] ?? null,
+  polluted: b.polluted,
+  weapon: b.showWeapon && !b.polluted ? b.weapon : null,
+  time: b.showTime && !b.polluted ? b.time : null,
   curfew: b.curfew,
 });
 
 const base = (g: Game, now: number) => ({
   now,
   game: { id: g.matchId, name: g.name, status: g.status, winner: g.winner, pausedAt: g.pausedAt, endsAt: g.endsAt },
-  bulletins: g.bulletins.filter((b) => b.publishAt <= clock(g, now)).map(publish).sort((a, b) => b.at - a.at),
+  bulletins: g.bulletins.filter((b) => b.publishAt <= clock(g, now)).map(publish(g)).sort((a, b) => b.at - a.at),
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
     needed: quorum(g, now),
@@ -47,6 +50,7 @@ export function playerView(g: Game, id: string, now: number) {
     players: g.players.map((p) => ({ id: p.id, name: p.name, alive: seemsAlive(g, p, now) })),
     tribunal: {
       open: g.tribunal.open,
+      openedAt: g.tribunal.openedAt ?? null,
       endsAt: g.tribunal.endsAt,
       asked: g.players.filter((p) => p.askedTribunal).length,
       needed: threshold(g, now),
@@ -70,6 +74,9 @@ export function playerView(g: Game, id: string, now: number) {
       vote: vote ? { target: vote.target, weight: vote.weight, stored: vote.stored } : null,
       mates: me.role === 'maniac' ? g.players.filter((p) => p.role === 'maniac' && p !== me).map((p) => ({ id: p.id, name: p.name, alive: seemsAlive(g, p, now) })) : [],
       spy: me.role === 'spia' ? g.spy : [],
+      canReport: canReport(g, me, now),
+      /** Le proprie segnalazioni; i Maniac vedono anche quelle dei complici. */
+      reports: (g.reports ?? []).filter((r) => r.by === me.id || (me.role === 'maniac' && g.players.find((p) => p.id === r.by)?.role === 'maniac')),
     },
   };
 }
@@ -92,6 +99,7 @@ export function masterView(g: Game, now: number, reachable: string[] = []) {
     polluted: g.polluted,
     tribunal: { ...g.tribunal, asked: g.players.filter((p) => p.askedTribunal).length, needed: threshold(g, now) },
     spy: g.spy,
+    reports: g.reports ?? [],
     log: [...g.log].reverse(),
     suggest,
     /** Giocatori con almeno un telefono che riceve le notifiche. */

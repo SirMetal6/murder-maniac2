@@ -4,8 +4,9 @@ import { Figure } from '../ui/Figure';
 import { Lineup, useLights } from '../ui/Lineup';
 import { usePop } from '../ui/motion';
 import { RULE_ART, WEAPON_ART } from '../ui/Props';
+import { IntelArt, PodiumArt } from '../ui/Scenes';
 import { Wordmark } from '../ui/Wordmark';
-import { Podium, useRanking } from './Ranking';
+import { EmptyPodium, Podium, useRanking } from './Ranking';
 
 export function Home() {
   const lights = useLights();
@@ -15,7 +16,7 @@ export function Home() {
   const [sticky, setSticky] = useState(false);
   usePop();
 
-  // Il pulsante in basso c'è solo quando nessun altro "Entra in partita" è visibile.
+  // Il pulsante in basso c'è solo quando nessun altro "Entra in partita" è visibile, e mai sopra il podio.
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return;
     const seen = new Set<Element>();
@@ -23,7 +24,7 @@ export function Home() {
       entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
       setSticky(seen.size === 0);
     });
-    document.querySelectorAll('[data-enter]').forEach((el) => observer.observe(el));
+    document.querySelectorAll('[data-enter], [data-quiet]').forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 
@@ -91,18 +92,24 @@ export function Home() {
           <ul>
             {WEAPONS.map((w, i) => <li key={w.title} data-pop>{WEAPON_ART[i]}<h3>{w.title}</h3><p>{w.text}</p></li>)}
           </ul>
-          <dl className="notes">
-            <div><dt>I fantasmi tacciono</dt><dd>Chi viene eliminato non parla, non fa gesti e non dà indizi ai vivi.</dd></div>
-            <div><dt>L’Intelligence interviene</dt><dd>Se lo chiede più della metà dei superstiti vivi, entra in vigore una regola a sorpresa.</dd></div>
-            <div><dt>Ogni partita vale punti</dt><dd>Contano le vittorie, i voti azzeccati e arrivare in vita alla fine.</dd></div>
-          </dl>
         </div>
       </section>
 
-      <section className="rank-teaser" aria-labelledby="podio">
-        <h2 id="podio">{data?.rows.length ? 'Chi comanda in città' : 'Il podio ti aspetta.'}</h2>
-        {data?.rows.length ? <Podium rows={data.rows} /> : null}
+      <section className="facts" aria-labelledby="notte">
+        <div className="wrap">
+          <h2 id="notte">Morire non è la fine.</h2>
+          <ul>
+            <li className="fact-ghost" data-pop><div><h3>I fantasmi tacciono</h3><p>Chi viene eliminato non parla, non fa gesti e non dà indizi ai vivi.</p></div><Figure id="superstite" dead /></li>
+            <li className="fact-intel" data-pop><div><h3>L’Intelligence interviene</h3><p>Se lo chiede più della metà dei superstiti vivi, entra in vigore una regola a sorpresa.</p></div><IntelArt id="satellite" /></li>
+            <li className="fact-points" data-pop><div><h3>Ogni partita vale punti</h3><p>Contano le vittorie, i voti azzeccati e arrivare in vita alla fine.</p></div><PodiumArt /></li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="rank-teaser" aria-labelledby="podio" data-quiet>
+        <h2 id="podio">{data?.rows.length ? <>Chi comanda<br />in città</> : <>Il podio<br />ti aspetta.</>}</h2>
         <a className="btn btn-ink" href="#/classifica">Vedi la classifica</a>
+        {data?.rows.length ? <Podium rows={data.rows} /> : <EmptyPodium />}
       </section>
 
       <section className="finale">

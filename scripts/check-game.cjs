@@ -30,10 +30,11 @@ let screens = 0;
         if (document.documentElement.scrollWidth > innerWidth) out.push(`scorrimento orizzontale ${document.documentElement.scrollWidth}`);
         for (const e of document.querySelectorAll('a,button,select,input:not([type=radio],[type=range]),summary')) {
           const r = (e.type === 'checkbox' ? e.closest('label') : e).getBoundingClientRect();
+          if (r.height > 130 && getComputedStyle(document.documentElement).fontSize === '16px' && e.classList.contains('btn')) out.push(`pulsante gonfio: ${e.textContent.slice(0, 30)}`);
           if (r.height && r.height < 44) out.push(`controllo basso: ${e.textContent.slice(0, 30)}`);
         }
         for (const e of document.querySelectorAll('body *')) {
-          if (e.closest('.sr,option,script,style') || !e.getClientRects().length) continue;
+          if (e.closest('.sr,option,script,style,svg') || !e.getClientRects().length) continue;
           if (![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
           const s = getComputedStyle(e);
           if (parseFloat(s.fontSize) < 14) out.push(`testo piccolo: ${e.textContent.slice(0, 30)}`);
@@ -52,9 +53,12 @@ let screens = 0;
     await page.evaluate(() => (document.documentElement.style.fontSize = ''));
     await page.setViewportSize({ width: 390, height: 844 });
   };
-  const as = async (name) => {
+  const event = page.locator('dialog.event');
+  const pass = async () => { while (await event.count()) await event.getByRole('button', { name: /^(Continua|Ricevuto|Più tardi)$/ }).click(); };
+  const as = async (name, keep = false) => {
     await page.locator('.demo-bar select').selectOption({ label: name });
     await page.locator(name === 'Mastermind' ? '.master' : '.game:not(.master), .moment').waitFor();
+    if (!keep) await pass();
   };
   const tab = (name) => page.locator('.tabs').getByRole('button', { name }).click();
   const tap = (name) => page.getByRole('button', { name, exact: true }).click();
@@ -92,8 +96,12 @@ let screens = 0;
     await check('appunti');
 
     // Delitto con ritardo: la vittima lo sa, gli altri no.
-    await as('Mastermind'); await tab('Delitti'); await check('mastermind-delitti');
-    await page.getByLabel('Vittima').selectOption({ label: victim }); await page.getByLabel('Luogo').fill('Cantina'); await page.getByLabel('Chi ha colpito').selectOption({ label: mate });
+    await as(maniac); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io');
+    await page.getByLabel('Vittima').selectOption({ label: victim }); await page.getByLabel('Luogo').fill('Cantina'); await tap('Invia la segnalazione'); await see('In attesa del Mastermind'); await check('segnalazione-inviata');
+    await as(mate); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io'); await see('In attesa del Mastermind');
+    await as(victim); await see('In vita');
+    await as('Mastermind'); await tab('Delitti'); await see(`${maniac} segnala un delitto`); await check('mastermind-delitti'); await tap('Controlla e registra');
+    if ((await page.getByLabel('Luogo').inputValue()) !== 'Cantina') problems.add('i dati della segnalazione non arrivano nel modulo');
     await tap('Registra il delitto'); await check('conferma');
     await page.getByRole('dialog').getByRole('button', { name: 'Registra il delitto' }).click();
     await see(/Esce tra/);
@@ -102,7 +110,9 @@ let screens = 0;
     await as(maniac); await never(`Hanno ucciso ${victim}`, 'il delitto trapela prima dell’annuncio');
     if (await page.locator('.names .gone').count()) problems.add('la morte trapela prima dell’annuncio');
     await as('Mastermind'); await tab('Delitti'); await tap('Pubblica ora');
-    await as(other); await see(`Hanno ucciso ${victim}`); await check('bollettino');
+    await never('segnala un delitto', 'la segnalazione registrata resta in elenco');
+    await as(other, true); await event.waitFor(); await check('notizia-delitto'); await pass(); await see(`Hanno ucciso ${victim}`); await never('Cantina', 'il luogo si vede nel bollettino'); await check('bollettino');
+    await as('Mastermind'); await as(other, true); await page.waitForTimeout(150); if (await event.count()) problems.add('la scena si ripete');
 
     // Risposta alla Spia e messaggio.
     await as('Mastermind'); await tab('Messaggi'); await page.getByLabel('Risposta').fill('In cucina.'); await tap('Rispondi'); await see('In cucina.'); await check('mastermind-messaggi');
@@ -116,13 +126,14 @@ let screens = 0;
     await as('Mastermind'); await tab('Tribunale'); await check('mastermind-tribunale'); await tap('Apri il Tribunale'); await see('Seduta in corso');
     let first = true;
     for (const n of [other, spy, judge]) {
-      await as(n); await see('Si vota!');
+      await as(n, true); if (first) { await event.waitFor(); await check('notizia-tribunale'); } await pass(); await see('Si vota!');
       if (first) await check('avviso-voto');
       await tap('Vai al voto');
       await page.locator('.vote label', { hasText: maniac }).click();
       if (first) await check('voto');
       first = false;
       await tap(`Conferma: ${maniac}`); await see('Hai votato');
+      if (n === other) await check('votato');
     }
     await as('Mastermind'); await tab('Tribunale'); await check('mastermind-seduta'); await tap('Chiudi e conta'); await page.getByRole('dialog').getByRole('button', { name: 'Chiudi e conta' }).click();
     await see(`Condanna per ${maniac}`);
@@ -132,6 +143,8 @@ let screens = 0;
     // Regole, Intelligence, colpi e fine.
     await tab('Regole'); await page.getByRole('switch', { name: /Coprifuoco/ }).click(); await page.getByLabel('Dalle').waitFor(); await check('mastermind-regole');
     await page.getByLabel('Attiva una regola').selectOption({ index: 1 }); await tap('Attiva'); await page.locator('.intel li').waitFor();
+    await as(other, true); await event.waitFor(); await check('notizia-intelligence'); await pass(); await tab('Partita'); await page.locator('.orders li').waitFor(); await check('intelligence');
+    await as('Mastermind');
     await tab('Delitti'); await page.getByLabel('Bersaglio').selectOption({ label: maniac }); await tap('Registra il colpo'); await page.getByRole('dialog').getByRole('button', { name: 'Spara' }).click();
     await as(other); await see(sheriff); await tab('Partita');
     await as('Mastermind'); await tab('Giocatori'); await page.locator('.people > li > button', { hasText: mate }).click();
@@ -155,7 +168,7 @@ let screens = 0;
     await page.getByLabel('Il tuo nome').fill(name); await page.getByLabel(/Codice/).fill('111'); await tap('Entra'); await see('Nome o codice non corretti.');
     await page.getByLabel(/Codice/).fill(code); await tap('Entra'); await see('Manca poco');
   } catch (e) {
-    problems.add(`interrotto: ${e.message.split('\n').slice(0, 6).join(' ')}`);
+    problems.add(`interrotto: ${e.message.split('\n').slice(0, 14).join(' ')}`);
     if (shots) await page.screenshot({ path: path.join(shots, 'errore.png') });
   }
   await browser.close();

@@ -104,15 +104,23 @@ main:focus { outline: none; }
 .weapons .prop { grid-row: span 2; }
 .weapons h3 { align-self: end; }
 .weapons li p { margin-top: 8px; color: var(--muted); }
-.notes { display: grid; gap: 24px; margin-top: 64px; padding-top: 32px; border-top: 3px solid var(--line); }
-.notes dt { font-weight: 800; font-size: 1.1875rem; }
-.notes dd { margin-top: 4px; color: var(--muted); }
 @media (min-width: 860px) {
-  .rules ol, .weapons ul, .notes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .rules ol, .weapons ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
   .rules li, .weapons li { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
   .rules .prop, .weapons .prop { width: 168px; margin-bottom: 24px; }
   .weapons .prop { grid-row: auto; }
 }
+
+/* Dopo la morte: carte a tutta larghezza, come quelle dei ruoli */
+.facts { padding-block: 24px 88px; }
+.facts ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 36px; }
+.facts li { --field: var(--role-superstite); display: grid; grid-template-columns: minmax(0, 1fr) 34%; gap: 12px; min-height: 212px; padding: 26px 0 0 24px; overflow: clip; border-radius: var(--radius); background: var(--field); color: var(--ink); }
+.facts .fact-intel { --field: var(--role-spia); } .facts .fact-points { --field: var(--role-celebrita); }
+.facts li > div { padding-bottom: 26px; } .facts h3 { font-size: 2.125rem; font-stretch: 72%; line-height: 0.92; letter-spacing: -0.01em; } .facts p { margin-top: 14px; font-weight: 500; }
+.facts svg { align-self: end; width: 100%; overflow: visible; } .facts .figure { width: 128%; margin: 0 0 -36% -22%; } .facts .fact-ghost .figure .b, .facts .fact-ghost .figure .f { stroke: var(--ink); } .facts .fact-ghost .cross { stroke: var(--ink); }
+.facts .intel-art { align-self: center; width: 94%; } .facts .podium-art { width: 92%; }
+@media (max-width: 340px), (min-width: 860px) { .facts li { grid-template-columns: minmax(0, 1fr); align-content: space-between; padding-right: 24px; } .facts svg, .facts .intel-art, .facts .podium-art { width: 150px; margin: 0 0 0 auto; } .facts .figure { width: 170px; margin: 0 0 -70px auto; } .facts .intel-art { margin-bottom: 20px; } }
+@media (min-width: 860px) { .facts ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Chiusura */
 .finale { --field: var(--red); display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 88px 20px 0; overflow: clip; background: var(--red); text-align: center; }

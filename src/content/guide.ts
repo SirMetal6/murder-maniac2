@@ -28,6 +28,6 @@ export const GUIDE: Record<RoleId, { goal: string; tips: string[] }> = {
   },
   maniac: {
     goal: 'Elimina i Superstiti senza farti scoprire.',
-    tips: ['Dopo il delitto avvisa subito il Mastermind e costruisciti un alibi.', 'Per inquinare le prove, dillo quando comunichi il delitto.', 'Se un complice viene scoperto, non difenderlo troppo.'],
+    tips: ['Dopo il delitto segnalalo subito da qui e costruisciti un alibi.', 'Per inquinare le prove, accendi l’interruttore nella segnalazione.', 'Se un complice viene scoperto, non difenderlo troppo.'],
   },
 };
