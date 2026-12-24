@@ -1,38 +1,27 @@
 :root {
   color-scheme: dark;
 
-  --bg: #100d0d;
-  --surface: #1b1716;
-  --raised: #272120;
-  --line: #403734;
-  --text: #f6eee5;
-  --muted: #bfb1a7;
+  --night: #0d0a0a;
+  --ink: #150f0e;
+  --ink-soft: #5b463c;
+  --cream: #fdf1e0;
+  --muted: #c4b5a9;
+  --line: #3a302d;
+  --red: #cb1428;
+  --red-hover: #ad0f21;
 
-  --red: #c9182b;
-  --red-hover: #ad1123;
-  --on-red: #ffffff;
-  --tape: #e9b824;
-
-  /* Carta del fascicolo */
-  --paper: #ead9bb;
-  --paper-edge: #cdb78f;
-  --ink: #231a14;
-  --ink-soft: #5a4637;
-  --stamp: #a3101f;
-
-  /* Ruoli: solo su icona ed etichetta */
-  --role-sceriffo: #f2c14b;
-  --role-giudice: #f39a5b;
-  --role-spia: #63cfa4;
-  --role-celebrita: #d3a0f5;
-  --role-sindaco: #9db4ff;
-  --role-superstite: #7fd0e6;
-  --role-maniac: #ff8087;
+  /* Un colore pieno per ogni ruolo */
+  --role-sceriffo: #ffc533;
+  --role-giudice: #ff8f4a;
+  --role-spia: #4fd39c;
+  --role-celebrita: #e39bff;
+  --role-sindaco: #8fa9ff;
+  --role-superstite: #6fdcf5;
+  --role-maniac: #cb1428;
 
   --sans: 'Archivo Variable', system-ui, sans-serif;
   --mono: 'Courier Prime', 'Courier New', monospace;
-
-  --radius: 20px;
+  --radius: 28px;
   --pill: 999px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);

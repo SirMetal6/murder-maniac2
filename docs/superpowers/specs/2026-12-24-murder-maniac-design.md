@@ -120,19 +120,21 @@ Cinque aree, in basso sul telefono e di lato sul computer:
 Le azioni irreversibili chiedono conferma e dicono cosa succederà. Per azzerare la partita bisogna scriverne il nome.
 
 ## Stile
-- **Atmosfera:** dossier investigativo. Fondo quasi nero, superfici scure, testo chiaro e caldo.
-- **Rosso:** solo per l'azione principale. I colori dei ruoli compaiono solo su icona ed etichetta, mai come unica informazione.
-- **Firma:** nastro giallo sottile in alto e timbro inclinato. Niente righe da schermo né bagliori.
-- **Testi:** 16px o più per la lettura, 14px il minimo assoluto. Titoli in un carattere senza grazie robusto; il carattere da macchina da scrivere solo per codici, ore e timbri. Maiuscolo solo sui timbri. Caratteri inclusi nell'app.
-- **Pulsanti:** a pillola, alti almeno 48px, uno solo principale per schermata.
-- **Schede:** angoli da 20px, poche cornici, più spazio.
+Rivisto il 24 dicembre 2026: la prima home era ordinata ma poco riconoscibile.
+- **Idea:** un manifesto ritagliato a due colori. Campi pieni di rosso, nero e crema, niente sfumature o bagliori.
+- **Nome:** "Murder" e "Maniac" hanno sei lettere ciascuna e formano un blocco unico. La I di Maniac è un coltello.
+- **Personaggi:** ogni ruolo è una figura nera con il volto nel colore di fondo e occhi che seguono il dito. Ogni ruolo ha un colore pieno, sempre accompagnato da nome e figura.
+- **Luce spenta:** toccando il pulsante restano solo gli occhi; quando la luce torna, una vittima è diventata una sagoma tratteggiata.
+- **Schermate di gioco:** stesso linguaggio, ma fondo nero e più calma. Il rosso pieno segnala i momenti forti: voto aperto, verdetto, morte.
+- **Testi:** 16px o più per la lettura, 14px il minimo assoluto. Titoli molto pesanti e stretti. Caratteri inclusi nell'app.
+- **Pulsanti:** a pillola, alti almeno 48px, uno solo principale visibile.
 
 ## Animazioni
-- Timbro che si stampa sulla home e sui verdetti.
-- Fascicolo del ruolo che si apre come una cartellina.
-- Bollettini che entrano dall'alto, schede che salgono in sequenza, pulsanti che cedono al tocco.
-- Spoglio dei voti una riga alla volta.
-- Durata tra 150 e 500 ms; mai più di un'animazione continua per schermata. Con "riduci movimento" restano solo cambi immediati.
+- Le lettere del nome cadono una alla volta, il coltello si pianta e il manifesto trema.
+- I sospettati spuntano dal basso e battono le palpebre. È l'unica animazione continua.
+- Le carte dei ruoli entrano in sequenza; ogni oggetto fa il suo gesto una volta, quando arriva sullo schermo.
+- Il fascicolo del ruolo e lo spoglio dei voti avranno la loro animazione nelle schermate di gioco.
+- Tutto si ferma con "riduci movimento" o con il pulsante in alto, che il telefono ricorda.
 
 ## Accessibilità
 - Livello WCAG 2.2 AA: contrasto almeno 4,5:1, zoom libero, uso completo da tastiera, focus visibile.

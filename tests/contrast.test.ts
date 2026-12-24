@@ -18,15 +18,16 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const roles = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'maniac'];
+const roles = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite'];
 const pairs = [
-  ...['bg', 'surface', 'raised'].flatMap((bg) => [['text', bg], ['muted', bg]]),
-  ['on-red', 'red'],
-  ['on-red', 'red-hover'],
-  ['ink', 'paper'],
-  ['ink-soft', 'paper'],
-  ['stamp', 'paper'],
-  ...roles.map((r) => [`role-${r}`, 'raised']),
+  ['cream', 'night'],
+  ['muted', 'night'],
+  ['cream', 'red'],
+  ['cream', 'red-hover'],
+  ['cream', 'ink'],
+  ['ink', 'cream'],
+  ['ink-soft', 'cream'],
+  ...roles.map((r) => ['ink', `role-${r}`]),
 ];
 
 test.each(pairs)('%s su %s si legge bene', (fg, bg) => {

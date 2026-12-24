@@ -52,3 +52,6 @@
 - [x] Script su 320, 390 e 1280px: axe senza violazioni, nessuno scorrimento orizzontale, controlli alti almeno 44px, testi da 14px in su, nessuna animazione con "riduci movimento", nessun errore in console, testo al 200% senza tagli.
 - [x] Workflow: su `main` esegue `npm ci`, `npm test`, `npm run build` e pubblica `dist`.
 - [x] `npm run build` e script verdi, commit, push sul ramo di lavoro.
+
+## Revisione della home
+Dopo la prima prova il proprietario ha chiesto un aspetto più iconico e animato. `Dossier`, `RoleCard` e `Stamp` sono usciti dalla home, sostituiti da `Wordmark`, `Figure`, `Lineup` e dalle carte dei ruoli. Lo stile aggiornato è nel progetto e prevale sui vincoli di colore scritti sopra.

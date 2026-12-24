@@ -1,100 +1,117 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ROLES, RULES, WEAPONS } from '../content/game';
-import { Dossier } from '../ui/Dossier';
-import { RoleCard } from '../ui/RoleCard';
-
-const pick = () => ROLES[Math.floor(Math.random() * ROLES.length)];
+import { Figure } from '../ui/Figure';
+import { Lineup, useLights } from '../ui/Lineup';
+import { usePop } from '../ui/motion';
+import { RULE_ART, WEAPON_ART } from '../ui/Props';
+import { Wordmark } from '../ui/Wordmark';
 
 export function Home() {
-  const [role, setRole] = useState(pick);
-  const [open, setOpen] = useState(false);
-  const cta = useRef<HTMLAnchorElement>(null);
+  const lights = useLights();
+  const hero = useRef<HTMLElement>(null);
+  const deck = useRef<HTMLUListElement>(null);
   const [sticky, setSticky] = useState(false);
+  usePop();
 
-  // Il pulsante in basso appare solo quando quello principale è uscito dallo schermo.
+  // Il pulsante in basso c'è solo quando nessun altro "Entra in partita" è visibile.
   useEffect(() => {
-    if (!cta.current || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting));
-    observer.observe(cta.current);
+    if (!('IntersectionObserver' in window)) return;
+    const seen = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+      setSticky(seen.size === 0);
+    });
+    document.querySelectorAll('[data-enter]').forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 
-  const toggle = () => {
-    if (!open) setRole(pick());
-    setOpen(!open);
+  // I personaggi seguono con gli occhi il dito o il mouse.
+  const look = (e: PointerEvent) => {
+    const box = hero.current!.getBoundingClientRect();
+    hero.current!.style.setProperty('--lx', String(((e.clientX - box.left) / box.width) * 2 - 1));
+    hero.current!.style.setProperty('--ly', String(((e.clientY - box.top) / box.height) * 2 - 1));
+  };
+
+  const slide = (way: number) => {
+    const still = document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const card = deck.current!.firstElementChild as HTMLElement;
+    deck.current!.scrollBy({ left: way * (card.offsetWidth + 16), behavior: still ? 'auto' : 'smooth' });
   };
 
   return (
-    <div className={sticky ? 'has-sticky' : undefined}>
-      <section className="hero wrap">
-        <div className="hero-copy rise">
-          <h1>Uno di voi è l’assassino</h1>
-          <p className="lead">
-            Murder Maniac si gioca dal vivo, tra amici. Indagate e sospettate di persona: ruoli, delitti e voti li
-            custodisce il telefono.
-          </p>
-          <a ref={cta} className="btn btn-primary" href="#/entra">Entra in partita</a>
+    <>
+      <section ref={hero} className={`hero${lights.dark ? ' dark' : ''}`} onPointerMove={look} onPointerDown={look}>
+        <Wordmark />
+        <div className="hero-copy">
+          <p className="tagline">Uno di voi è l’assassino.</p>
+          <div className="actions">
+            <a data-enter className="btn btn-ink" href="#/entra">Entra in partita</a>
+            <button type="button" className="btn btn-line" onClick={lights.press}>{lights.over ? 'Ricomincia' : 'Spegni la luce'}</button>
+          </div>
+          <p className="news" role="status">{lights.news}</p>
         </div>
-        <Dossier role={role} open={open} onToggle={toggle} />
+        <Lineup alive={lights.alive} />
       </section>
 
-      <section className="section wrap" aria-labelledby="regole">
-        <div className="section-head"><h2 id="regole">Le 3 regole d’oro</h2></div>
-        <ol className="rules reveal">
-          {RULES.map((rule) => (
-            <li key={rule.title}><div><h3>{rule.title}</h3><p>{rule.text}</p></div></li>
+      <section className="roles" aria-labelledby="ruoli">
+        <div className="wrap roles-head">
+          <h2 id="ruoli">Chi sarai?</h2>
+          <div className="arrows">
+            <button type="button" className="round" aria-label="Ruoli precedenti" onClick={() => slide(-1)}><Arrow flip /></button>
+            <button type="button" className="round" aria-label="Ruoli successivi" onClick={() => slide(1)}><Arrow /></button>
+          </div>
+        </div>
+        <ul ref={deck} className="deck" tabIndex={0} aria-label="I sette ruoli" data-pop>
+          {ROLES.map((role, i) => (
+            <li key={role.id} className={`card card-${role.id}`} style={{ ['--field' as string]: `var(--role-${role.id})`, ['--i' as string]: i }}>
+              <h3>{role.name}</h3>
+              <p>{role.detail}</p>
+              <Figure id={role.id} />
+            </li>
           ))}
-        </ol>
-      </section>
-
-      <section className="section wrap" aria-labelledby="ruoli">
-        <div className="section-head">
-          <h2 id="ruoli">Chi potresti essere</h2>
-          <p className="lead">Tocca un ruolo per scoprire cosa sa fare.</p>
-        </div>
-        <h3 className="faction">Superstiti</h3>
-        <ul className="roles reveal">
-          {ROLES.filter((r) => r.faction === 'superstiti').map((r) => <RoleCard key={r.id} role={r} />)}
-        </ul>
-        <h3 className="faction">Maniac</h3>
-        <ul className="roles reveal">
-          {ROLES.filter((r) => r.faction === 'maniac').map((r) => <RoleCard key={r.id} role={r} />)}
         </ul>
       </section>
 
-      <section className="section wrap" aria-labelledby="armi">
-        <div className="section-head">
-          <h2 id="armi">Armi per finta</h2>
-          <p className="lead">Tre modi sicuri per simulare un delitto dal vivo.</p>
-        </div>
-        <ul className="weapons reveal">
-          {WEAPONS.map((w) => <li key={w.title}><h3>{w.title}</h3><p>{w.text}</p></li>)}
-        </ul>
-      </section>
-
-      <section className="section wrap notes" aria-label="Altre regole">
-        <div>
-          <h3>I fantasmi tacciono</h3>
-          <p>Chi viene eliminato non può parlare, fare gesti o dare indizi ai vivi, nemmeno sulla propria morte.</p>
-        </div>
-        <div>
-          <h3>L’Intelligence può intervenire</h3>
-          <p>Se lo chiede più della metà dei superstiti vivi, entra in vigore una regola a sorpresa per tutta la partita.</p>
+      <section className="rules" aria-labelledby="regole">
+        <div className="wrap">
+          <h2 id="regole">Tre regole. Nessuna pietà.</h2>
+          <ol>
+            {RULES.map((rule, i) => (
+              <li key={rule.title} data-pop>{RULE_ART[i]}<div><h3>{rule.title}</h3><p>{rule.text}</p></div></li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      <section className="section wrap" aria-labelledby="classifica">
-        <div className="empty">
-          <h2 id="classifica">Classifica e archivio</h2>
-          <p>Ancora nessuna partita conclusa. Qui troverete vincitori, delitti e meme.</p>
+      <section className="weapons" aria-labelledby="armi">
+        <div className="wrap">
+          <h2 id="armi">Si uccide per finta.</h2>
+          <ul>
+            {WEAPONS.map((w, i) => <li key={w.title} data-pop>{WEAPON_ART[i]}<h3>{w.title}</h3><p>{w.text}</p></li>)}
+          </ul>
+          <dl className="notes">
+            <div><dt>I fantasmi tacciono</dt><dd>Chi viene eliminato non parla, non fa gesti e non dà indizi ai vivi.</dd></div>
+            <div><dt>L’Intelligence interviene</dt><dd>Se lo chiede più della metà dei superstiti vivi, entra in vigore una regola a sorpresa.</dd></div>
+            <div><dt>Classifica e archivio</dt><dd>Ancora nessuna partita conclusa. Qui finiranno vincitori, delitti e meme.</dd></div>
+          </dl>
         </div>
       </section>
 
-      <footer className="foot wrap">Murder Maniac è un gioco: solo armi finte e solo tra chi ha accettato di giocare.</footer>
+      <section className="finale">
+        <h2>Non fidarti di nessuno.</h2>
+        <a data-enter className="btn btn-ink" href="#/entra">Entra in partita</a>
+        <div className="peek" data-pop><Figure id="maniac" /></div>
+      </section>
 
-      {sticky && (
-        <div className="sticky"><a className="btn btn-primary" href="#/entra">Entra in partita</a></div>
-      )}
-    </div>
+      {sticky && <div className="sticky"><a className="btn btn-red" href="#/entra">Entra in partita</a></div>}
+    </>
+  );
+}
+
+function Arrow({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
+      <path d="M4 12h15m-6-6 6 6-6 6" />
+    </svg>
   );
 }

@@ -27,8 +27,9 @@ const problems = [];
       await page.screenshot({ path: path.join(shots, `${hash ? 'entra' : 'home'}-${width}.png`) });
     }
     if (!hash) {
-      await page.getByRole('button', { name: /tocca per aprire/i }).click();
-      for (const b of await page.locator('.role button').all()) await b.click();
+      await page.getByRole('button', { name: 'Spegni la luce' }).click();
+      if (shots && zoom === 1) await page.screenshot({ path: path.join(shots, `home-${width}-buio.png`) });
+      await page.waitForFunction(() => document.querySelector('.lineup .dead') && !document.querySelector('.dark'));
     }
     const found = await page.evaluate(() => {
       const out = [];
@@ -37,12 +38,11 @@ const problems = [];
       for (const e of document.querySelectorAll('a,button')) if (e.getBoundingClientRect().height < 44) out.push(`controllo basso: ${e.textContent}`);
       for (const e of document.querySelectorAll('body *')) {
         const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+        if (e.closest('.sr')) continue;
         if (own && e.tagName !== 'SCRIPT' && parseFloat(getComputedStyle(e).fontSize) < 14) out.push(`testo piccolo: ${e.textContent}`);
         if (own && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.push(`testo tagliato: ${e.textContent}`);
       }
-      const sheet = document.querySelector('.sheet');
-      if (sheet && sheet.scrollHeight > sheet.clientHeight + 1) out.push('il ruolo esce dal fascicolo');
-      const primary = [...document.querySelectorAll('.btn-primary')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
+      const primary = [...document.querySelectorAll('a.btn-ink, a.btn-red')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; });
       if (primary.length > 1) out.push('due pulsanti principali visibili');
       return out;
     });
@@ -50,7 +50,7 @@ const problems = [];
     if (reduced && (await page.evaluate(() => document.getAnimations().length))) fail('animazioni attive con riduci movimento');
     await page.evaluate(axe);
     for (const v of await page.evaluate(async () => (await axe.run()).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target).join(', ')}`))) fail(`axe ${v}`);
-    if (shots && zoom === 1 && !hash) await page.screenshot({ path: path.join(shots, `home-${width}-aperta.png`), fullPage: true });
+    if (shots && zoom === 1 && !hash) await page.screenshot({ path: path.join(shots, `home-${width}-intera.png`), fullPage: true });
     await page.close();
   };
 
@@ -59,8 +59,23 @@ const problems = [];
     check(320, { zoom: 2 }), check(390, { zoom: 2 }),
     check(390, { hash: '#/entra' }), check(320, { hash: '#/entra', zoom: 2 }),
   ]);
+  // Con le animazioni attive: tutto entra in scena e le carte scorrono solo di lato.
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(url);
+  for (const id of ['.deck', '.rules ol', '.weapons ul', '.finale .btn']) {
+    await page.locator(id).scrollIntoViewIfNeeded();
+    if (id === '.deck') {
+      await page.locator(id).evaluate((e) => (e.scrollTop = 50));
+      if (await page.locator(id).evaluate((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'hidden')) problems.push('le carte scorrono in verticale');
+    }
+    for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }
+  }
+  await page.evaluate(() => scrollTo(0, 1e6));
+  await page.waitForTimeout(500);
+  const waiting = await page.locator('.wait').count();
+  if (waiting) problems.push(`${waiting} elementi non entrano mai in scena`);
   await browser.close();
   await server.close();
-  console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 7 controlli superati');
+  console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 8 controlli superati');
   process.exit(problems.length ? 1 : 0);
 })();

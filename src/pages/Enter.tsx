@@ -1,12 +1,12 @@
-import { Stamp } from '../ui/Stamp';
+import { Figure } from '../ui/Figure';
 
 export function Enter() {
   return (
-    <section className="enter wrap rise">
-      <Stamp>In preparazione</Stamp>
-      <h1>L’accesso non è ancora attivo</h1>
-      <p className="lead">Stiamo costruendo la nuova versione. Da qui entreranno giocatori e Mastermind.</p>
-      <a className="btn btn-quiet" href="#/">Torna alla home</a>
+    <section className="finale enter">
+      <h1>La porta è ancora chiusa.</h1>
+      <p>L’accesso non è ancora attivo. Da qui entreranno giocatori e Mastermind.</p>
+      <a className="btn btn-ink" href="#/">Torna alla home</a>
+      <div className="peek"><Figure id="maniac" /></div>
     </section>
   );
 }

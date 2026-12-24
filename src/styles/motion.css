@@ -1,23 +1,66 @@
-/* Tutte le animazioni stanno qui; con "riduci movimento" si spegne tutto. */
-@media (prefers-reduced-motion: no-preference) {
-  .rise > * { animation: rise 0.5s var(--ease) backwards; }
-  .rise > :nth-child(2) { animation-delay: 0.07s; }
-  .rise > :nth-child(3) { animation-delay: 0.14s; }
-  .rise > :nth-child(n + 4) { animation-delay: 0.21s; }
-  @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+/* Tutte le animazioni stanno qui. Si spengono con "riduci movimento" o con il pulsante in alto. */
 
-  .stamp { animation: stamp 0.4s 0.45s var(--spring) backwards; }
-  @keyframes stamp { from { opacity: 0; transform: rotate(-2deg) scale(2.2); } }
+/* Le lettere cadono una alla volta, poi arriva il coltello. */
+.letter { animation: drop 0.45s calc(var(--i) * 0.045s) var(--spring) backwards; }
+@keyframes drop { from { transform: translateY(-140%) rotate(-14deg); } }
+.blade { animation: stab 0.32s 0.75s cubic-bezier(0.7, 0, 1, 0.6) backwards; }
+@keyframes stab { from { transform: translateY(-420%); } }
+.wordmark { animation: shake 0.35s 1.07s linear; }
+@keyframes shake { 20% { transform: translate(-6px, 5px) rotate(-0.6deg); } 45% { transform: translate(5px, -4px) rotate(0.5deg); } 70% { transform: translate(-3px, 2px); } }
 
-  .role-detail:not([hidden]) { animation: rise 0.3s var(--ease); }
-  .sticky { animation: rise 0.3s var(--ease); }
+.tagline { animation: rise 0.45s 1.1s var(--ease) backwards; }
+.actions { animation: rise 0.45s 1.2s var(--ease) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
 
-  /* Le schede salgono quando arrivano sullo schermo, dove il browser lo permette. */
-  @supports (animation-timeline: view()) {
-    .reveal > * { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 45%; }
-  }
-}
+/* I sospettati spuntano dal basso. */
+.spot { animation: popup 0.5s calc(1.15s + var(--i) * 0.07s) var(--spring) backwards; }
+@keyframes popup { from { transform: translateY(240%); } }
 
+/* Occhi vivi: battono le palpebre, ognuno col suo ritmo. */
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.is-giudice .eyes { animation-duration: 5.3s; animation-delay: -1s; } .is-spia .eyes { animation-duration: 6.1s; animation-delay: -3s; }
+.is-celebrita .eyes { animation-duration: 3.9s; animation-delay: -2s; } .is-sindaco .eyes { animation-duration: 5.7s; animation-delay: -4s; }
+.is-maniac .eyes { animation-duration: 7.3s; animation-delay: -2.5s; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.06); } }
+.pupil { transition: transform 0.2s var(--ease); }
+
+/* Al buio il Maniac si allunga; chi muore cade di colpo. */
+.lineup .figure { transition: transform 0.4s var(--spring); transform-origin: bottom; }
+.dark .lineup .is-maniac { transform: scale(1.14); }
+.lineup .dead { animation: fall 0.5s var(--spring); }
+@keyframes fall { from { transform: rotate(-16deg) translateY(-14%); } }
+.news:not(:empty) { animation: rise 0.35s var(--ease); }
+
+/* Entrate mentre si scorre. */
+.card, .card .figure, .rules li, .weapons li, .peek .figure { transition: transform 0.5s var(--spring); }
+.card { transition-delay: calc(var(--i) * 0.07s); }
+.deck.wait .card { transform: translateY(60px) rotate(4deg); }
+.deck.wait .figure { transform: translateY(80%); }
+.rules li.wait, .weapons li.wait { transform: translateY(50px); }
+.peek.wait .figure { transform: translateY(100%); }
+@media (hover: hover) { .card:hover .figure { transform: translateY(-5%) rotate(-2deg); } }
+
+/* Ogni oggetto fa il suo gesto una volta, quando arriva. */
+.prop * { transform-box: fill-box; transform-origin: center; }
+li:not(.wait) > .prop-eye .iris { animation: peer 0.5s 0.4s var(--ease) 3 alternate; }
+@keyframes peer { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+li:not(.wait) > .prop-clock .hand { transform-origin: 50% 100%; animation: tick 0.5s 0.3s var(--ease) 3; }
+@keyframes tick { to { transform: rotate(360deg); } }
+li:not(.wait) > .prop-knife .swing { transform-origin: 50% 100%; animation: slash 0.4s 0.4s var(--spring) 2; }
+@keyframes slash { 30% { transform: rotate(38deg); } 60% { transform: rotate(-34deg); } }
+li:not(.wait) > .prop-pistol { animation: recoil 0.3s 0.4s var(--ease) 2; }
+@keyframes recoil { 30% { transform: translateX(-10px) rotate(-12deg); } }
+li:not(.wait) > .prop-lipstick path:first-child { animation: twist 0.5s 0.4s var(--ease) backwards; }
+@keyframes twist { from { transform: translateY(40px); } }
+li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5s 0.4s ease-in-out 2; }
+@keyframes slosh { 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
+
+.sticky { animation: popup 0.35s var(--spring); }
+.finale.enter .peek { animation: popup 0.5s 0.3s var(--spring) backwards; }
+
+:root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { animation: none !important; transition: none !important; }
+:root[data-motion='off'] .wait, :root[data-motion='off'] .wait * { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .wait, .wait * { transform: none !important; }
 }
