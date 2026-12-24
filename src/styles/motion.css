@@ -1,0 +1,23 @@
+/* Tutte le animazioni stanno qui; con "riduci movimento" si spegne tutto. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise > * { animation: rise 0.5s var(--ease) backwards; }
+  .rise > :nth-child(2) { animation-delay: 0.07s; }
+  .rise > :nth-child(3) { animation-delay: 0.14s; }
+  .rise > :nth-child(n + 4) { animation-delay: 0.21s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+
+  .stamp { animation: stamp 0.4s 0.45s var(--spring) backwards; }
+  @keyframes stamp { from { opacity: 0; transform: rotate(-2deg) scale(2.2); } }
+
+  .role-detail:not([hidden]) { animation: rise 0.3s var(--ease); }
+  .sticky { animation: rise 0.3s var(--ease); }
+
+  /* Le schede salgono quando arrivano sullo schermo, dove il browser lo permette. */
+  @supports (animation-timeline: view()) {
+    .reveal > * { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

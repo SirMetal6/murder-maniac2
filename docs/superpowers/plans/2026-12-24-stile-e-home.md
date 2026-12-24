@@ -1,6 +1,6 @@
 # Stile e home: piano di lavoro
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Home pubblica nuova, con lo stile comune di tutta l'app, pubblicabile su GitHub Pages.
 
@@ -30,25 +30,25 @@
 
 **Produces:** `type Role = { id: RoleId; name: string; faction: 'superstiti' | 'maniac'; power: string; detail: string }`, `ROLES: Role[]`, `RULES`, `WEAPONS: { title: string; text: string }[]`
 
-- [ ] Test: 7 ruoli con id unici, uno solo `maniac`; 3 regole; 3 armi.
-- [ ] Test: ogni coppia testo/fondo dei token supera 4,5:1.
-- [ ] Verificare che falliscano, implementare, `npm test` verde, commit.
+- [x] Test: 7 ruoli con id unici, uno solo `maniac`; 3 regole; 3 armi.
+- [x] Test: ogni coppia testo/fondo dei token supera 4,5:1.
+- [x] Verificare che falliscano, implementare, `npm test` verde, commit.
 
 ### Task 2: Componenti e home
 **Files:** `src/ui/{Dossier,RoleCard,Stamp,Icon}.tsx`, `src/pages/{Home,Enter}.tsx`, `src/App.tsx`, `src/styles/app.css`, `src/styles/motion.css`; test `tests/home.test.tsx`
 
 **Produces:** `Dossier({ role, open, onToggle })`, `RoleCard({ role })`, `routeFrom(hash: string): 'home' | 'enter'`
 
-- [ ] Test: `routeFrom('#/entra')` è `enter`, ogni altro valore è `home`.
-- [ ] Test: il ruolo nel fascicolo non è nel documento finché è chiuso; `aria-expanded` cambia con Invio.
-- [ ] Test: una scheda ruolo si apre con Spazio; esiste un solo `h1`.
-- [ ] Verificare che falliscano, implementare, `npm test` verde, commit.
+- [x] Test: `routeFrom('#/entra')` è `enter`, ogni altro valore è `home`.
+- [x] Test: il ruolo nel fascicolo non è nel documento finché è chiuso; `aria-expanded` cambia con Invio.
+- [x] Test: una scheda ruolo si apre con Spazio; esiste un solo `h1`.
+- [x] Verificare che falliscano, implementare, `npm test` verde, commit.
 
 `Enter` in questa parte dice che l'accesso non è ancora attivo: arriva con la seconda parte.
 
 ### Task 3: Prova nel browser e pubblicazione
 **Files:** `scripts/check-home.cjs`, `.github/workflows/pages.yml`, `README.md`, `.gitignore`
 
-- [ ] Script su 320, 390 e 1280px: axe senza violazioni, nessuno scorrimento orizzontale, controlli alti almeno 44px, testi da 14px in su, nessuna animazione con "riduci movimento", nessun errore in console, testo al 200% senza tagli.
-- [ ] Workflow: su `main` esegue `npm ci`, `npm test`, `npm run build` e pubblica `dist`.
-- [ ] `npm run build` e script verdi, commit, push sul ramo di lavoro.
+- [x] Script su 320, 390 e 1280px: axe senza violazioni, nessuno scorrimento orizzontale, controlli alti almeno 44px, testi da 14px in su, nessuna animazione con "riduci movimento", nessun errore in console, testo al 200% senza tagli.
+- [x] Workflow: su `main` esegue `npm ci`, `npm test`, `npm run build` e pubblica `dist`.
+- [x] `npm run build` e script verdi, commit, push sul ramo di lavoro.
