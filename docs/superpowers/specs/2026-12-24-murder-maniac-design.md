@@ -231,3 +231,8 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Votare contro** una persona dalla sua pagina porta in aula con il nome già scelto: il voto si conferma sempre lì.
 - **Sito:** resta la home della 2.1, preferita a quella in una schermata. I sette volti del manifesto sono casuali fra tutti i ruoli; il ruolo pescato arriva al centro dello schermo.
 - **Spaventi:** arrivano come falso avviso, con testi uguali o simili a quelli veri ma senza false notizie sulla partita. Con l'app aperta l'avviso si tocca; entrando dalla notifica del telefono lo spavento parte subito.
+
+## Versione 2.3: Il regolamento
+
+- **Home:** copertina, regolamento, ruoli possibili, podio, ultimo aggiornamento. Le sezioni su regole, armi e fantasmi non ci sono più: il contenuto è nella presentazione.
+- **Presentazione:** 18 scene in quattro capitoli (Inizio, Delitti, Indagini, Finale), con pulsanti per saltare da uno all'altro. È l'unico testo delle regole, uguale nella home e dentro la partita. Resta ferma finché nessuno la muove.

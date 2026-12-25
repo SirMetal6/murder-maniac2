@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { ROLES, RULES, WEAPONS } from '../src/content/game';
+import { ROLES, WEAPONS } from '../src/content/game';
 import { GUIDE } from '../src/content/guide';
 import { FACTION, ROLE_IDS } from '../supabase/functions/_shared/roles.ts';
 import { SCARE_IDS, SCARES } from '../supabase/functions/_shared/scares.ts';
@@ -24,6 +24,5 @@ test('dieci spaventi, che nelle notifiche sembrano avvisi normali', () => {
 });
 
 test('tre regole d’oro e tre armi simulate', () => {
-  expect(RULES).toHaveLength(3);
   expect(WEAPONS).toHaveLength(3);
 });

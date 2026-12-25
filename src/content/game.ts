@@ -164,21 +164,6 @@ export const ROLES: Role[] = [
   },
 ];
 
-export const RULES = [
-  {
-    title: 'Nessun testimone',
-    text: 'Se un altro superstite vivo vede l’attacco, l’omicidio fallisce. Il Maniac deve ritirarsi senza lasciare segni.',
-  },
-  {
-    title: 'Il cadavere si scopre dopo',
-    text: 'Il Maniac avvisa il Mastermind. Il bollettino esce più tardi, di solito dopo 15-30 minuti, con vittima, arma e ora. Il luogo resta segreto.',
-  },
-  {
-    title: 'Si colpisce quando si può',
-    text: 'Tra un delitto e l’altro non c’è attesa. Il Mastermind può però imporre una pausa di 24 ore.',
-  },
-];
-
 export const WEAPONS = [
   { title: 'Pistola ad acqua', text: 'Un colpo a sorpresa all’aperto, su busto o schiena, da media distanza.' },
   { title: 'Pennarello o rossetto', text: 'Un segno lavabile sul collo o sul polso, sussurrando la condanna.' },

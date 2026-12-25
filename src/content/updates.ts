@@ -2,6 +2,14 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
+    version: '2.3', date: '2026-12-25', title: 'Il regolamento',
+    notes: [
+      'La presentazione è diventata il regolamento completo: 18 scene in quattro capitoli.',
+      'Dentro ci sono anche le armi, il Blackout, l’Intelligence, i fantasmi e i punti.',
+      'Nella home restano la presentazione e, subito sotto, i ruoli possibili.',
+    ],
+  },
+  {
     version: '2.2', date: '2026-12-25', title: 'Tocca a te',
     notes: [
       'Tre schede al posto di cinque: Home, Profilo e Giocatori.',

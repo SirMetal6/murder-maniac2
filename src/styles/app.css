@@ -77,37 +77,7 @@ main:focus { outline: none; }
 .card p { font-weight: 500; font-size: 1.0625rem; line-height: 1.4; }
 .card .figure { width: 74%; margin: auto auto -20%; padding-top: 8px; }
 
-/* Regole */
-.rules { padding-block: 80px; background: var(--cream); color: var(--ink); }
-.rules :focus-visible { outline-color: var(--ink); }
-.rules ol { display: grid; gap: 44px; margin-top: 44px; }
-.rules li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 22px; align-items: start; }
-.rules h3, .weapons h3 { font-size: 1.625rem; font-stretch: 85%; line-height: 1.05; }
-.rules p { margin-top: 10px; color: var(--ink-soft); font-weight: 500; }
 .prop { display: block; width: 100%; overflow: visible; }
-
-/* Armi */
-.weapons { padding-block: 80px; }
-.weapons ul { display: grid; gap: 40px; margin-top: 44px; }
-.weapons li { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 22px; align-content: center; }
-.weapons .prop { grid-row: span 2; }
-.weapons h3 { align-self: end; }
-.weapons li p { margin-top: 8px; color: var(--muted); }
-@media (min-width: 860px) {
-  .rules ol, .weapons ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
-  .rules li, .weapons li { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
-  .rules .prop, .weapons .prop { width: 168px; margin-bottom: 24px; }
-  .weapons .prop { grid-row: auto; }
-}
-
-/* Dopo la morte: carte a tutta larghezza, come quelle dei ruoli */
-.facts { padding-block: 24px 88px; }
-.facts ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 36px; }
-.facts li { --field: var(--role-superstite); display: grid; grid-template-columns: minmax(0, 1fr) 34%; gap: 12px; min-height: 212px; padding: 26px 0 0 24px; overflow: clip; border-radius: var(--radius); background: var(--field); color: var(--ink); }
-.facts .fact-intel { --field: var(--role-spia); } .facts .fact-points { --field: var(--role-celebrita); }
-.facts h3 { font-size: 2.125rem; font-stretch: 72%; line-height: 0.92; letter-spacing: -0.01em; } .facts p { margin-top: 14px; font-weight: 500; }
-.facts svg { overflow: visible; } .facts .fact-ghost .figure .b, .facts .fact-ghost .figure .f, .facts .fact-ghost .cross { stroke: var(--ink); }
-@media (min-width: 860px) { .facts ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Chiusura */
 .finale { --field: var(--red); display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 88px 20px 0; overflow: clip; background: var(--red); text-align: center; }

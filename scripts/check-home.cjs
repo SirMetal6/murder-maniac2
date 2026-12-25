@@ -37,11 +37,7 @@ const problems = [];
       if (zoom === 1 && (r.y < 0 || r.y + r.height > 844 || Math.abs(r.y + r.height / 2 - 422) > 4 || (width < 860 && Math.abs(r.x + r.width / 2 - width / 2) > 2))) fail(`il ruolo pescato non è al centro: ${JSON.stringify(r)}`);
       if (zoom === 1 && (await page.locator('.sticky').count())) fail('il pulsante fisso copre il ruolo pescato');
       if (new Set(await page.locator('.spot').evaluateAll((l) => l.map((e) => e.dataset.role))).size !== 7) fail('sul manifesto non ci sono sette ruoli diversi');
-      // Le tre schede hanno la stessa misura e il disegno della stessa grandezza.
-      if (zoom === 1) {
-        const sizes = await page.locator('.facts li').evaluateAll((l) => l.map((e) => [e, e.querySelector('svg')].map((x) => { const r = x.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }).join(' ')));
-        if (new Set(sizes).size !== 1) fail(`schede diverse: ${sizes.join(' | ')}`);
-      }
+      if ((await page.locator('.rules, .weapons, .facts').count()) || !(await page.evaluate(() => document.querySelector('.story').getBoundingClientRect().bottom <= document.querySelector('.roles').getBoundingClientRect().top + 1))) fail('sotto il regolamento devono esserci solo i ruoli');
     }
     const found = await page.evaluate(() => {
       const out = [];
@@ -89,18 +85,20 @@ const problems = [];
   await page.waitForTimeout(3000);
   if ((await place()) !== 0 || !still.equals(await track.screenshot())) problems.push('la presentazione si muove da sola');
   if (await page.locator('.sticky').count()) problems.push('il pulsante fisso copre la presentazione');
-  const now = async (n) => { await page.waitForFunction((n) => [...document.querySelectorAll('.story-dots i')].findIndex((x) => x.className) === n, n, { timeout: 3000 }).catch(() => problems.push(`la presentazione non arriva alla scena ${n + 1}`)); await page.waitForTimeout(500); };
+  const now = async (n) => { await page.waitForFunction((n) => Number(document.querySelector('.story').dataset.at) === n, n, { timeout: 3000 }).catch(() => problems.push(`la presentazione non arriva alla scena ${n + 1}`)); await page.waitForTimeout(500); };
   const box = await track.boundingBox();
   await page.mouse.move(box.x + 100, box.y + 100);
   await page.mouse.wheel(250, 0);
   await now(1);
   await page.getByRole('button', { name: 'Indietro', exact: true }).click(); await now(0);
-  for (let i = 1; i <= 6; i++) {
+  const scenes = await page.locator('.story-box').count();
+  for (let i = 1; i <= scenes; i++) {
     if (i > 1) { await page.getByRole('button', { name: 'Avanti', exact: true }).click(); await now(i - 1); }
     if (shots) await page.locator('.story').screenshot({ path: path.join(shots, `scena-${i}.png`) });
   }
   await page.getByRole('button', { name: 'Da capo' }).click(); await now(0);
-  for (const id of ['.rules ol', '.weapons ul', '.facts ul', '.finale .btn']) {
+  for (const [name, n] of [['Indagini', 12], ['Delitti', 3], ['Finale', 15], ['Inizio', 0]]) { await page.getByRole('button', { name, exact: true }).click(); await now(n); if ((await page.locator('.story-chapters [aria-current]').innerText()) !== name) problems.push(`capitolo ${name} non segnato`); }
+  for (const id of ['.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }
   }

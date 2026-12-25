@@ -1,7 +1,6 @@
 import type { View } from '../../supabase/functions/_shared/views.ts';
-import { FACTIONS, ROLES, RULES, WEAPONS, type Faction } from '../content/game';
+import { FACTIONS, ROLES, type Faction } from '../content/game';
 import { Figure } from '../ui/Figure';
-import { RULE_ART, WEAPON_ART } from '../ui/Props';
 import { Story } from '../ui/Story';
 import { Sheet } from './Sheet';
 
@@ -36,9 +35,5 @@ export function RolesSheet({ view, onClose }: { view: View; onClose: () => void 
 export const GuideSheet = ({ onClose }: { onClose: () => void }) => (
   <Sheet title="Come si gioca" onClose={onClose}>
     <Story />
-    <h3 className="side-title">Le tre regole</h3>
-    <ul className="recap">{RULES.map((r, i) => <li key={r.title}>{RULE_ART[i]}<div><h4>{r.title}</h4><p>{r.text}</p></div></li>)}</ul>
-    <h3 className="side-title">Le armi</h3>
-    <ul className="recap">{WEAPONS.map((w, i) => <li key={w.title}>{WEAPON_ART[i]}<div><h4>{w.title}</h4><p>{w.text}</p></div></li>)}</ul>
   </Sheet>
 );

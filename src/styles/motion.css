@@ -27,26 +27,12 @@
 .lineup .figure { transition: transform 0.4s var(--spring); transform-origin: bottom; }
 
 /* Entrate mentre si scorre. */
-.card, .card .figure, .rules li, .weapons li, .facts li, .peek .figure { transition: transform 0.5s var(--spring); }
-.rules li.wait, .weapons li.wait, .facts li.wait { transform: translateY(50px); }
+.card, .card .figure, .peek .figure { transition: transform 0.5s var(--spring); }
 .peek.wait .figure { transform: translateY(100%); }
 @media (hover: hover) { .card:hover .figure { transform: translateY(-5%) rotate(-2deg); } }
 
-/* Ogni oggetto fa il suo gesto una volta, quando arriva. */
-.prop * { transform-box: fill-box; transform-origin: center; }
-li:not(.wait) > .prop-eye .iris { animation: peer 0.5s 0.4s var(--ease) 3 alternate; }
 @keyframes peer { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
-li:not(.wait) > .prop-clock .hand { transform-origin: 50% 100%; animation: tick 0.5s 0.3s var(--ease) 3; }
-@keyframes tick { to { transform: rotate(360deg); } }
-li:not(.wait) > .prop-knife .swing { transform-origin: 50% 100%; animation: slash 0.4s 0.4s var(--spring) 2; }
-@keyframes slash { 30% { transform: rotate(38deg); } 60% { transform: rotate(-34deg); } }
-li:not(.wait) > .prop-pistol { animation: recoil 0.3s 0.4s var(--ease) 2; }
-@keyframes recoil { 30% { transform: translateX(-10px) rotate(-12deg); } }
-li:not(.wait) > .prop-lipstick path:first-child { animation: twist 0.5s 0.4s var(--ease) backwards; }
-@keyframes twist { from { transform: translateY(40px); } }
-li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5s 0.4s ease-in-out 2; }
 @keyframes slosh { 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
-
 .sticky { animation: popup 0.35s var(--spring); }
 .finale.enter .peek { animation: popup 0.5s 0.3s var(--spring) backwards; }
 
@@ -131,7 +117,6 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 .stamp { animation: stamp 0.3s var(--spring) backwards; } .cell .stamp { animation-delay: 0.9s; } @keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(2.4); } }
 .urn i { animation: drop-in 0.8s 0.25s var(--ease) backwards; } @keyframes drop-in { from { opacity: 0; transform: translateY(-60px) rotate(-12deg); } 45% { opacity: 1; transform: translateY(-34px); } }
 .orders li { animation: deliver 0.45s var(--spring) backwards; }
-.facts li:not(.wait) .intel-art { animation: slosh 0.7s 0.3s ease-in-out 2; } .facts li:not(.wait) .podium-art path:nth-child(3) { transform-box: fill-box; transform-origin: center; animation: tick 0.8s 0.4s var(--ease); }
 
 /* Scena della Partita: spunta, respira, e se lo tocchi si nasconde e rispunta. */
 .stage-figure > span { animation: popup 0.6s 0.15s var(--spring) backwards; } .stage-figure .figure, .role-stage .figure { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; } @keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
@@ -160,6 +145,7 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 @supports (animation-timeline: view(inline)) {
   .story-box { view-timeline: --scene inline; }
   .story-box :is(.deal, .s-stalk .figure, .s-stalk b, .s-phone p, .s-chat p, .s-chat .stamp, .s-court li, .s-court .gavel, .s-end > *) { animation: 1ms linear both; animation-timeline: --scene; animation-range: entry 20% cover 49%; }
+  .story-box .s-prop > svg, .story-box .s-ghost .figure, .story-box .s-sides .figure, .story-box .s-strings .figure { animation: s-in 1ms linear both; animation-timeline: --scene; animation-range: entry 20% cover 49%; } @keyframes s-in { from { transform: translateX(60%) rotate(24deg) scale(0.7); } }
   .story-box .deal { animation-name: s-deal; } @keyframes s-deal { from { transform: translateY(200px) rotate(30deg); } }
   .story-box .s-stalk .is-maniac { animation-name: s-far; } @keyframes s-far { from { transform: translateX(110%); } }
   .story-box .s-stalk b, .story-box .s-chat .stamp, .story-box .s-end > b { animation-name: s-pop; animation-range: cover 34% cover 49%; } @keyframes s-pop { from { opacity: 0; scale: 0.3; } }
