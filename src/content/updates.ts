@@ -2,6 +2,14 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
+    version: '2.4', date: '2026-12-25', title: 'Tutto più compatto',
+    notes: [
+      'Nella home, sei riquadri spiegano il gioco in breve.',
+      'Regolamento, ruoli e podio occupano meno spazio.',
+      'In partita la barra in basso sta più vicina al bordo.',
+    ],
+  },
+  {
     version: '2.3', date: '2026-12-25', title: 'Il regolamento',
     notes: [
       'La presentazione è diventata il regolamento completo: una partita raccontata in 16 scene animate, dal primo giorno ai punti.',

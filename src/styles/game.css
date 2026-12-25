@@ -1,6 +1,8 @@
 /* Schermate di gioco: stesso linguaggio della home, più calmo. */
 .game { width: min(100%, 640px); margin-inline: auto; padding: 0 16px calc(var(--bar) + 28px); }
-.game-top { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 72px; padding-top: env(safe-area-inset-top); background: var(--night); }
+.game-top { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: calc(72px + env(safe-area-inset-top)); margin-inline: -16px; padding: env(safe-area-inset-top) 16px 0; background: var(--night); }
+/* Una fascia piena da bordo a bordo: senza, iPhone sfoca quello che scorre sotto l'orologio. */
+.game::before { content: ''; position: fixed; z-index: 3; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--night); }
 .game-top h1 { font-size: 1.75rem; font-stretch: 72%; letter-spacing: -0.01em; min-width: 0; overflow-wrap: break-word; }
 .game-top .mini { white-space: nowrap; } .state { overflow-wrap: break-word; }
 .state { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -110,7 +112,7 @@
 .codes li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-block: 8px; border-bottom: 2px solid #e0cfb8; } .codes code { font: 700 1.500rem/1 var(--mono); white-space: nowrap; }
 .rows li { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 2px solid #342b29; } .rows .buttons { margin-top: 6px; } .rows p { white-space: pre-line; } .log { max-height: 420px; overflow-y: auto; }
 
-.tabs { position: fixed; z-index: 5; inset: auto 0 calc(12px + env(safe-area-inset-bottom)); display: flex; width: min(100% - 20px, 520px); margin-inline: auto; overflow-x: auto; scrollbar-width: none; padding: 6px; border-radius: 38px; background: #2a211f; box-shadow: 0 12px 32px #000c, inset 0 0 0 1px #ffffff14; }
+.tabs { position: fixed; z-index: 5; inset: auto 0 var(--low); display: flex; width: min(100% - 20px, 520px); margin-inline: auto; overflow-x: auto; scrollbar-width: none; padding: 6px; border-radius: 38px; background: #2a211f; box-shadow: 0 12px 32px #000c, inset 0 0 0 1px #ffffff14; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab-pill { position: absolute; top: 0; left: 0; width: var(--w, 0); height: var(--h, 0); border-radius: 32px; background: var(--red); transform: translate(var(--x, 0), var(--y, 0)); transition: transform 0.42s var(--spring), width 0.42s var(--spring); }
 .tabs button { position: relative; flex: 1 0 auto; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 6px 7px; border: 0; border-radius: 32px; background: none; color: var(--muted); font-weight: 700; font-size: 0.875rem; font-stretch: 88%; line-height: 1.1; transition: color 0.2s; }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { FACTIONS, ROLES } from '../content/game';
+import { Brief } from '../ui/Brief';
 import { Figure } from '../ui/Figure';
 import { Lineup } from '../ui/Lineup';
 import { isStill, usePop } from '../ui/motion';
@@ -62,7 +63,7 @@ export function Home() {
         <Lineup />
       </section>
 
-      <div id="storia"><Story /></div>
+      <div id="storia"><Brief /><Story /></div>
 
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">

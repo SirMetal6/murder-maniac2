@@ -38,6 +38,9 @@ const problems = [];
       if (zoom === 1 && (await page.locator('.sticky').count())) fail('il pulsante fisso copre il ruolo pescato');
       if (new Set(await page.locator('.spot').evaluateAll((l) => l.map((e) => e.dataset.role))).size !== 7) fail('sul manifesto non ci sono sette ruoli diversi');
       if ((await page.locator('.rules, .weapons, .facts').count()) || !(await page.evaluate(() => document.querySelector('.story').getBoundingClientRect().bottom <= document.querySelector('.roles').getBoundingClientRect().top + 1))) fail('sotto il regolamento devono esserci solo i ruoli');
+      if ((await page.locator('.brief li').count()) !== 6) fail('mancano i riquadri in breve');
+      // Su un telefono ogni sezione sta in uno schermo.
+      if (width === 390 && zoom === 1) for (const q of ['.story', '.roles', '.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
     }
     const found = await page.evaluate(() => {
       const out = [];

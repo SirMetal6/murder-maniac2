@@ -49,7 +49,7 @@ export function Story() {
     <section className="story" data-at={at} aria-labelledby="storia-titolo">
       <div className="wrap" data-quiet>
         <h2 id="storia-titolo">Il regolamento</h2>
-        <p className="story-lead">Tutte le regole, seguendo una partita dall’inizio alla fine.</p>
+        <p className="story-lead">Una partita intera, scena per scena.</p>
         <div className="story-chapters" role="group" aria-label="Capitoli">
           {(Object.keys(CHAPTERS) as Chapter[]).map((c) => <button key={c} type="button" aria-current={STORY[at].chapter === c ? 'step' : undefined} onClick={() => go(STORY.findIndex((s) => s.chapter === c))}>{c}</button>)}
         </div>
@@ -58,7 +58,7 @@ export function Story() {
             <li key={title} className={`story-box${chapter === 'Delitti' ? ' light' : ''}${near && i === at ? ' is-on' : ''}`} style={{ ['--field' as string]: CHAPTERS[chapter] }}>
               <div className="story-art" aria-hidden="true"><div key={takes[i] ?? 0} className="tale-set"><Art /></div></div>
               <div className="story-text">
-                <div className="story-count"><p>{i + 1} di {STORY.length}</p>{i === at && <button type="button" onClick={() => replay(i)}>Rivedi la scena</button>}</div>
+                <p className="story-count">{i + 1} di {STORY.length}</p>
                 <h3>{title}</h3><p className="story-tale">{tale}</p><p>{rule}</p>
               </div>
             </li>
@@ -67,6 +67,7 @@ export function Story() {
         <div className="story-keys">
           <span className="story-bar" aria-hidden="true"><i style={{ ['--part' as string]: (at + 1) / STORY.length }} /></span>
           <button type="button" className="btn btn-quiet" disabled={at === 0} onClick={() => go(at - 1)}>Indietro</button>
+          <button type="button" className="round" aria-label="Rivedi la scena" onClick={() => replay(at)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.500-5.400M7 2.500v4.500h4.500" /></svg></button>
           <button type="button" className="btn btn-red" onClick={() => go(last ? 0 : at + 1)}>{last ? 'Da capo' : 'Avanti'}</button>
         </div>
       </div>

@@ -17,7 +17,7 @@ const asked = (n: number, needed: number) => `${n} ${n === 1 ? 'richiesta' : 'ri
 
 type Props = { view: PlayerView; act: Act; busy: boolean; ask: Ask; now: number; unread: Record<string, number>; fresh: boolean; onVote: () => void; onRole: () => void; go: Go };
 
-/** La cosa da fare in cima, il resto con calma. Uguale per tutti i ruoli: qui niente dice chi sei. */
+/** La cosa da fare in cima, sotto le altre attività. Uguale per tutti i ruoli: qui niente dice chi sei. */
 export function Now({ view, act, busy, ask, now, unread, fresh, onVote, onRole, go }: Props) {
   const { me, game, tribunal: t, intel } = view;
   const running = game.status === 'running';
@@ -34,7 +34,7 @@ export function Now({ view, act, busy, ask, now, unread, fresh, onVote, onRole, 
       <Finale view={view} />
       <GhostBet view={view} act={act} busy={busy} ask={ask} />
       <section className="later" aria-labelledby="later">
-        <h2 id="later">Poi, con calma</h2>
+        <h2 id="later">Attività</h2>
         <ul className="menu">
           {chats.slice(0, 3).map((id) => <Row key={id} fresh title={id === 'all' ? 'Generale' : view.players.find((p) => p.id === id)!.name} text={unread[id] === 1 ? 'Un messaggio nuovo' : `${unread[id]} messaggi nuovi`} art={id === 'all' ? <ChatFace id="all" view={view} /> : <Avatar look={view.players.find((p) => p.id === id)!.avatar} />} onClick={() => go(`chat:${id}`)} />)}
           {running && <Row title="Tribunale" text={court} field="var(--role-giudice)" art={<Gavel />} onClick={() => go('court')} />}

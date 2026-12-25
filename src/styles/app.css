@@ -70,7 +70,7 @@ main:focus { outline: none; }
 }
 
 /* Carte dei ruoli */
-.roles { padding-block: 72px 80px; }
+.roles { padding-block: 48px 56px; }
 .roles-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
 .card { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 28px 24px 0; overflow: clip; border-radius: var(--radius); background: var(--field); color: var(--ink); }
 .card h3 { font-size: 3.25rem; font-stretch: 70%; letter-spacing: -0.02em; line-height: 0.9; }
