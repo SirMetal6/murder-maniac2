@@ -51,7 +51,9 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   const target = view.players.find((p) => p.id === victim);
   const jammed = !!target?.blockedUntil && target.blockedUntil > now;
   const star = target?.role === 'celebrita' && !jammed;
-  const saved = !target ? null : target.shield && covers(target.shield, new Date(time).getTime()) ? 'È protetta dal Medico' : target.role === 'gatto' && !target.abilityUsed && !jammed ? 'È il Miracolato e ha ancora la sua seconda vita' : null;
+  const at = new Date(time).getTime();
+  const attacker = view.players.find((p) => p.id === (killer || (from?.victim === victim ? from?.by : '')));
+  const saved = !target ? null : attacker?.drink && covers(attacker.drink, at) ? `${attacker.name} ha bevuto dal Barista` : target.shield && covers(target.shield, at) ? 'La vittima è protetta dal Medico' : null;
   const wait = view.rules.cooldown && view.lastKillAt !== null ? view.lastKillAt + DAY - now : 0;
   const name = nameOf(view);
 
@@ -62,7 +64,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
         const alive = view.players.some((p) => p.id === r.victim && p.alive);
         return (
           <Panel key={r.id} title={`${name(r.by)} segnala un delitto`} side={when(r.at)} tone="red">
-            <p><b>{name(r.victim)}</b>: {r.weapon}, {r.place}, {when(r.time)}.{r.pollute && ' Usa l’Occultamento.'}{!alive && ' È già un fantasma: puoi solo rifiutare.'}</p>
+            <p><b>{name(r.victim)}</b>: {r.weapon}, {r.place}, {when(r.time)}.{r.pollute && ' Usa l’Occultamento.'}{r.fake && ` Nel bollettino vuole far leggere: ${r.fake.weapon}, ${when(r.fake.time)}.`}{!alive && ' È già un fantasma: puoi solo rifiutare.'}</p>
             {alive && <button type="button" className="btn btn-ink" disabled={busy || !live} onClick={() => {
               const known = WEAPONS.some((w) => w.title === r.weapon);
               setReport(r.id); setVictim(r.victim); setWeapon(known ? r.weapon : ''); setOther(known ? '' : r.weapon); setPlace(r.place); setTime(local(r.time)); setKiller(r.by); setPollute(r.pollute && !view.polluted);
@@ -77,7 +79,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
           {wait > 0 && <p className="flag">Prossimo delitto possibile tra {left(wait)}.</p>}
           <form ref={form} onSubmit={async (e) => {
             e.preventDefault();
-            if (!(await ask({ title: `Hanno ucciso ${name(victim)}?`, text: saved ? `${saved}: non morirà.` : star || delay === '0' ? 'Il bollettino esce subito.' : `Lo saprà subito. Gli altri lo scopriranno tra ${delay} minuti.`, yes: 'Registra il delitto' }))) return;
+            if (!(await ask({ title: `Hanno ucciso ${name(victim)}?`, text: saved ? `${saved}: l’agguato fallisce, nessuno muore.` : star || delay === '0' ? 'Il bollettino esce subito.' : `Lo saprà subito. Gli altri lo scopriranno tra ${delay} minuti.`, yes: 'Registra il delitto' }))) return;
             const { ok } = await act({ type: 'crime', victim, weapon: weapon || other, place, time: new Date(time).getTime(), delayMin: Number(delay), pollute, killer: killer || null, report: from && from.victim === victim ? from.id : null });
             if (ok) { setVictim(''); setKiller(''); setReport(null); setPlace(''); setPollute(false); setTime(local(Date.now())); }
           }}>
@@ -89,6 +91,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             <label className="field">Luogo, si scopre solo con un potere<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
             <label className="field">Ora del delitto<input type="datetime-local" required value={time} onChange={(e) => setTime(e.target.value)} /></label>
             {saved && <p className="flag">{saved}: il delitto fallirà. Tutti sapranno che un agguato è andato male, non contro chi.</p>}
+            {from?.fake && !pollute && <p className="flag">Il Falsario cambia il bollettino: tutti leggeranno {from.fake.weapon}, {when(from.fake.time)}. Qui sopra lascia i dati veri.</p>}
             {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma, ora e luogo restano nascosti' : 'e rivela anche il luogo'}.</p> : (
               <label className="field">Il bollettino esce
                 <select value={delay} onChange={(e) => setDelay(e.target.value)}><option value="0">Subito</option><option value="15">Tra 15 minuti</option><option value="30">Tra 30 minuti</option><option value="60">Tra un’ora</option></select>
@@ -118,7 +121,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             return (
               <li key={b.id}>
                 <b>{b.title}</b>
-                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ', prove occultate' : ''}`}{b.kind === 'shot' && b.place && ` · ${b.place}, ${when(b.time!)}`}</small>
+                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ', prove occultate' : ''}`}{b.fake && ` · nel bollettino: ${b.fake.weapon}, ${when(b.fake.time)}`}{b.kind === 'shot' && b.place && ` · ${b.place}, ${when(b.time!)}`}</small>
                 {b.text && <p>{b.text}</p>}
                 <div className="buttons">
                   {waiting && <button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'editBulletin', id: b.id, patch: { publishNow: true } })}>Pubblica ora</button>}

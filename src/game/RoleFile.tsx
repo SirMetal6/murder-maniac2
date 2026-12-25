@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { FACTIONS, ROLES } from '../content/game';
 import { GUIDE } from '../content/guide';
 import { Figure } from '../ui/Figure';
+import { ActScene, secrets, type Show } from './Acts';
 import { Report } from './Report';
 import { Reveal } from './Reveal';
 import { RolesSheet } from './Handbook';
@@ -20,6 +21,7 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
   const { me } = view;
   const mark = `role-${me.role}`;
   const [scene, setScene] = useState(false);
+  const [show, setShow] = useState<Show | null>(null);
   const [roles, setRoles] = useState(false);
   const { ask, dialog } = useConfirm();
   const reveal = () => {
@@ -30,6 +32,13 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
     setOpen(true);
   };
   const role = ROLES.find((r) => r.id === me.role);
+  // Le novità segrete aspettano il fascicolo aperto; di quelle arretrate conta solo la più recente di ogni tipo.
+  const [next] = open && !scene && !show ? secrets(view, seen.has) : [];
+  useEffect(() => {
+    if (!next) return;
+    setShow(next.show);
+    seen.mark(secrets(view, seen.has).filter((x) => x.show.kind === next.show.kind).flatMap((x) => x.ids));
+  }, [next?.ids[0]]);
 
   if (!role) return <Panel title="Il tuo ruolo"><p>Il Mastermind non ha ancora assegnato i ruoli.</p></Panel>;
   if (!open) {
@@ -45,6 +54,7 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
   return (
     <div className="role-open" style={{ ['--field' as string]: `var(--role-${role.id})` }}>
       {scene && <Reveal role={role.id} onDone={() => setScene(false)} />}
+      {show && <ActScene show={show} view={view} onDone={() => setShow(null)} />}
       <article className={`role-card${role.faction === 'maniac' ? ' light' : ''}`}>
         <h2>{role.name}</h2>
         <p className="faction"><span>La tua fazione</span><b>{FACTIONS[role.faction].name}</b>{FACTIONS[role.faction].goal}</p>
@@ -53,7 +63,7 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
       </article>
       <div className="role-buttons"><button type="button" className="btn btn-red" onClick={() => setOpen(false)}>Chiudi il fascicolo</button><button type="button" className="btn btn-quiet" onClick={() => setScene(true)}>Rivedi la scena</button><button type="button" className="btn btn-quiet" onClick={() => setRoles(true)}>Tutti i ruoli</button></div>
       {roles && <RolesSheet view={view} onClose={() => setRoles(false)} />}
-      <Powers view={view} act={act} busy={busy} ask={ask} />
+      <Powers view={view} act={act} busy={busy} ask={ask} onShow={setShow} />
       {dialog}
       <ScarePanel view={view} act={act} busy={busy} />
       {role.faction === 'maniac' && (
@@ -62,7 +72,7 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
           <button type="button" className="btn btn-cream" onClick={onSecret}>Apri il canale segreto{secret > 0 && `: ${secret} da leggere`}</button>
         </Panel>
       )}
-      {me.canReport && view.game.status === 'running' && <Report view={view} act={act} busy={busy} />}
+      {me.canReport && view.game.status === 'running' && <Report view={view} act={act} busy={busy} onShow={setShow} />}
       {role.id === 'spia' && (
         <Panel title="Linea con il Mastermind" role="spia">
           <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'askMaster', text: question })).ok) setQuestion(''); }}>

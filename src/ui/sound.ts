@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { read, write } from '../storage';
 
-export type Effect = 'shot' | 'gavel' | 'thunder' | 'knock' | 'glass' | 'ring' | 'beat' | 'whisper';
-const PATTERN: Record<Effect, number[]> = { shot: [220], gavel: [90, 110, 90], thunder: [60, 60, 400], knock: [60, 120, 60, 120, 60], glass: [40, 30, 90], ring: [300, 200, 300], beat: [70, 90, 110, 500, 70, 90, 110], whisper: [30, 40, 30] };
+export type Effect = 'shot' | 'gavel' | 'thunder' | 'knock' | 'glass' | 'ring' | 'beat' | 'whisper' | 'zap';
+const PATTERN: Record<Effect, number[]> = { shot: [220], gavel: [90, 110, 90], thunder: [60, 60, 400], knock: [60, 120, 60, 120, 60], glass: [40, 30, 90], ring: [300, 200, 300], beat: [70, 90, 110, 500, 70, 90, 110], whisper: [30, 40, 30], zap: [40, 30, 40, 30, 180] };
 const isOn = (k: string) => read(k) !== 'off';
 
 let ctx: AudioContext | null = null;
@@ -62,6 +62,7 @@ const EFFECTS: Record<Effect, (c: AudioContext, t: number) => void> = {
   glass: (c, t) => { burst(c, t, 0.35, 'highpass', 3500, 6500, 0.4); [2300, 3100, 4200].forEach((f, i) => tone(c, t + 0.04 * i, 0.4, f, f * 0.96, 0.08)); },
   ring: (c, t) => [0, 0.5].forEach((d) => { tone(c, t + d, 0.38, 440, 438, 0.16, 'triangle'); tone(c, t + d, 0.38, 480, 478, 0.16, 'triangle'); }),
   beat: (c, t) => [0, 0.22, 1, 1.22].forEach((d) => tone(c, t + d, 0.2, 75, 40, 0.7)),
+  zap: (c, t) => { [0, 0.09, 0.2].forEach((d) => burst(c, t + d, 0.07, 'highpass', 5000, 2200, 0.35)); tone(c, t, 0.9, 110, 38, 0.3, 'sawtooth'); },
   whisper: (c, t) => burst(c, t, 1.2, 'bandpass', 2600, 900, 0.16, 0.5),
 };
 

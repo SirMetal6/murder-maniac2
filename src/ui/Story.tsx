@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { RoleId } from '../content/game';
 import { Figure } from './Figure';
+import { isStill } from './motion';
 import { Gavel, Suspect } from './Scenes';
 
 const v = (o: Record<string, string | number>) => Object.fromEntries(Object.entries(o).map(([k, x]) => [`--${k}`, x]));
 const Deal = ({ id, i }: { id: RoleId; i: number }) => (
-  <div className="deal" style={v({ i, field: `var(--role-${id})` })}><div className="deal-front"><Figure id={id} /></div><div className="deal-back">?</div></div>
+  <div className="deal" style={v({ i, field: `var(--role-${id})` })}><div className="deal-front"><Figure id={id} /></div></div>
 );
 
 const STORY: { color: string; title: string; text: string; art: ReactNode }[] = [
@@ -46,48 +47,30 @@ const STORY: { color: string; title: string; text: string; art: ReactNode }[] = 
     art: <div className="s-end"><div><Figure id="sceriffo" /><Figure id="celebrita" /><Figure id="sindaco" /></div><b>VS</b><Figure id="maniac" /></div>,
   },
 ];
-const EACH = 7000;
-const still = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** La partita in sei scene. Va avanti da sola finché è sullo schermo e nessuno la tocca. */
+/** La partita in sei scene, da scorrere con il dito. Ferma finché nessuno la muove. */
 export function Story() {
   const [at, setAt] = useState(0);
-  const [auto, setAuto] = useState(true);
-  const [near, setNear] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const playing = auto && near && !still();
-
-  useEffect(() => {
-    if (!('IntersectionObserver' in window)) return;
-    const watch = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { threshold: 0.5 });
-    watch.observe(box.current!);
-    return () => watch.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(() => (at < STORY.length - 1 ? setAt(at + 1) : setAuto(false)), EACH);
-    return () => clearTimeout(timer);
-  }, [playing, at]);
-
-  const go = (n: number) => {
-    setAuto(false);
-    setAt((n + STORY.length) % STORY.length);
-  };
-  const { color, title, text, art } = STORY[at];
+  const track = useRef<HTMLUListElement>(null);
   const last = at === STORY.length - 1;
+  const step = () => (track.current!.children[1] as HTMLElement).offsetLeft - (track.current!.children[0] as HTMLElement).offsetLeft;
+  const go = (n: number) => track.current!.scrollTo({ left: n * step(), behavior: isStill() ? 'auto' : 'smooth' });
   return (
-    <section className="story" aria-labelledby="storia">
-      <div className="wrap">
-        <h2 id="storia">Non hai capito? Guarda qui.</h2>
-        <div ref={box} data-quiet className={`story-box${last ? ' light' : ''}${near ? '' : ' waiting'}`} style={v({ field: color })} role="group" aria-roledescription="presentazione" aria-label="Come si gioca, in sei scene">
-          <div className="story-bar" aria-hidden="true">{STORY.map((s, i) => <i key={s.title} className={i < at ? 'done' : i === at ? (playing ? 'now' : 'done') : undefined} style={v({ each: `${EACH}ms` })} />)}</div>
-          <div className="story-art" key={`art${at}`} aria-hidden="true">{art}</div>
-          <div className="story-text" key={`text${at}`} aria-live={auto ? 'off' : 'polite'}><p className="story-count">{at + 1} di {STORY.length}</p><h3>{title}</h3><p>{text}</p></div>
-          <div className="story-keys">
-            <button type="button" className="btn btn-line" disabled={at === 0} onClick={() => go(at - 1)}>Indietro</button>
-            {playing && <button type="button" className="btn btn-line" onClick={() => setAuto(false)}>Ferma</button>}
-            <button type="button" className="btn btn-ink" onClick={() => go(at + 1)}>{last ? 'Da capo' : 'Avanti'}</button>
-          </div>
+    <section className="story" aria-labelledby="storia-titolo">
+      <div className="wrap" data-quiet>
+        <h2 id="storia-titolo">Non hai capito? Guarda qui.</h2>
+        <ul ref={track} className="story-track" tabIndex={0} aria-label="Come si gioca, in sei scene" onScroll={() => setAt(Math.min(STORY.length - 1, Math.round(track.current!.scrollLeft / step())))}>
+          {STORY.map(({ color, title, text, art }, i) => (
+            <li key={title} className={`story-box${i === STORY.length - 1 ? ' light' : ''}`} style={v({ field: color })}>
+              <div className="story-art" aria-hidden="true">{art}</div>
+              <div className="story-text"><p className="story-count">{i + 1} di {STORY.length}</p><h3>{title}</h3><p>{text}</p></div>
+            </li>
+          ))}
+        </ul>
+        <div className="story-keys">
+          <button type="button" className="btn btn-quiet" disabled={at === 0} onClick={() => go(at - 1)}>Indietro</button>
+          <span className="story-dots" aria-hidden="true">{STORY.map((s, i) => <i key={s.title} className={i === at ? 'now' : undefined} />)}</span>
+          <button type="button" className="btn btn-red" onClick={() => go(last ? 0 : at + 1)}>{last ? 'Da capo' : 'Avanti'}</button>
         </div>
       </div>
     </section>

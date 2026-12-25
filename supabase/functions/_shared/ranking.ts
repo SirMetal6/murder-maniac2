@@ -1,6 +1,6 @@
 import { nameKey } from './engine.ts';
 import { wonBet } from './film.ts';
-import { FACTION, isManiac } from './roles.ts';
+import { FACTION, isManiac, knownRole } from './roles.ts';
 import type { Faction, Game, RoleId, Side } from './types.ts';
 
 export const POINTS = { win: 3, alive: 1, kill: 1, vote: 1, hit: 2, bet: 1 };
@@ -27,7 +27,7 @@ export type Ranking = { rows: Row[]; awards: Award[]; matches: Match[] };
 
 /** Somma le partite. Chi gioca con lo stesso nome è la stessa persona; a pari punti contano le vittorie. */
 export function ranking(matches: Match[]): Ranking {
-  const recent = [...matches].sort((a, b) => b.end - a.end);
+  const recent = matches.map((m) => ({ ...m, players: m.players.map((c) => ({ ...c, role: knownRole(c.role) })) })).sort((a, b) => b.end - a.end);
   const all = new Map<string, Omit<Row, 'position' | 'role'> & { roles: Map<RoleId, number>; sides: Set<Faction> }>();
   for (const m of recent) {
     for (const c of m.players) {

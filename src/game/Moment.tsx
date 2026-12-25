@@ -3,16 +3,21 @@ import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { IntelId } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { Bang, Chalk, Gavel, Hall, IntelArt, Radar, Skyline, Suspect, Tape } from '../ui/Scenes';
+import { Cut, Dizzy, Objection, Will } from '../ui/ActArt';
 import { Figure } from '../ui/Figure';
-import { play } from '../ui/sound';
+import { play, type Effect } from '../ui/sound';
 import { Letters, longest } from './Reveal';
 import type { Seen } from './seen';
 import { when } from './ui';
 
+type Dead = { kind: 'crime' | 'shot' | 'verdict'; ids: string[]; names: string[]; text: string; words: string | null; weapon: string | null; time: number | null; place: string | null };
 export type Moment =
-  | { kind: 'crime' | 'shot' | 'verdict'; ids: string[]; names: string[]; text: string; words: string | null; weapon: string | null; time: number | null; place: string | null }
+  | Dead
   | { kind: 'blackout'; ids: string[] }
-  | { kind: 'saved'; ids: string[]; by: 'medico' | 'gatto' }
+  | { kind: 'jam'; ids: string[] }
+  | { kind: 'will'; ids: string[]; names: string[] }
+  | { kind: 'defense'; ids: string[]; name: string }
+  | { kind: 'saved'; ids: string[]; by: 'medico' | 'barista' }
   | { kind: 'intel'; ids: string[]; id: IntelId }
   | { kind: 'court'; ids: string[]; openVote: boolean };
 
@@ -26,12 +31,25 @@ export function moments(view: PlayerView, seen: Seen['has']): Moment[] {
   const all = fresh.filter((b) => b.victim && b.victim.id !== view.me.id && gone(b.victim.id));
   // Chi è tornato in vita ed è morto di nuovo conta una volta: vale la notizia più recente.
   const dead = all.filter((b, i) => all.findIndex((x) => x.victim!.id === b.victim!.id) === i);
+  // L'obiezione dell'Avvocato viene prima della condanna.
+  const [plea] = view.bulletins.filter((b) => b.kind === 'verdict');
+  const client = plea && /Un Avvocato ha dimezzato i voti contro (.+)\.$/.exec(plea.text)?.[1];
+  if (client && !seen(`def-${plea.id}`)) out.push({ kind: 'defense', ids: [`def-${plea.id}`], name: client });
   if (dead.length) {
     const [last] = dead;
     const one = dead.length === 1;
-    out.push({ kind: last.kind as 'crime', ids: all.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one ? last.text : '', words: one ? last.victim!.words : null, weapon: one ? last.weapon : null, time: one ? last.time : null, place: one ? last.place : null });
+    out.push({ kind: last.kind as 'crime', ids: all.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one && last.kind !== 'crime' ? last.text : '', words: one ? last.victim!.words : null, weapon: one ? last.weapon : null, time: one ? last.time : null, place: one ? last.place : null });
   }
-  const { saved } = view.me;
+  const paper = view.bulletins.find((b) => b.kind === 'crime' && b.text.startsWith('Dal testamento: '));
+  if (paper && !seen(`will-${paper.id}`)) {
+    const line = paper.text.slice(16, paper.text.lastIndexOf('. Uno'));
+    const names = line.split(/, | e /);
+    // Un nome può contenere una "e": in quel caso la frase resta intera.
+    out.push({ kind: 'will', ids: [`will-${paper.id}`], names: names.every((x) => view.players.some((p) => p.name === x)) ? names : [line] });
+  }
+  const { saved, blockedUntil } = view.me;
+  // Non dice quale potere: la scena parte da sola, e qualcuno può guardare.
+  if (blockedUntil && view.me.alive && !seen(`jam${blockedUntil}`)) out.push({ kind: 'jam', ids: [`jam${blockedUntil}`] });
   if (saved && view.me.alive && !seen(saved.id)) out.unshift({ kind: 'saved', ids: [saved.id], by: saved.by });
   const { blackout } = view;
   if (blackout && !seen(`dark${blackout.at}`)) out.push({ kind: 'blackout', ids: [`dark${blackout.at}`] });
@@ -56,6 +74,20 @@ export function useMoments(view: PlayerView, seen: Seen, busy: boolean) {
 }
 
 const list = (names: string[]) => new Intl.ListFormat('it').format(names);
+const isDead = (m: Moment): m is Dead => m.kind === 'crime' || m.kind === 'shot' || m.kind === 'verdict';
+/** Notizie senza un morto: sopra, titolo e testo. */
+const note = (m: Exclude<Moment, Dead>): [string, string, string] => {
+  switch (m.kind) {
+    case 'intel': return ['Nuova regola in città', INTEL[m.id].name, INTEL[m.id].text];
+    case 'blackout': return ['Qualcuno ha spento la città', 'Blackout', 'Per 30 minuti niente chat e niente richieste. Restate vicini.'];
+    case 'jam': return ['Zac.', 'Sabotaggio', 'Per 24 ore il tuo potere è fuori uso. Chi ha tagliato i fili? Bella domanda.'];
+    case 'will': return ['Si apre la busta', 'Il testamento', 'Il Notaio lascia tre nomi. Uno è un Maniac, ma non dice quale.'];
+    case 'defense': return ['In aula', 'Obiezione!', `Un Avvocato ha dimezzato i voti contro ${m.name}.`];
+    case 'saved': return ['Ti hanno colpito', 'Sei ancora qui', m.by === 'medico' ? 'Il Medico ti stava proteggendo. Sei in vita: tutti sanno che un agguato è fallito, non che eri tu.' : 'Chi ti ha colpito aveva bevuto troppo: il Barista ti ha fatto un favore. Tutti sanno che un agguato è fallito, non che eri tu.'];
+    case 'court': return ['In piedi!', 'Il Tribunale è aperto', m.openVote ? 'Il voto è palese: tutti vedranno la tua scelta.' : 'Il voto è segreto. Chi è il Maniac?'];
+  }
+};
+const SOUND: Record<Moment['kind'], Effect | null> = { crime: 'thunder', shot: 'shot', verdict: 'gavel', court: 'gavel', defense: 'gavel', saved: 'beat', blackout: 'thunder', jam: 'zap', will: 'whisper', intel: null };
 const KICKER = { crime: 'Hanno ucciso', shot: 'Lo Sceriffo ha colpito', verdict: 'Il Tribunale condanna' };
 const AFTER = { crime: 'Uno di voi sa già com’è andata.', shot: 'Un solo sparo, davanti a tutti.', verdict: 'Era davvero il Maniac?' };
 
@@ -65,23 +97,27 @@ export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: M
   useEffect(() => {
     box.current!.showModal();
     box.current!.focus();
-    if (m.kind !== 'intel') play(m.kind === 'shot' ? 'shot' : m.kind === 'verdict' || m.kind === 'court' ? 'gavel' : m.kind === 'saved' ? 'beat' : 'thunder');
+    const sound = SOUND[m.kind];
+    if (sound) play(sound);
   }, []);
-  const death = m.kind !== 'intel' && m.kind !== 'court' && m.kind !== 'blackout' && m.kind !== 'saved';
-  const many = death && m.names.length > 1;
-  const title = death ? list(m.names) : m.kind === 'intel' ? INTEL[m.id].name : m.kind === 'blackout' ? 'Blackout' : m.kind === 'saved' ? 'Sei ancora qui' : 'Il Tribunale è aperto';
-  const kicker = death ? (many ? 'Mentre non c’eri' : KICKER[m.kind]) : m.kind === 'intel' ? 'Nuova regola in città' : m.kind === 'blackout' ? 'Qualcuno ha spento la città' : m.kind === 'saved' ? 'Ti hanno colpito' : 'In piedi!';
-  const after = death ? (many ? `Sono ${m.names.length} fantasmi in più.` : (m.kind === 'shot' && m.text) || AFTER[m.kind]) : m.kind === 'intel' ? INTEL[m.id].text : m.kind === 'blackout' ? 'Per 30 minuti niente chat e niente richieste. Restate vicini.' : m.kind === 'saved' ? (m.by === 'medico' ? 'Il Medico ti stava proteggendo. Sei in vita: tutti sanno che un agguato è fallito, non che eri tu.' : 'Hai usato la tua seconda vita. Tutti sanno che un agguato è fallito, non che eri tu.') : m.openVote ? 'Il voto è palese: tutti vedranno la tua scelta.' : 'Il voto è segreto. Chi è il Maniac?';
+  const dead = isDead(m) ? m : null;
+  const calm = isDead(m) ? null : note(m);
+  const many = !!dead && dead.names.length > 1;
+  const [kicker, title, after] = calm ?? [
+    many ? 'Mentre non c’eri' : KICKER[dead!.kind],
+    list(dead!.names),
+    many ? `Sono ${dead!.names.length} fantasmi in più.` : (dead!.kind === 'shot' && dead!.text) || AFTER[dead!.kind],
+  ];
   return (
     <dialog ref={box} tabIndex={-1} className={`event play by-${m.kind}${skip ? ' skip' : ''}`} aria-labelledby="event-title" onCancel={(e) => { e.preventDefault(); onDone(); }}>
       <div className="show-text">
         <p className="kicker">{kicker}</p>
         <h2 id="event-title" style={{ ['--len' as string]: longest(title) }}><Letters text={title} /></h2>
-        {death && m.words ? <blockquote className="quote after">{m.words}</blockquote> : <p className="after">{after}</p>}
-        {death && (m.weapon || m.time || m.place) && <p className="after clue">{[m.weapon, m.time && `ore ${when(m.time)}`, m.place].filter(Boolean).join(', ')}</p>}
+        {dead?.words ? <blockquote className="quote after">{dead.words}</blockquote> : <p className="after">{after}</p>}
+        {dead && (dead.weapon || dead.time || dead.place) && <p className="after clue">{[dead.weapon, dead.time && `ore ${when(dead.time)}`, dead.place].filter(Boolean).join(', ')}</p>}
         {m.kind === 'court' ? (
           <><button type="button" className="btn btn-ink" onClick={onCourt}>{canVote ? 'Vai al voto' : 'Entra in aula'}</button><button type="button" className="btn btn-line dark-line" onClick={onDone}>Più tardi</button></>
-        ) : <button type="button" className={`btn ${m.kind === 'crime' || m.kind === 'blackout' ? 'btn-red' : 'btn-ink'}`} onClick={onDone}>{m.kind === 'intel' ? 'Ricevuto' : 'Continua'}</button>}
+        ) : <button type="button" className={`btn ${m.kind === 'crime' || m.kind === 'blackout' || m.kind === 'jam' ? 'btn-red' : 'btn-ink'}`} onClick={onDone}>{m.kind === 'intel' ? 'Ricevuto' : 'Continua'}</button>}
       </div>
       <div className="event-art" aria-hidden="true">
         {(m.kind === 'crime' || m.kind === 'shot') && <><Chalk /><Tape /><Tape className="two" /></>}
@@ -89,7 +125,10 @@ export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: M
         {m.kind === 'intel' && <IntelArt id={m.id} />}
         {m.kind === 'court' && <Hall />}
         {m.kind === 'blackout' && <Skyline />}
-        {m.kind === 'saved' && <Figure id={m.by} />}
+        {m.kind === 'saved' && (m.by === 'barista' ? <Dizzy /> : <Figure id={m.by} />)}
+        {m.kind === 'jam' && <Cut />}
+        {m.kind === 'will' && <Will names={m.names} />}
+        {m.kind === 'defense' && <Objection />}
       </div>
       <div className="cover scene" aria-hidden="true">
         {m.kind === 'crime' && <div className="photo"><Chalk /><i /></div>}

@@ -5,7 +5,7 @@ import { GUIDE } from '../src/content/guide';
 import { FACTION, ROLE_IDS } from '../supabase/functions/_shared/roles.ts';
 import { SCARE_IDS, SCARES } from '../supabase/functions/_shared/scares.ts';
 
-test('quindici ruoli diversi, ognuno con guida e colore, nella fazione che usa il server', () => {
+test('venti ruoli diversi, ognuno con guida e colore, nella fazione che usa il server', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
   expect(ROLES.map((r) => r.id).sort()).toEqual([...ROLE_IDS].sort());
   for (const r of ROLES) {
@@ -13,7 +13,7 @@ test('quindici ruoli diversi, ognuno con guida e colore, nella fazione che usa i
     expect(GUIDE[r.id].tips).toHaveLength(3);
     expect(css).toContain(`--role-${r.id}:`);
   }
-  expect(ROLES.filter((r) => r.faction === 'maniac')).toHaveLength(3);
+  expect(ROLES.filter((r) => r.faction === 'maniac')).toHaveLength(4);
 });
 
 test('dieci spaventi, che nelle notifiche non svelano nulla', () => {

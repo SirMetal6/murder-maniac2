@@ -35,16 +35,28 @@ export const GUIDE: Record<RoleId, { goal: string; tips: string[] }> = {
     tips: ['Aspetta che la morte sia annunciata.', 'Controlla chi è stato condannato: era davvero un Maniac?', 'Se dici quello che sai, diventi un bersaglio.'],
   },
   giornalista: {
-    goal: 'Fai arrivare a tutti la notizia giusta, al momento giusto.',
-    tips: ['Hai un articolo solo: aspetta un indizio vero.', 'Nessuno sa chi scrive. Nemmeno i Maniac.', 'Durante un Blackout non puoi pubblicare.'],
+    goal: 'Scopri dove è successo davvero, e fallo sapere al momento giusto.',
+    tips: ['Confronta il luogo che scopri con gli alibi di tutti.', 'Se il bollettino mentiva, in città c’è un Falsario: scrivilo.', 'Nessuno sa chi firma gli articoli. Se racconti il luogo, però, capiranno che sei tu.'],
   },
   sensitiva: {
     goal: 'Scopri chi sta con chi, un legame alla volta.',
-    tips: ['Metti in coppia un sospetto con qualcuno di cui ti fidi.', '“Fazioni diverse” vuol dire che almeno uno dei due mente.', 'Il Giullare sta da solo: con lui la risposta è sempre no.'],
+    tips: ['Metti in coppia un sospetto con qualcuno di cui ti fidi.', '“Fazioni diverse” vuol dire che almeno uno dei due mente.', 'I neutrali stanno da soli: con loro la risposta è sempre no.'],
   },
-  gatto: {
-    goal: 'Sfrutta la tua seconda vita per incastrare i Maniac.',
-    tips: ['Dopo l’agguato fallito sai chi ti ha attaccato: raccontalo bene.', 'La seconda vita vale una volta sola.', 'Il Tribunale e lo Sceriffo ti eliminano come chiunque.'],
+  avvocato: {
+    goal: 'Salva gli innocenti dal Tribunale, un cliente alla volta.',
+    tips: ['Aspetta di capire dove vanno i voti, poi scegli il cliente.', 'La difesa si vede nel verdetto: chi hai salvato farà domande.', 'Attento a chi difendi: anche un Maniac sa piangere bene.'],
+  },
+  barista: {
+    goal: 'Offri da bere al Maniac prima che colpisca.',
+    tips: ['Scegli chi sospetti, non chi vuoi proteggere.', 'Se un agguato fallisce nelle 12 ore dopo il tuo giro, forse hai trovato il Maniac.', 'Anche il Medico fa fallire gli agguati: non saltare alle conclusioni.'],
+  },
+  portinaia: {
+    goal: 'Tieni d’occhio il palazzo e scopri chi si muove di nascosto.',
+    tips: ['Anche i Superstiti usano i loro poteri: muoversi non vuol dire colpire.', 'Chi dice di essere un Superstite semplice non dovrebbe muoversi mai.', 'Confronta il tuo turno di guardia con l’ora dei delitti.'],
+  },
+  notaio: {
+    goal: 'Raccogli indizi. Se ti uccidono, sarà il testamento a parlare.',
+    tips: ['Non dire chi sei: un Maniac furbo userà l’Occultamento.', 'Oppure dillo a voce alta: potrebbero aver paura di colpirti.', 'Il Tribunale e lo Sceriffo non aprono il testamento.'],
   },
   ventriloquo: {
     goal: 'Elimina i Superstiti e fai litigare quelli che restano.',
@@ -52,7 +64,15 @@ export const GUIDE: Record<RoleId, { goal: string; tips: string[] }> = {
   },
   sabotatore: {
     goal: 'Elimina i Superstiti e spegni chi può fermarvi.',
-    tips: ['Prima capisci chi ha un potere, poi colpisci.', 'Chi viene sabotato lo scopre, ma non sa da chi.', 'Sulla Celebrità e sul Miracolato funziona anche in segreto.'],
+    tips: ['Prima capisci chi ha un potere, poi colpisci.', 'Chi viene sabotato lo scopre, ma non sa da chi.', 'Sulla Celebrità e sul Notaio funziona prima di un delitto: niente luogo, niente testamento.'],
+  },
+  falsario: {
+    goal: 'Elimina i Superstiti e fai combaciare il tuo alibi con l’ora che vuoi.',
+    tips: ['Scegli un’ora in cui eri in mezzo a tanta gente.', 'Un’ora impossibile ti smaschera: la vittima era viva?', 'Il Giornalista può scoprire che il bollettino mente.'],
+  },
+  cacciatore: {
+    goal: 'Fai condannare il tuo bersaglio dal Tribunale. Solo così vinci.',
+    tips: ['Il bersaglio è innocente: servono buone bugie.', 'Devi essere vivo quando lo condannano.', 'Non insistere troppo sullo stesso nome: qualcuno capirà.'],
   },
   giullare: {
     goal: 'Fatti condannare dal Tribunale. Solo così vinci.',

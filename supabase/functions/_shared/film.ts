@@ -1,7 +1,7 @@
 import { isManiac } from './roles.ts';
-import type { Game, Player, RoleId } from './types.ts';
+import type { Fake, Game, Player, RoleId } from './types.ts';
 
-export type FilmScene = { id: string; kind: 'crime' | 'shot' | 'verdict'; at: number; victim: string; role: RoleId | null; by: string | null; weapon: string | null; place: string | null; polluted: boolean; vetoed: boolean };
+export type FilmScene = { id: string; kind: 'crime' | 'shot' | 'verdict'; at: number; victim: string; role: RoleId | null; by: string | null; weapon: string | null; place: string | null; polluted: boolean; vetoed: boolean; /** Cosa diceva il bollettino, se era opera del Falsario. */ fake: Fake | null };
 export type Prize = { id: 'bugiardo' | 'primo' | 'detective'; title: string; names: string[]; text: string };
 
 /** Tutti i delitti in ordine, con i colpevoli: solo a partita finita. */
@@ -13,7 +13,7 @@ export function film(g: Game): FilmScene[] {
       return {
         id: b.id, kind: b.kind as FilmScene['kind'], at: b.time ?? b.publishAt, victim: victim?.name ?? 'Un giocatore uscito', role: victim?.role ?? null,
         by: g.players.find((p) => p.id === b.killer)?.name ?? null, weapon: b.weapon || null, place: b.place || null, polluted: b.polluted,
-        vetoed: b.kind === 'verdict' && !!victim?.alive,
+        vetoed: b.kind === 'verdict' && !!victim?.alive, fake: b.fake ?? null,
       };
     })
     .sort((a, b) => a.at - b.at);

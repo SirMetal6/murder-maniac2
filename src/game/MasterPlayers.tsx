@@ -54,14 +54,15 @@ export function Codes({ codes, onClose }: { codes: NewCode[]; onClose: () => voi
   );
 }
 
-function Edit({ p, powers, act, busy, ask, onCodes }: { p: MPlayer; powers: MasterView['powers']; act: Act; busy: boolean; ask: Ask; onCodes: (c: NewCode[]) => void }) {
+function Edit({ p, prey, powers, act, busy, ask, onCodes }: { p: MPlayer; prey?: string; powers: MasterView['powers']; act: Act; busy: boolean; ask: Ask; onCodes: (c: NewCode[]) => void }) {
   const [name, setName] = useState(p.name);
   const edit = (patch: Record<string, unknown>) => act({ type: 'editPlayer', id: p.id, patch });
-  const power = p.role && ({ sceriffo: 'Colpo già usato', giudice: 'Veto già usato', giornalista: 'Articolo già uscito', gatto: 'Seconda vita già usata', ventriloquo: 'Voce già rubata', sabotatore: 'Sabotaggio già usato' } as Partial<Record<RoleId, string>>)[p.role];
+  const power = p.role && ({ sceriffo: 'Colpo già usato', giudice: 'Veto già usato' } as Partial<Record<RoleId, string>>)[p.role];
   const held = (['blackout', 'conceal'] as const).filter((k) => powers[k] === p.id).map((k) => (k === 'blackout' ? 'Blackout' : 'Occultamento'));
   return (
     <div className="edit">
       {p.role === 'maniac' && <p><b>Poteri:</b> {held.join(' e ') || 'nessuno, li hanno i complici'}</p>}
+      {p.role === 'cacciatore' && p.prey && <p><b>Bersaglio:</b> {prey ?? 'da scegliere'}</p>}
       <form className="inline" onSubmit={(e) => { e.preventDefault(); void edit({ name }); }}>
         <label className="field">Nome<input value={name} maxLength={24} required onChange={(e) => setName(e.target.value)} /></label>
         <button className="btn btn-quiet" disabled={busy || name.trim() === p.name}>Salva</button>
@@ -127,6 +128,7 @@ export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { o
       {setup && total >= 3 && (
         <Panel title="2. I ruoli" side={`${chosen} su ${total}`}>
           <p>La proposta è già bilanciata per {total} giocatori.</p>
+          {total >= 5 && <button type="button" className="btn btn-cream" onClick={() => setCounts(suggestRoles(total, Math.random))}>Proponi altri ruoli</button>}
           {ROLES.map((r, i) => (
             <Fragment key={r.id}>{ROLES[i - 1]?.faction !== r.faction && <h3 className="side-title">{r.faction === 'maniac' ? 'Maniac e Special Maniac' : FACTIONS[r.faction].name}</h3>}<div className="stepper"><Face role={r.id} /><span>{r.name}</span>
               <button type="button" aria-label={`${r.name}: uno in meno`} disabled={counts[r.id] === 0} onClick={() => setCounts({ ...counts, [r.id]: counts[r.id] - 1 })}>−</button><output>{counts[r.id]}</output>
@@ -153,7 +155,7 @@ export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { o
                 <Avatar look={p.avatar} dead={!p.alive} />
                 <span><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && (p.pending ? ', fantasma in segreto' : ', fantasma')}{!p.canVote && ', senza voto'}</small></span>{p.role && <Face role={p.role} dead={!p.alive} />}
               </button>
-              {open === p.id && <Edit powers={view.powers} p={p} act={act} busy={busy} ask={ask} onCodes={onCodes} />}
+              {open === p.id && <Edit powers={view.powers} prey={view.players.find((x) => x.id === p.prey)?.name} p={p} act={act} busy={busy} ask={ask} onCodes={onCodes} />}
             </li>
           ))}
         </ul>

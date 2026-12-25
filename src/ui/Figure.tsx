@@ -116,15 +116,51 @@ const art: Record<RoleId, ReactNode> = {
       <path className="a" d="M40 186H80L86 200H34Z" /><circle className="f" cx="60" cy="164" r="25" /><path className="a" d="m60 148 4 11 11 4-11 4-4 11-4-11-11-4 11-4z" />
     </>
   ),
-  gatto: (
+  notaio: (
     <>
-      {body('M12 210V150Q14 114 44 108H76Q106 114 108 150V210Z')}
+      {body('M10 210V152Q14 114 42 107H78Q106 114 110 152V210Z')}
+      <path className="b" d="M30 92Q18 74 32 58Q36 72 38 92ZM90 92Q102 74 88 58Q84 72 82 92Z" />
+      <ellipse className="f" cx="60" cy="78" rx="25" ry="32" />
+      <path d="M47 58Q60 52 73 58" fill="none" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" className="line" />
+      <path className="b" d="M60 95Q50 90 42 98Q52 106 60 100Q68 106 78 98Q70 90 60 95Z" style={{ stroke: 'none' }} />
+      <path className="a" d="M48 109H72L66 122L60 116L54 122Z" />
+      <path className="a" d="M30 138H86Q94 138 94 146V196H38V152Q38 144 30 138Z" stroke="var(--ink)" strokeWidth="2.500" /><path d="M46 152H86M46 162H86M46 172H70" stroke="var(--ink)" strokeWidth="3" className="line" /><circle className="f" cx="82" cy="184" r="9" stroke="var(--ink)" strokeWidth="2.500" />
+      <path className="a" d="M98 118Q118 96 112 66Q92 84 94 118L88 150Z" stroke="var(--ink)" strokeWidth="2.500" />
+    </>
+  ),
+  avvocato: (
+    <>
+      {body('M4 210V160Q8 114 42 107H78Q112 114 116 160V210Z')}
       {HEAD}
-      <path className="b" d="M33 78Q28 40 58 42Q92 38 87 78Q80 56 66 62Q44 66 33 78Z" />
-      <path className="a" d="M34 62L86 54L87 65L35 73Z" stroke="var(--ink)" strokeWidth="2.500" /><path className="a" d="M69 90L82 87L84 95L71 98Z" stroke="var(--ink)" strokeWidth="2" />
-      <path d="M50 101Q58 108 66 102" fill="none" stroke="var(--ink)" strokeWidth="3.500" strokeLinecap="round" className="line" />
-      <ellipse cx="60" cy="22" rx="28" ry="8" fill="none" stroke="var(--cream)" strokeWidth="6" className="line" />
-      <path className="a" d="M60 178Q30 158 40 144Q52 134 60 148Q68 134 80 144Q90 158 60 178Z" /><path d="M62 146L54 158L66 162L58 174" fill="none" stroke="var(--ink)" strokeWidth="3.500" className="line" />
+      <path className="b" d="M33 84Q26 40 58 40Q96 36 87 84Q84 66 76 62Q58 66 42 56Q36 66 33 84Z" />
+      <path className="a" d="M44 48Q60 40 80 50Q62 50 44 48Z" />
+      <path d="M52 102Q61 106 69 99" fill="none" stroke="var(--ink)" strokeWidth="3.500" strokeLinecap="round" className="line" />
+      <path className="a" d="M46 108H74L70 118L78 156L66 150L60 160L54 150L42 156L50 118Z" /><path d="M54 122L51 148M66 122L69 148M60 122V152" stroke="var(--ink)" strokeWidth="2" className="line" />
+      <g className="scales" transform="translate(-8 0)"><path d="M96 98V178M78 110H114" stroke="var(--cream)" strokeWidth="5" strokeLinecap="round" className="line" /><path className="a" d="M68 134H90Q88 146 79 146T68 134ZM103 134H125Q123 146 114 146T103 134Z" /><path d="M79 110L70 134M79 110L88 134M114 110L105 134M114 110L123 134" stroke="var(--cream)" strokeWidth="2" className="line" /><circle className="a" cx="96" cy="98" r="5" /></g>
+    </>
+  ),
+  barista: (
+    <>
+      {body()}
+      {HEAD}
+      <path className="b" d="M34 74Q28 46 44 44Q42 26 60 28T78 44Q92 46 86 74Q80 58 60 60T34 74Z" />
+      <path className="b" d="M60 95Q52 88 45 96Q38 100 34 92Q34 106 46 105Q56 104 60 99Q64 104 74 105Q86 106 86 92Q82 100 75 96Q68 88 60 95Z" style={{ stroke: 'none' }} />
+      <path className="a" d="M42 109L60 117L78 109V129L60 121L42 129Z" stroke="var(--ink)" strokeWidth="2.500" />
+      <path className="a" d="M36 140H70V210H32Z" /><path d="M36 140L30 116M70 140L82 116" stroke="var(--cream)" strokeWidth="4" className="line" />
+      <path className="a" d="M76 134H118L99 158V186H110V193H86V186H95V158Z" stroke="var(--ink)" strokeWidth="2.500" /><path className="f" d="M84 140H110L97 155Z" /><path d="M104 140L114 120" stroke="var(--cream)" strokeWidth="3" className="line" /><circle className="f" cx="106" cy="134" r="5" stroke="var(--ink)" strokeWidth="2.500" />
+    </>
+  ),
+  portinaia: (
+    <>
+      <path d="M106 210V74" stroke="var(--cream)" strokeWidth="6" className="line" /><path className="a" d="M98 82H114L119 48H93Z" stroke="var(--ink)" strokeWidth="2.500" /><path d="M100 78L98 52M106 78V52M112 78L114 52" stroke="var(--ink)" strokeWidth="2" className="line" />
+      {body('M8 210V156Q10 114 42 107H76Q104 114 106 156V210Z')}
+      <circle className="b" cx="58" cy="28" r="15" />
+      {HEAD}
+      <path className="b" d="M33 80Q26 42 60 40T87 80Q80 60 60 60T33 80Z" />
+      <path className="a" d="M32 60Q60 44 88 60L87 68Q60 54 33 68Z" /><circle className="a" cx="44" cy="46" r="6" stroke="var(--ink)" strokeWidth="2.500" /><circle className="a" cx="60" cy="42" r="6" stroke="var(--ink)" strokeWidth="2.500" /><circle className="a" cx="76" cy="46" r="6" stroke="var(--ink)" strokeWidth="2.500" />
+      <path d="M36 74L42 78M84 74L78 78M57 83H63" stroke="var(--ink)" strokeWidth="4" strokeLinecap="round" className="line" />
+      <path d="M52 102Q60 97 68 102" fill="none" stroke="var(--ink)" strokeWidth="3.500" strokeLinecap="round" className="line" />
+      <path className="a" d="M34 112L58 124L82 112L78 146L58 158L38 146Z" /><circle cx="58" cy="172" r="11" fill="none" stroke="var(--cream)" strokeWidth="4" className="line" /><path className="a" d="M48 180L42 204H49L55 182ZM62 182L68 206H75L68 180Z" />
     </>
   ),
   giullare: (
@@ -162,6 +198,25 @@ const art: Record<RoleId, ReactNode> = {
       <g className="tool"><path className="a" d="M92 168L82 130Q78 118 88 110L94 124L100 110Q112 118 106 130L98 168L112 208H100L95 186L90 208H78Z" stroke="var(--ink)" strokeWidth="2.500" /><circle className="b" cx="95" cy="150" r="4" style={{ stroke: 'none' }} /></g>
     </>
   ),
+  cacciatore: (
+    <>
+      {body('M6 210V156Q10 114 40 107H80Q110 114 114 156V210Z')}
+      {HEAD}
+      <path className="b" d="M34 88Q60 98 86 88L84 108Q72 126 60 128T36 108Z" /><path d="M42 98L48 102M54 101L60 105M66 101L72 97M50 110L56 114M64 112L70 108" stroke="var(--cream)" strokeWidth="3" strokeLinecap="round" className="line" />
+      <path className="b" d="M36 64Q34 20 50 24Q60 32 70 24Q86 20 84 64Z" /><path className="a" d="M36 44Q60 52 84 44V54Q60 62 36 54Z" /><path className="b" d="M2 50Q20 66 60 62T118 50Q112 74 60 72T2 50Z" />
+      <path className="a" d="M58 132H110V200L102 195L94 200L86 195L78 200L70 195L58 200Z" stroke="var(--ink)" strokeWidth="2.500" /><path d="M66 143H102" stroke="var(--ink)" strokeWidth="6" className="line" /><circle className="f" cx="84" cy="168" r="13" stroke="var(--ink)" strokeWidth="2.500" /><path d="M84 160V176M76 168H92" stroke="var(--ink)" strokeWidth="3" className="line" />
+    </>
+  ),
+  falsario: (
+    <>
+      {body('M10 210V152Q14 114 34 106H86Q106 114 110 152V210Z')}
+      <path className="b" d="M60 24Q92 26 90 70Q90 104 76 114H44Q30 104 30 70Q28 26 60 24Z" />
+      <path className="f" d="M14 62Q60 34 106 62Q84 60 60 60T14 62Z" stroke="var(--ink)" strokeWidth="2.500" style={{ filter: 'brightness(1.7)' }} /><path className="a" d="M30 50Q60 34 90 50L91 58Q60 44 29 58Z" />
+      <path className="a grin" d="M40 94Q60 102 80 92Q78 108 60 109T40 94Z" /><path d="M50 97V107M60 98V109M70 97V107" stroke="var(--ink)" strokeWidth="2.500" className="line" />
+      <path className="a" d="M20 142H74V174H20Z" stroke="var(--ink)" strokeWidth="2.500" transform="rotate(-8 47 158)" /><circle className="f" cx="47" cy="158" r="9" stroke="var(--ink)" strokeWidth="2.500" /><path d="M26 152L30 151M66 166L70 165" stroke="var(--ink)" strokeWidth="3" className="line" />
+      <g className="tool"><path className="a" d="M92 120L106 124L98 168L88 182L86 165Z" stroke="var(--ink)" strokeWidth="2.500" /><path className="b" d="M88 182L90 170L96 171Z" style={{ stroke: 'none' }} /></g>
+    </>
+  ),
   maniac: (
     <>
       {body('M10 210V152Q14 114 34 106H86Q106 114 110 152V210Z')}
@@ -187,10 +242,15 @@ const eyes: Record<RoleId, EyeSpec> = {
   becchino: { x: 9.5, y: 80, r: 7 },
   giornalista: { x: 11, y: 83, r: 9 },
   sensitiva: { x: 11, y: 82, r: 8 },
-  gatto: { x: 11, y: 83, r: 8 },
+  notaio: { x: 11, y: 78, r: 9.5 },
+  avvocato: { x: 11, y: 81, r: 7.5 },
+  barista: { x: 11, y: 79, r: 8 },
+  portinaia: { x: 12, y: 83, r: 9 },
   giullare: { x: 11, y: 82, r: 8 },
+  cacciatore: { x: 11, y: 81, r: 7 },
   ventriloquo: { x: 14, y: 78, r: 9 },
   sabotatore: { x: 14, y: 72, r: 9 },
+  falsario: { x: 14, y: 74, r: 9 },
   maniac: { x: 14, y: 76, r: 9 },
 };
 

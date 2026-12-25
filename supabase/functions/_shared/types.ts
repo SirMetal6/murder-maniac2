@@ -2,7 +2,7 @@ import type { Avatar } from './avatar.ts';
 import type { ScareId } from './scares.ts';
 import type { Change } from './undo.ts';
 
-export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' | 'medico' | 'becchino' | 'giornalista' | 'sensitiva' | 'gatto' | 'superstite' | 'maniac' | 'ventriloquo' | 'sabotatore' | 'giullare';
+export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' | 'medico' | 'becchino' | 'giornalista' | 'sensitiva' | 'notaio' | 'avvocato' | 'barista' | 'portinaia' | 'superstite' | 'maniac' | 'ventriloquo' | 'sabotatore' | 'falsario' | 'giullare' | 'cacciatore';
 export type Faction = 'superstiti' | 'maniac' | 'neutrale';
 export type Side = 'superstiti' | 'maniac';
 export type IntelId = 'marziale' | 'spettro' | 'seduta' | 'satellite' | 'assedio' | 'palese';
@@ -38,14 +38,19 @@ export type Player = {
   /** Scene già viste: valgono su ogni telefono. */
   seen?: string[];
   avatar?: Avatar;
-  /** Ultimo uso di un potere che torna ogni 24 ore. */
+  /** Ultimo uso di un potere che torna dopo un po'. */
   usedAt?: number;
+  /** Ultimo articolo del Giornalista. */
+  wroteAt?: number;
+  /** Il bersaglio del Cacciatore di taglie. */
+  prey?: string;
   /** Potere fuori uso: opera del Sabotatore. */
   blockedUntil?: number;
-  /** Cosa hanno scoperto il Becchino e la Sensitiva. */
+  blockedBy?: string;
+  /** Cosa hanno scoperto il Becchino, la Sensitiva e il Giornalista. */
   findings?: Finding[];
   /** È stato colpito, ma è sopravvissuto. */
-  saved?: { id: string; at: number; by: 'medico' | 'gatto' };
+  saved?: { id: string; at: number; by: 'medico' | 'barista' };
   scares?: { id: string; kind: ScareId; at: number }[];
   /** Ultimo spavento mandato. */
   scaredAt?: number;
@@ -55,7 +60,11 @@ export type Player = {
   against?: number;
 };
 
-export type Finding = { id: string; at: number; kind: 'role'; who: string; role: RoleId } | { id: string; at: number; kind: 'pair'; who: string; with: string; same: boolean };
+export type Finding = { id: string; at: number; kind: 'role'; who: string; role: RoleId } | { id: string; at: number; kind: 'pair'; who: string; with: string; same: boolean } | { id: string; at: number; kind: 'scene'; who: string; place: string; weapon: string; time: number; /** Il bollettino diceva altro. */ lie: boolean };
+/** Quello che il Falsario fa scrivere nel bollettino. */
+export type Fake = { weapon: string; time: number };
+/** drink: offerto dal Barista. watch: sorvegliato dalla Portinaia. */
+export type Effect = { id: string; kind: 'drink' | 'watch'; by: string; target: string; at: number; until: number; /** La persona sorvegliata ha usato un potere. */ moved?: boolean };
 export type Reaction = 'shock' | 'liar' | 'eyes';
 /** Messaggio del Mastermind, a tutti o a una persona. */
 export type Letter = { id: string; at: number; to: string; text: string; photo: string | null };
@@ -72,6 +81,8 @@ export type Bulletin = {
   weapon: string;
   place: string;
   time: number | null;
+  /** Arma e ora false, al posto di quelle vere. */
+  fake?: Fake | null;
   polluted: boolean;
   curfew: boolean;
   showWeapon: boolean;
@@ -97,6 +108,7 @@ export type Report = {
   place: string;
   time: number;
   pollute: boolean;
+  fake?: Fake;
   status: 'waiting' | 'done' | 'refused';
 };
 
@@ -148,7 +160,7 @@ export type Game = {
   bulletins: Bulletin[];
   /** Manca nelle partite salvate prima che esistessero le segnalazioni. */
   reports?: Report[];
-  tribunal: { open: boolean; openedAt?: number; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null; called?: boolean; alibis?: (Alibi & { by: string })[] };
+  tribunal: { open: boolean; openedAt?: number; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null; called?: boolean; alibis?: (Alibi & { by: string })[]; /** Chi difendono gli Avvocati. */ defenses?: { by: string; target: string }[] };
   /** rev cambia quando qualcosa sparisce: chi legge deve ricaricare tutto. */
   chat?: { rev: number; seq: number; messages: Message[] };
   /** Potere dei Maniac, uno per partita. */
@@ -162,7 +174,8 @@ export type Game = {
   log: { id: string; at: number; text: string }[];
   /** Persone protette dal Medico. */
   shields?: { by: string; target: string; at: number; until: number }[];
-  /** Giullari condannati dal Tribunale: hanno vinto. */
+  effects?: Effect[];
+  /** Neutrali che hanno già vinto: Giullari condannati e Cacciatori con il bersaglio condannato. */
   jesters?: string[];
   letters?: Letter[];
   /** Le ultime mosse che il Mastermind può annullare, la più recente in fondo. */
@@ -185,7 +198,7 @@ export type PlayerAction =
   | { type: 'vote'; target: string | null; use: number }
   | { type: 'abstain' }
   | { type: 'askMaster'; text: string }
-  | { type: 'reportCrime'; victim: string; weapon: string; place: string; time: number; pollute: boolean }
+  | { type: 'reportCrime'; victim: string; weapon: string; place: string; time: number; pollute: boolean; fake?: Fake | null }
   | { type: 'notes'; text: string }
   | { type: 'mark'; id: string; value: Mark | null }
   | { type: 'lastWords'; text: string }
@@ -199,6 +212,10 @@ export type PlayerAction =
   | { type: 'exhume'; target: string }
   | { type: 'sense'; target: string; other: string }
   | { type: 'article'; text: string }
+  | { type: 'investigate'; id: string }
+  | { type: 'defend'; target: string }
+  | { type: 'drink'; target: string }
+  | { type: 'watch'; target: string }
   | { type: 'mimic'; target: string; text: string }
   | { type: 'sabotage'; target: string }
   | { type: 'scare'; target: string; kind: ScareId }

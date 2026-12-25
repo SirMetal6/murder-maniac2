@@ -2,6 +2,19 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
+    version: '2.1', date: '2026-12-25', title: 'Il condominio si riempie',
+    notes: [
+      'Sei ruoli nuovi: Avvocato, Barista, Portinaia e Notaio per i Superstiti, il Falsario tra gli Special Maniac, il Cacciatore di taglie che gioca da solo.',
+      'Il Giornalista ora fa inchieste: scopre il luogo di un delitto e i bollettini falsi. E pubblica un articolo ogni 24 ore.',
+      'Gli Special Maniac usano il loro potere più volte, a distanza di 6 ore.',
+      'Il Miracolato lascia il gioco.',
+      'Ogni potere ha la sua scena: sabotaggio, testamento, obiezione, spioncino e tutte le altre.',
+      'La scoperta del ruolo non anticipa più la fazione.',
+      'La presentazione sta ferma: la scorri tu con il dito.',
+      'Il Mastermind può chiedere una proposta con altri ruoli.',
+    ],
+  },
+  {
     version: '2.0', date: '2026-12-25', title: 'Volti nuovi, brividi nuovi',
     notes: [
       'Otto ruoli nuovi: Medico, Becchino, Giornalista, Sensitiva e Miracolato per i Superstiti, due Special Maniac, e il Giullare che gioca da solo.',

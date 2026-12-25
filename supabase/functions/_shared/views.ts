@@ -1,7 +1,7 @@
 import { avatarOf } from './avatar.ts';
 import { film, prizes } from './film.ts';
 import { isManiac, ROLE_IDS } from './roles.ts';
-import { canBlackout, canReport, canShoot, canVeto, clock, darkness, hasIntel, intelFreeAt, isBlocked, isOpenVote, mayRead, powers, powersOf, quorum, readyAt, scareAt, seemsAlive, threshold } from './engine.ts';
+import { articleAt, canBlackout, canReport, canShoot, canVeto, clock, darkness, hasIntel, intelFreeAt, isBlocked, isOpenVote, mayRead, powers, powersOf, quorum, readyAt, scareAt, seemsAlive, threshold } from './engine.ts';
 import type { Bulletin, Game, Message, Player, Reaction, RoleId } from './types.ts';
 
 export type PublicBulletin = {
@@ -30,8 +30,8 @@ const publish = (g: Game, me?: Player) => (b: Bulletin): PublicBulletin => ({
   text: b.text,
   victim: g.players.filter((p) => p.id === b.victim).map((p) => ({ id: p.id, name: p.name, words: !p.alive && p.lastWords && !p.lastWords.blocked ? p.lastWords.text || null : null }))[0] ?? null,
   polluted: b.polluted,
-  weapon: b.showWeapon && !b.polluted ? b.weapon : null,
-  time: b.showTime && !b.polluted ? b.time : null,
+  weapon: b.showWeapon && !b.polluted ? b.fake?.weapon ?? b.weapon : null,
+  time: b.showTime && !b.polluted ? b.fake?.time ?? b.time : null,
   place: b.showPlace && !b.polluted ? b.place : null,
   // Con le prove occultate nemmeno questo deve suggerire l'ora.
   curfew: b.curfew && !b.polluted,
@@ -46,6 +46,7 @@ export const chatSince = (c: ChatView, known: unknown): ChatView => {
   return rev === c.rev && typeof seq === 'number' ? { ...c, full: false, messages: c.messages.filter((m) => m.seq > seq) } : c;
 };
 
+const winners = (g: Game, role: RoleId) => g.players.filter((p) => p.role === role && g.jesters?.includes(p.id)).map((p) => p.name);
 const base = (g: Game, now: number, me?: Player) => ({
   now,
   game: { id: g.matchId, name: g.name, status: g.status, winner: g.winner, pausedAt: g.pausedAt, endsAt: g.endsAt },
@@ -60,7 +61,7 @@ const base = (g: Game, now: number, me?: Player) => ({
   roles: ROLE_IDS.map((id) => ({ id, count: g.players.filter((p) => p.role === id).length })).filter((r) => r.count > 0),
   letters: (g.letters ?? []).filter((x) => !me || x.to === 'players' || x.to === me.id).reverse(),
   /** Il film, i premi e i ruoli escono solo a partita finita. */
-  finale: g.status !== 'ended' ? null : { film: film(g), prizes: prizes(g), cast: g.players.filter((p) => p.role).map((p) => ({ id: p.id, name: p.name, role: p.role as RoleId, alive: p.alive })), jesters: g.players.filter((p) => g.jesters?.includes(p.id)).map((p) => p.name) },
+  finale: g.status !== 'ended' ? null : { film: film(g), prizes: prizes(g), cast: g.players.filter((p) => p.role).map((p) => ({ id: p.id, name: p.name, role: p.role as RoleId, alive: p.alive })), jesters: winners(g, 'giullare'), hunters: winners(g, 'cacciatore') },
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
     needed: quorum(g, now),
@@ -122,8 +123,15 @@ export function playerView(g: Game, id: string, now: number) {
       reports: (g.reports ?? []).filter((r) => r.by === me.id || (isManiac(me) && isManiac(g.players.find((p) => p.id === r.by)))),
       maniac: isManiac(me),
       avatar: avatarOf(me),
-      /** Quando torna il potere quotidiano; null se è pronto. */
+      /** Quando torna il potere; null se è pronto. */
       readyAt: readyAt(g, me, now),
+      articleAt: articleAt(g, me, now),
+      /** Chi ha appena bevuto dal Barista: lo sa solo lui. */
+      drink: (g.effects ?? []).filter((x) => x.kind === 'drink' && x.by === me.id && x.until > clock(g, now)).map(({ target, until }) => ({ target, until }))[0] ?? null,
+      watches: (g.effects ?? []).filter((x) => x.kind === 'watch' && x.by === me.id).map(({ id, target, at, until, moved }) => ({ id, target, at, until, moved: !!moved })).reverse(),
+      defending: g.tribunal.defenses?.find((x) => x.by === me.id)?.target ?? null,
+      prey: me.role === 'cacciatore' ? me.prey ?? null : null,
+      canForge: me.role === 'falsario' && !isBlocked(g, me, now),
       blockedUntil: isBlocked(g, me, now) ? me.blockedUntil! : null,
       shield: (g.shields ?? []).filter((x) => x.by === me.id && x.until > clock(g, now)).map(({ target, until }) => ({ target, until }))[0] ?? null,
       findings: [...(me.findings ?? [])].reverse(),
@@ -149,7 +157,8 @@ export function masterView(g: Game, now: number, reachable: string[] = []) {
     players: g.players.map((p) => {
       const { codeHash: _code, notes: _notes, marks: _marks, alibis: _alibis, seen: _seen, findings: _findings, scares: _scares, ...rest } = p;
       const shield = (g.shields ?? []).find((x) => x.target === p.id && x.until > clock(g, now));
-      return { ...rest, avatar: avatarOf(p), shield: shield ? { at: shield.at, until: shield.until } : null, pending: !p.alive && seemsAlive(g, p, now) };
+      const drink = (g.effects ?? []).find((x) => x.kind === 'drink' && x.target === p.id && x.until > clock(g, now));
+      return { ...rest, avatar: avatarOf(p), drink: drink ? { at: drink.at, until: drink.until } : null, shield: shield ? { at: shield.at, until: shield.until } : null, pending: !p.alive && seemsAlive(g, p, now) };
     }),
     allBulletins: [...g.bulletins].sort((a, b) => b.publishAt - a.publishAt),
     rules: g.rules,

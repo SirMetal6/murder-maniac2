@@ -6,6 +6,7 @@ import './styles/app.css';
 import './styles/game.css';
 import './styles/show.css';
 import './styles/extra.css';
+import './styles/acts.css';
 import './styles/motion.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

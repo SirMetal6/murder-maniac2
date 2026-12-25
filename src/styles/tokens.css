@@ -21,11 +21,16 @@
   --role-becchino: #a9bd9c;
   --role-giornalista: #f0ddae;
   --role-sensitiva: #42d1c6;
-  --role-gatto: #ffe873;
+  --role-notaio: #dcb98a;
+  --role-avvocato: #b9cbdd;
+  --role-barista: #ff9fcb;
+  --role-portinaia: #a3e38a;
+  --role-cacciatore: #ffe873;
   --role-giullare: #c3ea45;
   --role-maniac: #cb1428;
   --role-ventriloquo: #96209f;
   --role-sabotatore: #a8400a;
+  --role-falsario: #17694a;
 
   --sans: 'Archivo Variable', system-ui, sans-serif;
   --mono: 'Courier Prime', 'Courier New', monospace;

@@ -18,7 +18,7 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const roles = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'medico', 'becchino', 'giornalista', 'sensitiva', 'gatto', 'giullare'];
+const roles = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'medico', 'becchino', 'giornalista', 'sensitiva', 'notaio', 'avvocato', 'barista', 'portinaia', 'giullare', 'cacciatore'];
 const pairs = [
   ['cream', 'night'],
   ['muted', 'night'],
@@ -26,6 +26,7 @@ const pairs = [
   ['cream', 'red-hover'],
   ['cream', 'role-ventriloquo'],
   ['cream', 'role-sabotatore'],
+  ['cream', 'role-falsario'],
   ['cream', 'ink'],
   ['ink', 'cream'],
   ['ink-soft', 'cream'],

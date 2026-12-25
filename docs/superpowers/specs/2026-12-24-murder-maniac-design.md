@@ -205,3 +205,18 @@ Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di
 - **Novità immediate:** un canale Supabase Realtime dice solo "guarda", senza contenuti. L'app rallenta il controllo periodico solo dopo aver ricevuto un avviso vero.
 - **Versione nuova:** l'app confronta `version.json` e propone di aggiornare.
 - **Moduli:** l'invio parte dal tocco e non dal browser, perché i riquadri di anteprima possono bloccare i moduli.
+
+## Aggiunte: ruoli e presentazione (versione 2.1)
+
+- **Miracolato:** tolto. Chi lo era in una partita salvata diventa Superstite semplice; vale anche per classifica, archivio e copie di sicurezza.
+- **Giornalista:** ogni 24 ore un'inchiesta su un delitto annunciato (luogo vero, e se arma e ora erano false) e ogni 24 ore un articolo senza firma. L'Occultamento blocca l'inchiesta.
+- **Avvocato:** una persona per seduta, voti contro dimezzati per eccesso. Il verdetto dice chi è stato difeso, non da chi.
+- **Barista:** ogni 24 ore; se chi beve colpisce entro 12 ore, il primo agguato fallisce. Serve che il Mastermind indichi chi ha colpito.
+- **Portinaia:** ogni 24 ore sorveglia una persona per 12 ore e sa se si è mossa (potere o segnalazione), non come.
+- **Notaio:** ucciso da un Maniac, il bollettino fa tre nomi, uno è un Maniac. Niente testamento con Occultamento o sabotaggio.
+- **Falsario (Special Maniac):** arma e ora false nel bollettino dei delitti che segnala lui. Il Mastermind vede tutto.
+- **Cacciatore di taglie (neutrale):** vince se il Tribunale condanna il suo bersaglio, un Superstite, mentre è vivo. Il bersaglio nuovo arriva solo quando la morte del primo è pubblica.
+- **Special Maniac:** nessun limite per partita; 6 ore tra un uso e l'altro. Il Sabotatore tiene fuori uso una persona alla volta.
+- **Scene dei poteri:** sabotaggio subìto, testamento e obiezione partono da sole; tutte le altre solo nel fascicolo aperto, perché direbbero il ruolo a chi guarda. La scena del sabotaggio subìto non nomina il potere. Ogni scena si vede una volta.
+- **Proposta dei ruoli:** il Mastermind può chiederne un'altra; cambiano i ruoli speciali, non l'equilibrio.
+- **Presentazione:** sei scene affiancate da scorrere. Non parte mai da sola; i disegni si muovono solo insieme al dito, dove il browser lo permette.

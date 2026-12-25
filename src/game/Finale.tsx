@@ -16,12 +16,13 @@ export function Finale({ view }: { view: View }) {
   const { finale } = view;
   const [at, setAt] = useState(0);
   if (!finale) return null;
-  const { film, prizes, cast, jesters } = finale;
+  const { film, prizes, cast, jesters, hunters } = finale;
   const s = film[Math.min(at, film.length - 1)];
   const look = (name: string) => (view.kind === 'player' || view.kind === 'master' ? view.players.find((p) => p.name === name)?.avatar : undefined);
   return (
     <>
       {jesters.length > 0 && <Panel title="E poi c’è chi rideva" role="giullare"><p>{list(jesters)} {jesters.length > 1 ? 'erano Giullari: volevano' : 'era il Giullare: voleva'} essere condannat{jesters.length > 1 ? 'i' : 'o'}, e ce l’{jesters.length > 1 ? 'hanno' : 'ha'} fatta.</p></Panel>}
+      {hunters?.length > 0 && <Panel title="Taglia riscossa" role="cacciatore"><p>{list(hunters)} {hunters.length > 1 ? 'cacciavano taglie: i loro bersagli sono stati condannati' : 'cacciava taglie: il suo bersaglio è stato condannato'} dal Tribunale. Vittoria personale.</p></Panel>}
       {prizes.length > 0 && (
         <section className="prizes" aria-labelledby="prizes"><h2 id="prizes">Premi finali</h2>
           <ul>{prizes.map((p) => <li key={p.id} className={`prize-${p.id}`}><div className="prize-who">{p.names.slice(0, 3).map((n) => { const l = look(n); return l && <Avatar key={n} look={l} />; })}</div><h3>{p.title}</h3><p><b>{list(p.names)}</b>{p.text}</p></li>)}</ul>
@@ -35,6 +36,7 @@ export function Finale({ view }: { view: View }) {
             <h3>{s.victim}</h3>
             <p className="film-role">{roleName(s.role)}</p>
             <p className="film-by">{line(s)}</p>
+            {s.fake && <p className="film-by">Il bollettino mentiva: diceva {s.fake.weapon}, {when(s.fake.time)}.</p>}
             {(s.weapon || s.place) && <p>{[s.weapon, s.place].filter(Boolean).join(', ')}{s.polluted && '. Le prove erano state occultate'}.</p>}
           </div>
           {film.length > 1 && <div className="film-buttons"><button type="button" className="btn btn-quiet" disabled={at <= 0} onClick={() => setAt(at - 1)}>Indietro</button><button type="button" className="btn btn-red" onClick={() => setAt(at >= film.length - 1 ? 0 : at + 1)}>{at >= film.length - 1 ? 'Rivedi da capo' : 'Avanti'}</button></div>}

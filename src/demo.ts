@@ -8,8 +8,8 @@ import type { RoleId } from './content/game';
 import { read, write } from './storage';
 
 // Prova senza server: la partita vive su questo telefono e si può guardare con gli occhi di chiunque.
-const KEY = 'mm-demo-3';
-const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hugo', 'Irma', 'Leo', 'Mina', 'Nico', 'Olga', 'Pino', 'Rita', 'Siro'];
+const KEY = 'mm-demo-4';
+const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hugo', 'Irma', 'Leo', 'Mina', 'Nico', 'Olga', 'Pino', 'Rita', 'Siro', 'Tina', 'Ugo', 'Vera', 'Zeno', 'Alba'];
 // Un personaggio per ruolo e due Maniac, così si prova tutto.
 const COUNTS = Object.fromEntries(ROLE_IDS.map((id) => [id, id === 'maniac' ? 2 : 1]));
 type Person = { name: string; token: string };

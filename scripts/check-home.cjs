@@ -71,20 +71,29 @@ const problems = [];
     check(390, { hash: '#/entra' }), check(320, { hash: '#/entra', zoom: 2 }),
     check(390, { hash: '#/novita' }), check(320, { hash: '#/novita', zoom: 2 }),
   ]);
-  // Con le animazioni attive: tutto entra in scena .
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // Con le animazioni attive: tutto entra in scena.
+  const page = await browser.newPage({ viewport: { width: 390, height: 1100 }, hasTouch: true });
   await page.goto(url);
-  // La presentazione avanza da sola, si ferma e si sfoglia.
-  await page.locator('.story-box').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  await page.locator('.story-text', { hasText: '2 di 6' }).waitFor({ timeout: 9000 }).catch(() => problems.push('la presentazione non avanza da sola'));
+  // La presentazione è ferma: si muove solo scorrendo, con il dito, la tastiera o i pulsanti.
+  const track = page.locator('.story-track');
+  await track.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const place = () => track.evaluate((e) => Math.round(e.scrollLeft));
+  await page.waitForTimeout(600);
+  const still = await track.screenshot();
+  await page.waitForTimeout(3000);
+  if ((await place()) !== 0 || !still.equals(await track.screenshot())) problems.push('la presentazione si muove da sola');
   if (await page.locator('.sticky').count()) problems.push('il pulsante fisso copre la presentazione');
-  await page.getByRole('button', { name: 'Ferma', exact: true }).click();
+  const now = async (n) => { await page.waitForFunction((n) => [...document.querySelectorAll('.story-dots i')].findIndex((x) => x.className) === n, n, { timeout: 3000 }).catch(() => problems.push(`la presentazione non arriva alla scena ${n + 1}`)); await page.waitForTimeout(500); };
+  const box = await track.boundingBox();
+  await page.mouse.move(box.x + 100, box.y + 100);
+  await page.mouse.wheel(250, 0);
+  await now(1);
+  await page.getByRole('button', { name: 'Indietro', exact: true }).click(); await now(0);
   for (let i = 1; i <= 6; i++) {
-    if (i > 2) await page.getByRole('button', { name: 'Avanti', exact: true }).click();
-    if (i === 1) await page.getByRole('button', { name: 'Indietro', exact: true }).click(); else if (i === 2) await page.getByRole('button', { name: 'Avanti', exact: true }).click();
-    if (shots) { await page.waitForTimeout(4200); await page.locator('.story-box').screenshot({ path: path.join(shots, `scena-${i}.png`) }); }
+    if (i > 1) { await page.getByRole('button', { name: 'Avanti', exact: true }).click(); await now(i - 1); }
+    if (shots) await page.locator('.story').screenshot({ path: path.join(shots, `scena-${i}.png`) });
   }
-  if (!(await page.locator('.story-text', { hasText: '6 di 6' }).count())) problems.push('la presentazione non arriva in fondo');
+  await page.getByRole('button', { name: 'Da capo' }).click(); await now(0);
   for (const id of ['.rules ol', '.weapons ul', '.facts ul', '.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }
