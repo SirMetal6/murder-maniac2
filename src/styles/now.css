@@ -35,7 +35,7 @@
 /* Sito */
 .on-night .brand path:first-child { fill: var(--red); } .on-night .round { background: #342b29; }
 /* Il ruolo pescato sta al centro, della carta e dello schermo. */
-.roles-box .card { justify-self: center; align-items: center; text-align: center; } .roles-box .card .card-side { margin-inline: auto; } .roles-box .card > p:not(.card-side) { max-width: 24em; text-wrap: balance; }
+.card-slot { justify-self: center; width: min(100%, 420px); } .roles-box .card { width: 100%; align-items: center; text-align: center; } .roles-box .card .card-side { margin-inline: auto; } .roles-box .card > p:not(.card-side) { max-width: 24em; text-wrap: balance; }
 
 /* Un avviso come gli altri. O quasi. */
 .false-alarm { position: fixed; z-index: 9; inset: calc(10px + env(safe-area-inset-top)) 0 auto; width: min(100% - 20px, 460px); margin-inline: auto; } .false-alarm button { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 2px 14px; width: 100%; padding: 14px 18px 14px 14px; border: 0; border-radius: 28px; background: var(--cream); color: var(--ink); box-shadow: 0 12px 40px #000c; text-align: left; line-height: 1.3; } .false-alarm svg { grid-row: span 3; width: 44px; height: 44px; padding: 8px; border-radius: 12px; background: var(--red); } .false-alarm small { color: var(--ink-soft); font-size: 0.9375rem; font-weight: 600; } .false-alarm b { font-size: 1.125rem; }

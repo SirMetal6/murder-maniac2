@@ -108,6 +108,19 @@ const problems = [];
   await page.waitForTimeout(500);
   const waiting = await page.locator('.wait').count();
   if (waiting) problems.push(`${waiting} elementi non entrano mai in scena`);
+  // Con le animazioni accese il ruolo pescato deve fermarsi comunque al centro, anche ripescando in fretta.
+  for (const [width, height] of [[390, 664], [390, 844], [1280, 800]]) {
+    const moving = await browser.newPage({ viewport: { width, height } });
+    await moving.goto(url);
+    for (const taps of [1, 2, 3]) {
+      for (let i = 0; i < taps; i++) { await moving.getByRole('button', { name: 'Pesca un ruolo' }).evaluate((b) => b.click()); await moving.waitForTimeout(120); }
+      await moving.waitForTimeout(1500);
+      const r = await moving.locator('.roles-box .card').boundingBox();
+      const off = Math.round(r.y + r.height / 2 - height / 2);
+      if (Math.abs(off) > 4) problems.push(`animato ${width}x${height}: ruolo pescato fuori centro di ${off}`);
+    }
+    await moving.close();
+  }
   await browser.close();
   await server.close();
   console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 10 controlli superati');

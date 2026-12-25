@@ -15,8 +15,8 @@ export function Home() {
   const [drawn, setDrawn] = useState(() => Math.floor(Math.random() * ROLES.length));
   const [draws, setDraws] = useState(0);
   const role = ROLES[drawn];
-  const card = useRef<HTMLElement>(null);
-  // Il ruolo pescato arriva in mezzo allo schermo.
+  const card = useRef<HTMLDivElement>(null);
+  // Il ruolo pescato arriva in mezzo allo schermo. Si misura il posto, perché la carta è ancora in volo.
   useEffect(() => {
     if (draws) card.current?.scrollIntoView?.({ behavior: isStill() ? 'auto' : 'smooth', block: 'center' });
   }, [draws]);
@@ -67,9 +67,9 @@ export function Home() {
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">
           <div className="roles-head"><h2 id="ruoli">Chi sarai?</h2><p>I ruoli sono {ROLES.length}: Superstiti, Maniac e qualcuno che gioca da solo. Te ne tocca uno, e lo sai solo tu.</p><button type="button" className="btn btn-red" onClick={draw}>Pesca un ruolo</button></div>
-          <article key={draws} ref={card} data-quiet className={`card card-${role.id}${role.faction === 'maniac' ? ' light' : ''}${draws ? ' is-drawn' : ''}`} style={{ ['--field' as string]: `var(--role-${role.id})` }} aria-live="polite">
+          <div ref={card} className="card-slot"><article key={draws} data-quiet className={`card card-${role.id}${role.faction === 'maniac' ? ' light' : ''}${draws ? ' is-drawn' : ''}`} style={{ ['--field' as string]: `var(--role-${role.id})` }} aria-live="polite">
             <p className="card-side">{FACTIONS[role.faction].name}</p><h3>{role.name}</h3><p>{role.detail}</p><Figure id={role.id} />
-          </article>
+          </article></div>
         </div>
       </section>
 
