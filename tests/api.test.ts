@@ -11,7 +11,7 @@ afterAll(() => db.close());
 
 const stores: [string, () => Promise<Store>][] = [
   ['Postgres', async () => {
-    await db.exec('truncate murder.game, murder.sessions, murder.attempts, murder.devices, murder.matches, murder.settings');
+    await db.exec('truncate murder.game, murder.sessions, murder.attempts, murder.devices, murder.matches, murder.settings, murder.photos');
     return sqlStore(async (text, params) => (await db.query(text, params)).rows as never);
   }],
   ['memoria', async () => memoryStore()],
@@ -53,6 +53,53 @@ describe.each(stores)('server su %s', (_name, make) => {
     expect(state.view.kind).toBe('master');
     for (const c of codes) expect(JSON.stringify(state)).not.toContain(c.code);
     expect(JSON.stringify((await store.load())!.state)).not.toContain(codes[0].code);
+  });
+
+  test('la copia di sicurezza rimette tutto com’era, e non si legge né si ritocca', async () => {
+    const { master, codes } = await party();
+    const ada = (await login('Ada', codes[0].code)).token;
+    await act(ada, { type: 'notes', text: 'segretissimo' });
+    const { backup } = await call({ type: 'backup' }, master);
+    expect(JSON.stringify(backup)).not.toContain('segretissimo');
+    expect((await call({ type: 'backup' }, ada)).status).toBe(400);
+    await act(master, { type: 'removePlayer', id: codes[1].id });
+    expect((await call({ type: 'restore', file: { ...backup, data: `${backup.data.slice(0, -6)}AAAAA=` } }, master)).status).toBe(400);
+    const back = await call({ type: 'restore', file: backup }, master);
+    expect(back.view.players.map((p: { name: string }) => p.name)).toEqual(['Ada', 'Bruno', 'Carla', 'Dino']);
+    expect((await call({ type: 'state' }, ada)).view.me.notes).toBe('segretissimo');
+    expect((await login('Bruno', codes[1].code)).status).toBe(200);
+  });
+
+  test('le foto le carica solo il Mastermind e si aprono solo con l’indirizzo giusto', async () => {
+    const { master, codes } = await party();
+    const ada = (await login('Ada', codes[0].code)).token;
+    const jpeg = btoa('\xff\xd8\xff\xe0prova');
+    expect((await call({ type: 'photo', data: jpeg }, ada)).status).toBe(400);
+    expect((await call({ type: 'photo', data: btoa('<svg onload=1>') }, master)).status).toBe(400);
+    const { photo } = await call({ type: 'photo', data: jpeg }, master);
+    const res = await api(new Request(`https://x/api?foto=${photo}`));
+    expect(res.headers.get('content-type')).toBe('image/jpeg');
+    expect(new Uint8Array(await res.arrayBuffer())[0]).toBe(0xff);
+    expect((await api(new Request(`https://x/api?foto=${'0'.repeat(32)}`))).status).toBe(404);
+    await act(master, { type: 'notify', to: codes[0].id, text: 'Guarda', photo });
+    expect((await call({ type: 'state' }, ada)).view.letters[0]).toMatchObject({ text: 'Guarda', photo });
+    await act(master, { type: 'reset', confirm: (await call({ type: 'state' }, master)).view.game.name });
+    expect((await api(new Request(`https://x/api?foto=${photo}`))).status).toBe(404);
+  });
+
+  test('le app aperte vengono avvisate delle novità, ma non degli appunti altrui', async () => {
+    const pings: string[] = [];
+    api = createApi({ store, masterPassword: 'parola-lunga', pepper: 'pepe', now: () => now, live: { url: 'wss://x', key: 'k', ping: async (t) => pings.push(t) } });
+    const { master, codes } = await party();
+    const ada = (await login('Ada', codes[0].code)).token;
+    const { live } = await call({ type: 'live' }, ada);
+    expect(live.topic).toMatch(/^murder-[0-9a-f]{32}$/);
+    expect((await call({ type: 'live' })).status).toBe(401);
+    pings.length = 0;
+    await act(ada, { type: 'notes', text: 'x' });
+    expect(pings).toEqual([]);
+    await act(master, { type: 'publish', title: 'a', text: 'b' });
+    expect(pings).toEqual([live.topic]);
   });
 
   test('un giocatore entra con nome e codice, senza badare alle maiuscole', async () => {

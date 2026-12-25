@@ -13,6 +13,8 @@ export function useMotion() {
   return { on, toggle: () => setOn(!on) };
 }
 
+export const isStill = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** Gli elementi con data-pop entrano in scena quando arrivano sullo schermo. */
 export function usePop() {
   useEffect(() => {

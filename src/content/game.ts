@@ -1,11 +1,17 @@
-import type { RoleId } from '../../supabase/functions/_shared/types.ts';
+import type { Faction, RoleId } from '../../supabase/functions/_shared/types.ts';
 
-export type { RoleId };
+export type { Faction, RoleId };
+
+export const FACTIONS: Record<Faction, { name: string; goal: string }> = {
+  superstiti: { name: 'Superstiti', goal: 'Vincete insieme quando tutti i Maniac sono eliminati.' },
+  maniac: { name: 'Maniac', goal: 'Vincete insieme quando siete tanti quanti gli altri, o se il tempo finisce dopo almeno un delitto.' },
+  neutrale: { name: 'Neutrale', goal: 'Giochi da solo: la vittoria degli altri non ti riguarda.' },
+};
 
 export type Role = {
   id: RoleId;
   name: string;
-  faction: 'superstiti' | 'maniac';
+  faction: Faction;
   power: string;
   detail: string;
 };
@@ -51,6 +57,41 @@ export const ROLES: Role[] = [
       'Quando si astiene al Tribunale conserva il suo voto. Può usare i voti messi da parte tutti insieme, nel momento decisivo.',
   },
   {
+    id: 'medico',
+    name: 'Il Medico',
+    faction: 'superstiti',
+    power: 'Protegge una persona',
+    detail: 'Una volta ogni 24 ore sceglie qualcuno, che per 12 ore sopravvive al primo agguato. Non può proteggere sé stesso.',
+  },
+  {
+    id: 'becchino',
+    name: 'Il Becchino',
+    faction: 'superstiti',
+    power: 'Fa parlare i morti',
+    detail: 'Una volta ogni 24 ore sceglie un fantasma e scopre in segreto qual era il suo ruolo.',
+  },
+  {
+    id: 'giornalista',
+    name: 'Il Giornalista',
+    faction: 'superstiti',
+    power: 'Pubblica senza firmare',
+    detail: 'Una volta per partita scrive un articolo che arriva a tutti come bollettino. Nessuno saprà di chi è.',
+  },
+  {
+    id: 'sensitiva',
+    name: 'La Sensitiva',
+    faction: 'superstiti',
+    power: 'Sente i legami',
+    detail: 'Una volta ogni 24 ore sceglie due persone e scopre se stanno nella stessa fazione. Quale sia, non lo sa.',
+  },
+  {
+    id: 'gatto',
+    name: 'Il Miracolato',
+    faction: 'superstiti',
+    power: 'Ha una seconda vita',
+    detail: 'Il primo agguato contro di lui fallisce sempre. Contro lo Sceriffo e il Tribunale, invece, non ha difese.',
+  },
+  {
     id: 'superstite',
     name: 'Superstite semplice',
     faction: 'superstiti',
@@ -64,6 +105,27 @@ export const ROLES: Role[] = [
     power: 'Uccide senza farsi vedere',
     detail:
       'Conosce i complici e parla con loro nel canale segreto. La squadra ha due poteri e se li divide: il Blackout spegne la città per 30 minuti, l’Occultamento nasconde arma, ora e luogo di un delitto.',
+  },
+  {
+    id: 'ventriloquo',
+    name: 'Il Ventriloquo',
+    faction: 'maniac',
+    power: 'Parla con la tua voce',
+    detail: 'Uno Special Maniac: uccide e trama con gli altri. Una volta per partita scrive nella chat generale un messaggio che sembra di un’altra persona.',
+  },
+  {
+    id: 'sabotatore',
+    name: 'Il Sabotatore',
+    faction: 'maniac',
+    power: 'Spegne i poteri altrui',
+    detail: 'Uno Special Maniac: uccide e trama con gli altri. Una volta per partita mette fuori uso per 24 ore il potere di una persona.',
+  },
+  {
+    id: 'giullare',
+    name: 'Il Giullare',
+    faction: 'neutrale',
+    power: 'Vuole farsi condannare',
+    detail: 'Gioca da solo. Vince se il Tribunale lo condanna e il Giudice non lo salva. Se muore in un altro modo, ha perso.',
   },
 ];
 

@@ -31,9 +31,18 @@ export const when = (at: number) => {
   return new Intl.DateTimeFormat('it', sameDay ? { timeStyle: 'short' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at);
 };
 
-export function Panel({ title, side, children, tone, role }: { title: string; side?: ReactNode; children: ReactNode; tone?: 'red' | 'cream'; role?: RoleId }) {
+type PanelProps = { title: string; side?: ReactNode; children: ReactNode; tone?: 'red' | 'cream'; role?: RoleId; /** Blocco apribile: dice se parte aperto. */ fold?: 'open' | 'closed'; className?: string };
+export function Panel({ title, side, children, tone, role, fold, className }: PanelProps) {
+  const looks = `panel${tone ? ` ${tone}` : ''}${role ? ' bright' : ''}${className ? ` ${className}` : ''}`;
+  const [open, setOpen] = useState(fold === 'open');
+  if (fold) return (
+    <section className={`${looks} folds${open ? ' is-open' : ''}`} style={role && { ['--field' as string]: `var(--role-${role})` }}>
+      <h2><button type="button" className="fold" aria-expanded={open} onClick={() => setOpen(!open)}><span>{title}</span>{side && <span className="side">{side}</span>}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button></h2>
+      <div className="fold-body" hidden={!open}>{children}</div>
+    </section>
+  );
   return (
-    <section className={`panel${tone ? ` ${tone}` : ''}${role ? ' bright' : ''}`} style={role && { ['--field' as string]: `var(--role-${role})` }}>
+    <section className={looks} style={role && { ['--field' as string]: `var(--role-${role})` }}>
       <header><h2>{title}</h2>{side && <span className="side">{side}</span>}</header>
       {children}
     </section>

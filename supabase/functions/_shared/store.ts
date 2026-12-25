@@ -17,6 +17,10 @@ export type Store = {
   devices(now: number): Promise<(Device & { who: string })[]>;
   /** Il valore salvato, oppure quello proposto se non c'era. */
   setting(key: string, initial: () => Promise<string>): Promise<string>;
+  /** Foto JPEG in base64; tiene le ultime 60. */
+  addPhoto(id: string, at: number, data: string): Promise<void>;
+  photo(id: string): Promise<string | null>;
+  dropPhotos(): Promise<void>;
   addSession(tokenHash: string, session: Session): Promise<void>;
   session(tokenHash: string): Promise<Session | null>;
   dropSession(tokenHash: string): Promise<void>;
@@ -79,6 +83,16 @@ export function sqlStore(query: Query): Store {
       await query('insert into murder.settings (key, value) values ($1, $2) on conflict (key) do nothing', [key, await initial()]);
       return (await get())!;
     },
+    async addPhoto(id, at, data) {
+      await query('insert into murder.photos (id, at, data) values ($1, $2::bigint, $3)', [id, at, data]);
+      await query('delete from murder.photos where id not in (select id from murder.photos order by at desc limit 60)', []);
+    },
+    async photo(id) {
+      return ((await query('select data from murder.photos where id = $1', [id]))[0]?.data as string | undefined) ?? null;
+    },
+    async dropPhotos() {
+      await query('delete from murder.photos', []);
+    },
     async addSession(hash, s) {
       await query('insert into murder.sessions (token_hash, who, expires_at) values ($1, $2, $3::bigint)', [hash, s.who, s.expiresAt]);
     },
@@ -112,7 +126,7 @@ export function sqlStore(query: Query): Store {
   };
 }
 
-type Memory = { game: { version: number; state: Game } | null; sessions: Record<string, Session>; attempts: Record<string, Attempts>; matches: Match[]; devices: Record<string, Device & { session: string }>; settings: Record<string, string> };
+type Memory = { game: { version: number; state: Game } | null; sessions: Record<string, Session>; attempts: Record<string, Attempts>; matches: Match[]; devices: Record<string, Device & { session: string }>; settings: Record<string, string>; photos?: Record<string, string> };
 
 /** Per i test e per la demo; "persist" riceve una copia a ogni modifica. */
 export function memoryStore(initial?: Memory, persist: (m: Memory) => void = () => {}): Store {
@@ -131,6 +145,15 @@ export function memoryStore(initial?: Memory, persist: (m: Memory) => void = () 
       m.game = { version: version + 1, state: structuredClone(state) };
       done();
       return true;
+    },
+    addPhoto: async (id, _at, data) => {
+      m.photos = { ...m.photos, [id]: data };
+      done();
+    },
+    photo: async (id) => m.photos?.[id] ?? null,
+    dropPhotos: async () => {
+      m.photos = {};
+      done();
     },
     addSession: async (hash, s) => {
       m.sessions[hash] = s;

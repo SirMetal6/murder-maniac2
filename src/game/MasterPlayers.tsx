@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { NewCode } from '../../supabase/functions/_shared/api.ts';
 import { DAY, suggestRoles } from '../../supabase/functions/_shared/engine.ts';
 import type { MasterView } from '../../supabase/functions/_shared/views.ts';
-import { ROLES, type RoleId } from '../content/game';
+import { FACTIONS, ROLES, type Faction, type RoleId } from '../content/game';
 import type { Act } from './useGame';
+import { FACTION } from '../../supabase/functions/_shared/roles.ts';
+import { Avatar } from '../ui/Avatar';
 import { renderSVG } from 'uqr';
 import { inviteLink, pretty } from './invite';
 import { Face, Panel, Switch, type Ask } from './ui';
@@ -55,7 +57,7 @@ export function Codes({ codes, onClose }: { codes: NewCode[]; onClose: () => voi
 function Edit({ p, powers, act, busy, ask, onCodes }: { p: MPlayer; powers: MasterView['powers']; act: Act; busy: boolean; ask: Ask; onCodes: (c: NewCode[]) => void }) {
   const [name, setName] = useState(p.name);
   const edit = (patch: Record<string, unknown>) => act({ type: 'editPlayer', id: p.id, patch });
-  const power = p.role === 'sceriffo' ? 'Colpo già usato' : p.role === 'giudice' ? 'Veto già usato' : null;
+  const power = p.role && ({ sceriffo: 'Colpo già usato', giudice: 'Veto già usato', giornalista: 'Articolo già uscito', gatto: 'Seconda vita già usata', ventriloquo: 'Voce già rubata', sabotatore: 'Sabotaggio già usato' } as Partial<Record<RoleId, string>>)[p.role];
   const held = (['blackout', 'conceal'] as const).filter((k) => powers[k] === p.id).map((k) => (k === 'blackout' ? 'Blackout' : 'Occultamento'));
   return (
     <div className="edit">
@@ -67,7 +69,7 @@ function Edit({ p, powers, act, busy, ask, onCodes }: { p: MPlayer; powers: Mast
       <label className="field">Ruolo
         <select value={p.role ?? ''} onChange={(e) => edit({ role: e.target.value || null })}>
           <option value="">Senza ruolo</option>
-          {ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          {(Object.keys(FACTIONS) as Faction[]).map((f) => <optgroup key={f} label={FACTIONS[f].name}>{ROLES.filter((r) => r.faction === f).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>)}
         </select>
       </label>
       <Switch label="In vita" hint={p.alive ? undefined : 'Riportandolo in vita, un delitto non ancora annunciato viene cancellato.'} on={p.alive} disabled={busy} onChange={async (alive) => {
@@ -125,11 +127,11 @@ export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { o
       {setup && total >= 3 && (
         <Panel title="2. I ruoli" side={`${chosen} su ${total}`}>
           <p>La proposta è già bilanciata per {total} giocatori.</p>
-          {ROLES.map((r) => (
-            <div className="stepper" key={r.id}><Face role={r.id} /><span>{r.name}</span>
+          {ROLES.map((r, i) => (
+            <Fragment key={r.id}>{ROLES[i - 1]?.faction !== r.faction && <h3 className="side-title">{r.faction === 'maniac' ? 'Maniac e Special Maniac' : FACTIONS[r.faction].name}</h3>}<div className="stepper"><Face role={r.id} /><span>{r.name}</span>
               <button type="button" aria-label={`${r.name}: uno in meno`} disabled={counts[r.id] === 0} onClick={() => setCounts({ ...counts, [r.id]: counts[r.id] - 1 })}>−</button><output>{counts[r.id]}</output>
               <button type="button" aria-label={`${r.name}: uno in più`} onClick={() => setCounts({ ...counts, [r.id]: counts[r.id] + 1 })}>+</button>
-            </div>
+            </div></Fragment>
           ))}
           <button type="button" className="btn btn-red" disabled={busy || chosen !== total} onClick={() => act({ type: 'assignRoles', counts })}>{chosen === total ? 'Mescola e assegna' : chosen < total ? `Mancano ${total - chosen} ruoli` : `${chosen - total} ruoli di troppo`}</button>
         </Panel>
@@ -146,10 +148,10 @@ export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { o
         {!total && <p>Ancora nessuno.</p>}
         <ul className="people">
           {view.players.map((p) => (
-            <li key={p.id} className={[open === p.id && 'is-open', !p.alive && 'gone', p.role === 'maniac' && 'light'].filter(Boolean).join(' ') || undefined} style={p.role ? { ['--field' as string]: `var(--role-${p.role})` } : undefined}>
+            <li key={p.id} className={[open === p.id && 'is-open', !p.alive && 'gone', p.role && FACTION[p.role] === 'maniac' && 'light'].filter(Boolean).join(' ') || undefined} style={p.role ? { ['--field' as string]: `var(--role-${p.role})` } : undefined}>
               <button type="button" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
-                {p.role ? <Face role={p.role} dead={!p.alive} /> : <span className="face" />}
-                <span><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && (p.pending ? ', fantasma in segreto' : ', fantasma')}{!p.canVote && ', senza voto'}</small></span>
+                <Avatar look={p.avatar} dead={!p.alive} />
+                <span><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && (p.pending ? ', fantasma in segreto' : ', fantasma')}{!p.canVote && ', senza voto'}</small></span>{p.role && <Face role={p.role} dead={!p.alive} />}
               </button>
               {open === p.id && <Edit powers={view.powers} p={p} act={act} busy={busy} ask={ask} onCodes={onCodes} />}
             </li>

@@ -30,7 +30,8 @@ test('nessun giocatore riceve segreti altrui', () => {
     expect(text).not.toContain('segreta');
     if (role !== 'spia') expect(text).not.toContain('domanda-spia');
     if (role !== 'sindaco') expect(text).not.toContain('appunti-sindaco');
-    const { me, ...rest } = view;
+    // Quali ruoli ci sono è pubblico; chi li ha, no.
+    const { me, roles: _roles, ...rest } = view;
     expect(JSON.stringify(rest)).not.toMatch(/sceriffo|giudice|celebrita|sindaco|"maniac"|"role"|kills|"votes"/);
     expect(me.mates.map((m) => m.name)).toEqual(role === 'maniac' ? [`Nome${i === 6 ? 7 : 6}`] : []);
   });

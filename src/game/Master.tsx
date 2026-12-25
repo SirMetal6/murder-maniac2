@@ -5,13 +5,16 @@ import { useThreads } from './Chat';
 import { AREAS, MasterHero, type Area } from './MasterHero';
 import { MasterCourt, MasterCrimes, MasterMessages, MasterSettings } from './MasterAreas';
 import { Codes, MasterPlayers } from './MasterPlayers';
+import { Finale } from './Finale';
+import { GuideSheet, RolesSheet } from './Handbook';
 import { left, Panel, Tabs, useConfirm, useNow } from './ui';
 import type { Act } from './useGame';
 
-export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView; act: Act; busy: boolean; onLogout: () => void; onChat: (open: boolean) => void }) {
+export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRestore: () => Promise<void>; view: MasterView; act: Act; busy: boolean; onLogout: () => void; onChat: (open: boolean) => void }) {
   const [area, setArea] = useState<Area>('people');
   const [codes, setCodes] = useState<NewCode[]>([]);
   const [ignored, setIgnored] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'roles' | 'guide' | null>(null);
   const { ask, dialog } = useConfirm();
   const { game, tribunal, suggest } = view;
   const now = useNow(view.now, game.pausedAt);
@@ -33,11 +36,13 @@ export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView
       </header>
       <div className="sheet" key={area}>
         <MasterHero view={view} area={area} now={now} onGo={go} />
+        {view.undo && now - view.undo.at < 12 * 3_600_000 && <div className="undo"><span>{view.undo.label[0].toUpperCase() + view.undo.label.slice(1)}</span><button type="button" className="mini" disabled={busy} onClick={async () => { if (await ask({ title: 'Annullare l’ultima mossa?', text: `Torna indietro: ${view.undo!.label}. Le notifiche già arrivate sui telefoni restano, il resto torna com’era.`, yes: 'Annulla la mossa' })) void act({ type: 'undo' }); }}>Annulla</button></div>}
+        {area === 'people' && <Finale view={view} />}
         {codes.length > 0 && <Codes codes={codes} onClose={() => setCodes([])} />}
         {view.blackout && view.blackout.until > now && <section className="dark-panel"><h2>Blackout</h2><strong role="timer">{left(view.blackout.until - now)}</strong><button type="button" className="btn btn-cream" disabled={busy} onClick={async () => { if (await ask({ title: 'Riaccendere la città?', text: 'Il Blackout finisce per tutti, adesso. I Maniac non potranno usarlo di nuovo.', yes: 'Riaccendi la luce' })) void act({ type: 'endBlackout' }); }}>Termina il Blackout</button></section>}
         {suggest && suggest !== ignored && (
           <Panel title={suggest === 'maniac' ? 'I Maniac hanno in pugno la città' : 'Nessun Maniac è vivo'} tone="red">
-            <p>{suggest === 'maniac' ? 'Sono tanti quanti i Superstiti.' : 'I Superstiti ce l’hanno fatta.'} Vuoi concludere la partita?</p>
+            <p>{suggest === 'maniac' ? 'Sono tanti quanti gli altri.' : 'I Superstiti ce l’hanno fatta.'} Vuoi concludere la partita?</p>
             <button type="button" className="btn btn-ink" disabled={busy} onClick={() => act({ type: 'end', winner: suggest })}>Concludi: vincono {suggest === 'maniac' ? 'i Maniac' : 'i Superstiti'}</button>
             <button type="button" className="btn btn-line" onClick={() => setIgnored(suggest)}>Continua a giocare</button>
           </Panel>
@@ -46,7 +51,7 @@ export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView
         {area === 'crimes' && <MasterCrimes {...props} />}
         {area === 'court' && <MasterCourt {...props} />}
         {area === 'messages' && <MasterMessages {...props} threads={threads} />}
-        {area === 'settings' && <MasterSettings {...props} onLogout={onLogout} />}
+        {area === 'settings' && <MasterSettings {...props} onLogout={onLogout} onRestore={onRestore} onOpen={setSheet} />}
       </div>
       <Tabs value={area} onChange={go} items={[
         { id: 'people', label: 'Giocatori', icon: 'people' },
@@ -55,6 +60,8 @@ export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView
         { id: 'messages', label: 'Messaggi', icon: 'mail', alert: threads.alert || view.spy.some((x) => x.kind === 'question' && !x.answer) },
         { id: 'settings', label: 'Regole', icon: 'gear' },
       ]} />
+      {sheet === 'roles' && <RolesSheet view={view} onClose={() => setSheet(null)} />}
+      {sheet === 'guide' && <GuideSheet onClose={() => setSheet(null)} />}
       {dialog}
     </div>
   );

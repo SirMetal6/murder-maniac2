@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Mark } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
+import { Avatar } from '../ui/Avatar';
 import type { Act } from './useGame';
 import { Panel, when } from './ui';
 
@@ -24,7 +25,7 @@ export function Suspects({ view, act }: Props) {
       <ul className="marks">
         {others.map((p) => (
           <li key={p.id} className={p.alive ? undefined : 'gone'}>
-            <b id={`mark-${p.id}`}>{p.name}{!p.alive && <small> fantasma</small>}</b>
+            <Avatar look={p.avatar} dead={!p.alive} /><b id={`mark-${p.id}`}>{p.name}{!p.alive && <small> fantasma</small>}</b>
             <div role="group" aria-labelledby={`mark-${p.id}`}>
               {MARKS.map((m) => {
                 const on = me.marks[p.id] === m.id;
@@ -52,7 +53,7 @@ export function Alibis({ view, act, busy }: Props) {
         <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'addAlibi', place, with: people })).ok) { setPlace(''); setPeople([]); } }}>
           <label className="field">Dove sei adesso?<input required maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
           <fieldset className="with"><legend>Con chi?</legend>
-            {view.players.filter((p) => p.alive && p.id !== me.id).map((p) => <button key={p.id} type="button" className="chip" aria-pressed={people.includes(p.id)} onClick={() => toggle(p.id)}>{p.name}</button>)}
+            {view.players.filter((p) => p.alive && p.id !== me.id).map((p) => <button key={p.id} type="button" className="chip" aria-pressed={people.includes(p.id)} onClick={() => toggle(p.id)}><Avatar look={p.avatar} />{p.name}</button>)}
           </fieldset>
           <button className="btn btn-cream" disabled={busy}>Salva l’alibi</button>
         </form>

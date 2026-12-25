@@ -1,0 +1,22 @@
+/** Il diario del sito, dal più recente. Ogni aggiornamento pubblicato aggiunge una voce. */
+export type Update = { version: string; date: string; title: string; notes: string[] };
+export const UPDATES: Update[] = [
+  {
+    version: '2.0', date: '2026-12-25', title: 'Volti nuovi, brividi nuovi',
+    notes: [
+      'Otto ruoli nuovi: Medico, Becchino, Giornalista, Sensitiva e Miracolato per i Superstiti, due Special Maniac, e il Giullare che gioca da solo.',
+      'Nel fascicolo c’è la tua fazione. In Partita vedi tutti i ruoli in gioco, quanti sono e cosa fanno.',
+      'I Maniac hanno dieci Spaventi da mandare a chi stanno braccando.',
+      'Ogni giocatore ha un avatar da costruire: cappello, capelli, occhi, bocca, vestiti e sfondo.',
+      'Il Mastermind manda foto indizio, annulla l’ultima mossa e scarica una copia della partita.',
+      'Fantasmi che scommettono, reazioni ai bollettini, suoni e vibrazione.',
+      'A fine partita: premi, film dei delitti e ruoli svelati.',
+      'Le novità arrivano subito, senza aspettare.',
+    ],
+  },
+  { version: '1.4', date: '2026-12-25', title: 'Lo sparo, per bene', notes: ['Lo sparo dello Sceriffo ha luogo, data e ora.', 'Presentazione animata del gioco nella home.', 'Il fascicolo resta aperto finché non cambi schermata.'] },
+  { version: '1.3', date: '2026-12-25', title: 'Mastermind a colori', notes: ['Si entra con un link o un QR.', 'Sparo e veto si usano dal proprio telefono.', 'L’Intelligence interviene al massimo ogni 24 ore.', 'Il Mastermind può terminare il Blackout.'] },
+  { version: '1.2', date: '2026-12-25', title: 'Poteri divisi, chat divise', notes: ['Chat generale, private e canale segreto dei Maniac.', 'Blackout e Occultamento si dividono tra i Maniac.', 'Le richieste si possono ritirare.'] },
+  { version: '1.1', date: '2026-12-24', title: 'Alibi e bugie', notes: ['Taccuino dei sospetti, diario degli alibi e ultime parole.', 'I Maniac segnalano i delitti dall’app.', 'Scene a schermo intero per delitti, Tribunale e Intelligence.'] },
+  { version: '1.0', date: '2026-12-24', title: 'Si ricomincia da capo', notes: ['Sito nuovo, da installare come un’app.', 'Notifiche sul telefono e classifica.'] },
+];

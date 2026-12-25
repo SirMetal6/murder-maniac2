@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { MasterView } from '../../supabase/functions/_shared/views.ts';
 import { INTEL } from '../../supabase/functions/_shared/intel.ts';
+import { isManiac } from '../../supabase/functions/_shared/roles.ts';
 import type { RoleId } from '../content/game';
 import { Figure } from '../ui/Figure';
 import { left } from './ui';
@@ -19,11 +20,11 @@ type Fact = [value: string | number, label: string];
 function facts(view: MasterView, area: Area, now: number): Fact[] {
   const { players, tribunal: t, intel, game } = view;
   const alive = players.filter((p) => p.alive);
-  const maniacs = alive.filter((p) => p.role === 'maniac').length;
+  const maniacs = alive.filter(isManiac).length;
   const one = (n: number, single: string, many: string): Fact => [n, n === 1 ? single : many];
   const waiting = view.allBulletins.filter((b) => b.publishAt > now).length;
   return {
-    people: [[`${alive.length}/${players.length}`, 'in vita'], one(maniacs, 'Maniac vivo', 'Maniac vivi'), one(alive.length - maniacs, 'innocente vivo', 'innocenti vivi')] as Fact[],
+    people: [[`${alive.length}/${players.length}`, 'in vita'], one(maniacs, 'Maniac vivo', 'Maniac vivi'), one(alive.length - maniacs, 'altro vivo', 'altri vivi')] as Fact[],
     crimes: [one(view.kills, 'delitto', 'delitti'), one(view.reports.filter((r) => r.status === 'waiting').length, 'da confermare', 'da confermare'), one(waiting, 'in uscita', 'in uscita')],
     court: t.open ? [one(Object.keys(t.votes).length, 'voto', 'voti'), [t.endsAt ? left(t.endsAt - now) : 'Aperto', 'alla chiusura']] as Fact[] : [[`${t.asked}/${t.needed}`, 'richieste']] as Fact[],
     messages: [one(view.spy.filter((x) => x.kind === 'question' && !x.answer).length, 'domanda aperta', 'domande aperte'), [`${view.reachable.length}/${players.length}`, 'con notifiche']] as Fact[],

@@ -24,18 +24,10 @@
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.06); } }
 .pupil { transition: transform 0.2s var(--ease); }
 
-/* Al buio il Maniac si allunga; chi muore cade di colpo. */
 .lineup .figure { transition: transform 0.4s var(--spring); transform-origin: bottom; }
-.dark .lineup .is-maniac { transform: scale(1.14); }
-.lineup .dead { animation: fall 0.5s var(--spring); }
-@keyframes fall { from { transform: rotate(-16deg) translateY(-14%); } }
-.news:not(:empty) { animation: rise 0.35s var(--ease); }
 
 /* Entrate mentre si scorre. */
 .card, .card .figure, .rules li, .weapons li, .facts li, .peek .figure { transition: transform 0.5s var(--spring); }
-.card { transition-delay: calc(var(--i) * 0.07s); }
-.deck.wait .card { transform: translateY(60px) rotate(4deg); }
-.deck.wait .figure { transform: translateY(80%); }
 .rules li.wait, .weapons li.wait, .facts li.wait { transform: translateY(50px); }
 .peek.wait .figure { transform: translateY(100%); }
 @media (hover: hover) { .card:hover .figure { transform: translateY(-5%) rotate(-2deg); } }
@@ -145,7 +137,6 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 .stage-figure > .jump { animation: duck 0.75s var(--ease); } @keyframes duck { 30% { transform: translateY(105%); } 45% { transform: translateY(105%); } 78% { transform: translateY(-9%) scale(0.96, 1.06); } }
 .stage.is-calm .knife { transform-box: fill-box; transform-origin: 50% 100%; animation: threaten 5.5s 2s ease-in-out infinite; } @keyframes threaten { 0%, 76%, to { transform: none; } 82%, 92% { transform: translateY(-9px) rotate(9deg); } 87% { transform: translateY(-9px) rotate(-7deg); } }
 .bubble span { animation: speak 2.6s var(--ease) both; } @keyframes speak { from { opacity: 0; transform: translateY(14px) scale(0.6); } 12%, 82% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
-.town svg { animation: ascend 0.5s calc(var(--i) * 0.05s) var(--ease) backwards; } .town li:nth-child(3n) .eyes { animation-duration: 6.2s; animation-delay: -2s; } .town li:nth-child(3n + 1) .eyes { animation-duration: 5.1s; animation-delay: -3.4s; }
 /* Mastermind e invito alle notifiche */
 .hero-figure > span { animation: popup 0.6s 0.15s var(--spring) backwards; } .hero-figure .figure, .welcome-art .figure { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; } .hero-figure > .jump { animation: duck 0.75s var(--ease); } .area-hero li { animation: settle 0.35s var(--ease) backwards; } .area-hero li:nth-child(2) { animation-delay: 0.06s; } .area-hero li:nth-child(3) { animation-delay: 0.12s; }
 .welcome-art b { animation: notify 3s 0.6s var(--spring) infinite; } @keyframes notify { 0%, 60%, to { transform: none; } 66% { transform: scale(1.25) rotate(-8deg); } 74% { transform: scale(0.95) rotate(6deg); } } .qr { animation: settle 0.3s var(--spring); }

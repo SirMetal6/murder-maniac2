@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { DAY, HOUR } from '../../supabase/functions/_shared/engine.ts';
+import { covers, DAY, HOUR } from '../../supabase/functions/_shared/engine.ts';
 import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { IntelId, Side } from '../../supabase/functions/_shared/types.ts';
 import { WEAPONS } from '../content/game';
@@ -8,6 +8,12 @@ import { Results } from './Court';
 import type { AreaProps } from './MasterPlayers';
 import { Notifications } from './Notifications';
 import { ShotForm } from './ShotForm';
+import { PhotoField } from './PhotoField';
+import { Photo } from './Letters';
+import { Senses } from './Senses';
+import { Backups } from './Backups';
+import { IntelArt, Radar } from '../ui/Scenes';
+import { isManiac } from '../../supabase/functions/_shared/roles.ts';
 import { left, local, Meter, Panel, Switch, useNow, when } from './ui';
 
 const nameOf = (view: AreaProps['view']) => (id: string | null) => (id === null ? 'Nessun colpevole' : view.players.find((p) => p.id === id)?.name ?? 'Un giocatore uscito');
@@ -39,10 +45,13 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   const live = view.game.status === 'running' && view.game.pausedAt === null;
   const now = useNow(view.now, view.game.pausedAt);
   const sheriffs = view.players.filter((p) => p.role === 'sceriffo');
-  const armed = sheriffs.filter((p) => p.alive && !p.abilityUsed);
+  const armed = sheriffs.filter((p) => p.alive && !p.abilityUsed && !(p.blockedUntil && p.blockedUntil > now));
   const [shooter, setShooter] = useState('');
   const sheriff = armed.find((p) => p.id === shooter) ?? armed[0];
-  const star = view.players.find((p) => p.id === victim)?.role === 'celebrita';
+  const target = view.players.find((p) => p.id === victim);
+  const jammed = !!target?.blockedUntil && target.blockedUntil > now;
+  const star = target?.role === 'celebrita' && !jammed;
+  const saved = !target ? null : target.shield && covers(target.shield, new Date(time).getTime()) ? 'È protetta dal Medico' : target.role === 'gatto' && !target.abilityUsed && !jammed ? 'È il Miracolato e ha ancora la sua seconda vita' : null;
   const wait = view.rules.cooldown && view.lastKillAt !== null ? view.lastKillAt + DAY - now : 0;
   const name = nameOf(view);
 
@@ -68,7 +77,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
           {wait > 0 && <p className="flag">Prossimo delitto possibile tra {left(wait)}.</p>}
           <form ref={form} onSubmit={async (e) => {
             e.preventDefault();
-            if (!(await ask({ title: `Hanno ucciso ${name(victim)}?`, text: star || delay === '0' ? 'Il bollettino esce subito.' : `Lo saprà subito. Gli altri lo scopriranno tra ${delay} minuti.`, yes: 'Registra il delitto' }))) return;
+            if (!(await ask({ title: `Hanno ucciso ${name(victim)}?`, text: saved ? `${saved}: non morirà.` : star || delay === '0' ? 'Il bollettino esce subito.' : `Lo saprà subito. Gli altri lo scopriranno tra ${delay} minuti.`, yes: 'Registra il delitto' }))) return;
             const { ok } = await act({ type: 'crime', victim, weapon: weapon || other, place, time: new Date(time).getTime(), delayMin: Number(delay), pollute, killer: killer || null, report: from && from.victim === victim ? from.id : null });
             if (ok) { setVictim(''); setKiller(''); setReport(null); setPlace(''); setPollute(false); setTime(local(Date.now())); }
           }}>
@@ -79,6 +88,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             {!weapon && <label className="field">Quale arma?<input required maxLength={80} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
             <label className="field">Luogo, si scopre solo con un potere<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
             <label className="field">Ora del delitto<input type="datetime-local" required value={time} onChange={(e) => setTime(e.target.value)} /></label>
+            {saved && <p className="flag">{saved}: il delitto fallirà. Tutti sapranno che un agguato è andato male, non contro chi.</p>}
             {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma, ora e luogo restano nascosti' : 'e rivela anche il luogo'}.</p> : (
               <label className="field">Il bollettino esce
                 <select value={delay} onChange={(e) => setDelay(e.target.value)}><option value="0">Subito</option><option value="15">Tra 15 minuti</option><option value="30">Tra 30 minuti</option><option value="60">Tra un’ora</option></select>
@@ -86,7 +96,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             )}
             <Switch label="Occultamento" hint={view.polluted ? 'Già usato in questa partita.' : `Nasconde arma, ora e luogo, contro ogni potere.${view.powers.conceal ? ` Spetta a ${name(view.powers.conceal)}.` : ''}`} on={pollute} disabled={view.polluted} onChange={setPollute} />
             <label className="field">Chi ha colpito, per la classifica
-              <select value={killer} onChange={(e) => setKiller(e.target.value)}><option value="">Non indicato</option>{view.players.filter((p) => p.id !== victim && (p.role === 'maniac' || view.intel.active.some((x) => x.id === 'marziale'))).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+              <select value={killer} onChange={(e) => setKiller(e.target.value)}><option value="">Non indicato</option>{view.players.filter((p) => p.id !== victim && (isManiac(p) || view.intel.active.some((x) => x.id === 'marziale'))).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             </label>
             <button className="btn btn-red" disabled={busy}>Registra il delitto</button>
           </form>
@@ -99,7 +109,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
           <ShotForm targets={view.players.filter((p) => p.alive && p !== sheriff)} warning={`Lo spara ${sheriff.name}. Chi è colpito muore subito, con un bollettino. Se è innocente, lo Sceriffo perde il voto.`} busy={busy} ask={ask} now={now} onShot={(shot) => act({ type: 'shoot', by: sheriff.id, ...shot })} />
         </Panel>
       )}
-      {live && !sheriff && sheriffs.length > 0 && <Panel title="Colpo dello Sceriffo"><p>{sheriffs.some((p) => p.alive) ? `${sheriffs.find((p) => p.alive)!.name} ha già sparato. Se è un errore, togli “Colpo già usato” dalla sua scheda in Giocatori.` : 'Lo Sceriffo è un fantasma: il colpo è perso.'}</p></Panel>}
+      {live && !sheriff && sheriffs.length > 0 && <Panel title="Colpo dello Sceriffo"><p>{sheriffs.some((p) => p.alive && !p.abilityUsed) ? 'Il colpo è stato sabotato: torna disponibile entro 24 ore.' : sheriffs.some((p) => p.alive) ? `${sheriffs.find((p) => p.alive)!.name} ha già sparato. Se è un errore, togli “Colpo già usato” dalla sua scheda in Giocatori.` : 'Lo Sceriffo è un fantasma: il colpo è perso.'}</p></Panel>}
       <Panel title="Bollettini" side={String(view.allBulletins.length)}>
         {!view.allBulletins.length && <p>Ancora nessuno.</p>}
         <ul className="rows">
@@ -131,7 +141,7 @@ export function MasterCourt({ view, act, busy, ask }: AreaProps) {
   const now = useNow(view.now, view.game.pausedAt);
   const live = view.game.status === 'running' && view.game.pausedAt === null;
   const name = nameOf(view);
-  const judge = view.players.find((p) => p.role === 'giudice' && !p.abilityUsed && (p.alive || p.id === t.last?.condemned));
+  const judge = view.players.find((p) => p.role === 'giudice' && !p.abilityUsed && !(p.blockedUntil && p.blockedUntil > now) && (p.alive || p.id === t.last?.condemned));
   const voters = view.players.filter((p) => p.alive && p.canVote).length;
   return (
     <>
@@ -175,27 +185,30 @@ export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { 
   const spy = view.players.find((p) => p.role === 'spia');
   const [to, setTo] = useState('players');
   const [ping, setPing] = useState('');
+  const [photo, setPhoto] = useState<{ id: string; src: string } | null>(null);
   return (
     <>
       <div className="chat-box"><Chats view={view} act={act} now={now} threads={threads} onRemove={async (seq) => { if (await ask({ title: 'Cancellare il messaggio?', text: 'Sparisce dai telefoni di tutti.', yes: 'Cancella' })) void act({ type: 'removeChat', seq }); }} /></div>
       {words.length > 0 && (
-        <Panel title="Ultime parole" side={String(words.length)}>
+        <Panel fold="closed" title="Ultime parole" side={String(words.length)}>
           <p>Escono quando si annuncia la morte. Blocca quelle che svelano troppo.</p>
           <ul className="rows">{words.map((p) => <li key={p.id}><b>{p.name}</b><p>{p.lastWords!.text}</p><Switch label="Si possono leggere" on={!p.lastWords!.blocked} disabled={busy} onChange={(on) => act({ type: 'blockWords', id: p.id, blocked: !on })} /></li>)}</ul>
         </Panel>
       )}
-      <Panel title="Notifica sul telefono" side={`${view.reachable.length} raggiungibili su ${view.players.length}`}>
-        <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'notify', to, text: ping })).ok) setPing(''); }}>
+      <Panel fold="open" title="Notifica sul telefono" side={`${view.reachable.length} raggiungibili su ${view.players.length}`}>
+        <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'notify', to, text: ping, photo: photo?.id ?? null })).ok) { setPing(''); setPhoto(null); } }}>
           <div className="buttons">{TEMPLATES.map((t) => <button key={t} type="button" className="mini" onClick={() => setPing(t)}>{t}</button>)}</div>
           <label className="field">A chi
             <select value={to} onChange={(e) => setTo(e.target.value)}><option value="players">Tutti</option>{view.players.map((p) => <option key={p.id} value={p.id}>{p.name}{!view.reachable.includes(p.id) && ' (notifiche spente)'}</option>)}</select>
           </label>
           <label className="field">Messaggio<input required maxLength={160} value={ping} onChange={(e) => setPing(e.target.value)} /></label>
-          <p>Si legge anche a telefono bloccato: niente segreti.</p>
+          <PhotoField photo={photo} onChange={setPhoto} />
+          <p>Il testo si legge anche a telefono bloccato: niente segreti. La foto si apre a tutto schermo nell’app; su Android si vede già nella notifica.</p>
           <button className="btn btn-red" disabled={busy}>Invia la notifica</button>
         </form>
+        {view.letters.length > 0 && <ul className="letters">{view.letters.slice(0, 5).map((x) => <li key={x.id}><small>{when(x.at)}, {x.to === 'players' ? 'a tutti' : `a ${view.players.find((p) => p.id === x.to)?.name ?? 'un giocatore uscito'}`}</small><p>{x.text}</p>{x.photo && <Photo id={x.photo} />}</li>)}</ul>}
       </Panel>
-      <Panel title="Bollettino per tutti">
+      <Panel fold="closed" title="Bollettino per tutti">
         <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'publish', title, text })).ok) { setTitle(''); setText(''); } }}>
           <label className="field">Titolo<input required maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
           <label className="field">Testo: indizi, false piste, annunci<textarea required rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} /></label>
@@ -203,7 +216,7 @@ export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { 
         </form>
       </Panel>
       {spy && (
-        <Panel title="Alla Spia" side={spy.name}>
+        <Panel title="Alla Spia" side={spy.name} role="spia" fold={view.spy.some((x) => x.kind === 'question' && !x.answer) ? 'open' : 'closed'}>
           <ul className="thread">
             {[...view.spy].reverse().map((x) => (
               <li key={x.id}><small>{x.kind === 'hint' ? 'Il tuo indizio' : 'Domanda'}, {when(x.at)}</small><p>{x.text}</p>
@@ -211,7 +224,7 @@ export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { 
                 {x.kind === 'question' && !x.answer && (
                   <form onSubmit={(e) => { e.preventDefault(); void act({ type: 'answerSpy', id: x.id, text: answers[x.id] }); }}>
                     <label className="field">Risposta<textarea required rows={2} maxLength={1000} value={answers[x.id] ?? ''} onChange={(e) => setAnswers({ ...answers, [x.id]: e.target.value })} /></label>
-                    <button className="btn btn-red" disabled={busy}>Rispondi</button>
+                    <button className="btn btn-ink" disabled={busy}>Rispondi</button>
                   </form>
                 )}
               </li>
@@ -219,7 +232,7 @@ export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { 
           </ul>
           <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'hintSpy', text: hint })).ok) setHint(''); }}>
             <label className="field">Manda un indizio<textarea required rows={2} maxLength={1000} value={hint} onChange={(e) => setHint(e.target.value)} /></label>
-            <button className="btn btn-cream" disabled={busy}>Invia l’indizio</button>
+            <button className="btn btn-ink" disabled={busy}>Invia l’indizio</button>
           </form>
         </Panel>
       )}
@@ -227,7 +240,7 @@ export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { 
   );
 }
 
-export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & { onLogout: () => void }) {
+export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOpen }: AreaProps & { onLogout: () => void; onRestore: () => Promise<void>; onOpen: (sheet: 'roles' | 'guide') => void }) {
   const { game, rules, intel } = view;
   const now = useNow(view.now, game.pausedAt);
   const [forced, setForced] = useState<IntelId | ''>('');
@@ -245,19 +258,20 @@ export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & {
   return (
     <>
       {game.status !== 'setup' && (
-        <Panel title="Tempo" side={remaining === null ? 'Senza limite' : left(remaining)}>
+        <Panel fold="open" title="Tempo" side={remaining === null ? 'Senza limite' : left(remaining)}>
           <div className="buttons">
             {remaining !== null && game.status === 'running' && ([['−24 ore', -DAY], ['−1 ora', -HOUR], ['+1 ora', HOUR], ['+24 ore', DAY]] as const).map(([label, ms]) => <button key={label} type="button" className="mini" disabled={busy} onClick={() => add(ms)}>{label}</button>)}
             {([['3 giorni da ora', 3 * DAY], ['7 giorni da ora', 7 * DAY], ['Senza limite', null]] as const).map(([label, ms]) => <button key={label} type="button" className="mini" disabled={busy} onClick={() => act({ type: 'setTimer', durationMs: ms })}>{label}</button>)}
           </div>
         </Panel>
       )}
-      <Panel title="Regole della partita">
+      <Panel fold="closed" title="Regole della partita">
         <Switch label="Voto palese" hint="Dopo la chiusura tutti vedono chi ha votato chi." on={rules.openVote} disabled={busy} onChange={(openVote) => set({ openVote })} />
         <Switch label="Chi non vota assolve" hint="I voti mancanti valgono “Nessun colpevole”." on={rules.missingIsInnocent} disabled={busy} onChange={(missingIsInnocent) => set({ missingIsInnocent })} />
         <Switch label="24 ore tra i delitti" on={rules.cooldown} disabled={busy} onChange={(cooldown) => set({ cooldown })} />
         <Switch label="Chat" hint="Spenta, scrivi solo tu. Vale per tutte le conversazioni." on={rules.chat !== false} disabled={busy} onChange={(chat) => set({ chat })} />
         <Switch label="Blackout dei Maniac" hint="30 minuti al buio, una volta per partita." on={rules.blackout !== false} disabled={busy} onChange={(blackout) => set({ blackout })} />
+        <Switch label="Spaventi" hint="I Maniac possono spaventare gli altri, una volta ogni 10 minuti ciascuno." on={rules.scares !== false} disabled={busy} onChange={(scares) => set({ scares })} />
         <Switch label="Coprifuoco" hint="Segnala i delitti commessi in quelle ore." on={rules.curfew} disabled={busy} onChange={(curfew) => set({ curfew })} />
         {rules.curfew && (
           <div className="pair">
@@ -270,30 +284,36 @@ export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & {
           <button type="button" aria-label="Una richiesta in più" disabled={busy || rules.threshold >= 40} onClick={() => set({ threshold: rules.threshold + 1 })}>+</button>
         </div>
       </Panel>
-      <Panel title="Intelligence">
-        <Meter value={intel.asked} max={intel.needed} label="Richieste" />
-        <ul className="intel">{intel.active.map((x) => <li key={x.id}><b>{INTEL[x.id].name}</b><p>{INTEL[x.id].text}</p><button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'removeIntel', id: x.id })}>Togli</button></li>)}</ul>
+      <section className="agency" aria-labelledby="agency">
+        <div className="agency-desk">
+          <Radar asked={intel.asked} />
+          <div><h2 id="agency">Intelligence</h2>{locked || (!intel.active.length && intel.nextAt !== null) ? <p className="count"><b role="timer">{left(intel.nextAt! - now)}</b></p> : <p className="count"><b>{intel.asked}</b> su {intel.needed} richieste</p>}</div>
+        </div>
         {locked && <p>Resta attiva almeno altre {left(intel.nextAt! - now)}. Per cambiarla prima, toglila.</p>}
         {!intel.active.length && intel.nextAt !== null && <p>I giocatori possono richiederne una tra {left(intel.nextAt - now)}. Tu puoi attivarla subito.</p>}
         {!intel.active.length && intel.nextAt === null && <p>Nessuna regola attiva. Ne vale una alla volta, per almeno 24 ore.</p>}
+        {intel.active.length > 0 && <ul className="orders">{intel.active.map((x) => <li key={x.id}><IntelArt id={x.id} /><div><h3>{INTEL[x.id].name}</h3><p>{INTEL[x.id].text}</p><button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'removeIntel', id: x.id })}>Togli</button></div></li>)}</ul>}
         {!locked && game.status === 'running' && (
           <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'addIntel', ...(forced ? { id: forced } : {}) })).ok) setForced(''); }}>
             <label className="field">{intel.active.length ? 'Sostituiscila con' : 'Attiva una regola'}
               <select value={forced} onChange={(e) => setForced(e.target.value as IntelId | '')}><option value="">A sorte</option>{free.map((id) => <option key={id} value={id}>{INTEL[id].name}</option>)}</select>
             </label>
-            <button className="btn btn-cream" disabled={busy || game.pausedAt !== null}>Attiva</button>
+            <button className="btn btn-signal" disabled={busy || game.pausedAt !== null}>Attiva</button>
           </form>
         )}
-      </Panel>
+      </section>
+      <div className="shortcuts"><button type="button" className="btn btn-cream" onClick={() => onOpen('roles')}>Ruoli in partita</button><button type="button" className="btn btn-quiet" onClick={() => onOpen('guide')}>Come si gioca</button><a className="btn btn-quiet" href="#/novita">Novità del sito</a></div>
       <Notifications />
-      <Panel title="Registro">
+      <Senses />
+      <Backups onRestore={onRestore} ask={ask} />
+      <Panel fold="closed" title="Registro">
         <form className="inline" onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'log', text: noteText })).ok) setNote(''); }}>
           <label className="field">Aggiungi una nota<input required maxLength={500} value={noteText} onChange={(e) => setNote(e.target.value)} /></label>
           <button className="btn btn-quiet" disabled={busy}>Salva</button>
         </form>
         <ul className="rows log" tabIndex={0} aria-label="Registro della partita">{view.log.map((l) => <li key={l.id}><small>{when(l.at)}</small><p>{l.text}</p></li>)}</ul>
       </Panel>
-      <Panel title="Chiudere">
+      <Panel fold="closed" title="Chiudere">
         {game.status === 'running' && <><button type="button" className="btn btn-cream" disabled={busy} onClick={() => end('superstiti')}>Vincono i Superstiti</button><button type="button" className="btn btn-cream" disabled={busy} onClick={() => end('maniac')}>Vincono i Maniac</button></>}
         <button type="button" className="btn btn-quiet danger" disabled={busy} onClick={async () => { if (await ask({ title: 'Azzerare la partita?', text: 'Si cancellano ruoli, delitti, voti, appunti e registro. Restano i giocatori con i loro codici. Non si può annullare.', yes: 'Azzera tutto', match: game.name })) void act({ type: 'reset', confirm: game.name }); }}>Azzera la partita</button>
         <button type="button" className="btn btn-quiet" onClick={onLogout}>Esci</button>

@@ -21,7 +21,7 @@ const keep = async (request, response) => {
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
-  if (request.method !== 'GET' || !request.url.startsWith(HOME)) return;
+  if (request.method !== 'GET' || !request.url.startsWith(HOME) || request.url.endsWith('/version.json')) return;
   if (request.url.includes('/assets/')) {
     // Il nome cambia a ogni versione: se c'è, è quello giusto.
     e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request).then((r) => keep(request, r))));
@@ -38,7 +38,7 @@ self.addEventListener('push', (e) => {
   } catch {
     // Il browser pretende comunque una notifica.
   }
-  e.waitUntil(self.registration.showNotification(data.title ?? 'Murder Maniac', { body: data.body ?? 'C’è una novità.', icon: 'icon-192.png', badge: 'badge.png', lang: 'it', vibrate: [80, 60, 220] }));
+  e.waitUntil(self.registration.showNotification(data.title ?? 'Murder Maniac', { body: data.body ?? 'C’è una novità.', icon: 'icon-192.png', badge: 'badge.png', lang: 'it', ...(data.image ? { image: data.image } : {}), vibrate: [80, 60, 220] }));
 });
 
 self.addEventListener('notificationclick', (e) => {

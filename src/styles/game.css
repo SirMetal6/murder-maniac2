@@ -217,8 +217,6 @@ em.mark { display: inline-grid; width: 30px; height: 30px; font-size: 1rem; } .l
 .bubble { position: absolute; z-index: 3; left: 20px; bottom: 104px; max-width: 42%; } .bubble span { display: block; padding: 12px 18px; border-radius: 24px 24px 6px 24px; background: var(--cream); color: var(--ink); font-weight: 800; line-height: 1.2; }
 .stage-clock { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; margin: 0 -10px 14px; padding: 14px 22px; border-radius: 30px; background: #150f0e; color: var(--cream); } .stage-clock span { font-weight: 700; color: var(--muted); } .stage-clock b { font-size: 1.625rem; font-weight: 900; font-stretch: 78%; line-height: 1; font-variant-numeric: tabular-nums; }
 .stage.is-dark .stage-clock { background: #2b2321; }
-.panel .town { grid-template-columns: repeat(auto-fill, minmax(min(100%, 84px), 1fr)); gap: 18px 8px; } .town li { display: grid; justify-items: center; align-content: start; text-align: center; line-height: 1.2; } .town svg { width: 72px; overflow: hidden; border-radius: 0 0 18px 18px; fill: var(--cream); } .town circle { fill: #1e1817; } .town .dot { fill: var(--cream); } .town b { margin-top: 8px; overflow-wrap: anywhere; } .town small { font-size: 0.9375rem; color: var(--muted); }
-.town .gone svg { fill: #3a302d; } .town .x { fill: none; stroke: var(--muted); stroke-width: 4; stroke-linecap: round; } .town .gone b { color: var(--muted); text-decoration: line-through; }
 
 /* Mastermind: ogni sezione prende il colore del suo personaggio. */
 .master { --on: var(--ink); --tint: var(--area); } .master[data-area='crimes'] { --on: var(--cream); --tint: #ff929b; }
@@ -252,3 +250,6 @@ em.mark { display: inline-grid; width: 30px; height: 30px; font-size: 1rem; } .l
 .welcome-art b { position: absolute; top: 4px; right: 6px; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--red); color: var(--cream); font-size: 1.75rem; font-weight: 900; line-height: 1; }
 .welcome .welcome-code { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; padding: 16px 22px; border-radius: 26px; background: var(--ink); color: var(--cream); } .welcome-code span { flex: 1 0 100%; } .welcome-code b { font-size: 1.25rem; } .welcome-code code { font: 700 1.5rem/1 var(--mono); white-space: nowrap; }
 .aside { padding-inline: 20px; color: var(--muted); font-weight: 600; }
+
+/* Avatar dei giocatori */
+.portrait { flex: none; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 32%; background: var(--field); } .portrait svg { display: block; width: 100%; } .portrait.is-dead { filter: grayscale(1); opacity: 0.6; }

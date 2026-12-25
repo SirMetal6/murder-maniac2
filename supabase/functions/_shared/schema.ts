@@ -46,6 +46,14 @@ create table if not exists murder.settings (
   value text not null
 );
 
+-- Foto mandate dal Mastermind: l'identificativo non si può indovinare.
+create table if not exists murder.photos (
+  id text primary key,
+  at bigint not null,
+  data text not null
+);
+
+alter table murder.photos enable row level security;
 alter table murder.devices enable row level security;
 alter table murder.matches enable row level security;
 alter table murder.settings enable row level security;

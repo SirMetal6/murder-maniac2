@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import type { RoleId } from '../content/game';
+import { Avatar } from '../ui/Avatar';
 import { Figure } from '../ui/Figure';
 import { canCast } from './Court';
 import { left } from './ui';
@@ -52,9 +53,8 @@ export function Stage({ view, now, onVote }: { view: PlayerView; now: number; on
   );
 }
 
-/** Teste anonime: forme qualunque, mai cappelli o cappucci che ricordino un ruolo. */
-const heads = ['M12 60V40Q12 12 40 12T68 40V60Z', 'M13 60V30Q13 16 27 16H53Q67 16 67 30V60Z', 'M8 60Q6 20 40 20T72 60Z', 'M18 60V34Q18 6 40 6T62 34V60Z'];
-export function Town({ view }: { view: PlayerView }) {
+/** Tutti, con il volto che si sono scelti. */
+export function Town({ view, onEdit }: { view: PlayerView; onEdit: () => void }) {
   const alive = view.players.filter((p) => p.alive).length;
   return (
     <section className="panel" aria-labelledby="town">
@@ -62,11 +62,12 @@ export function Town({ view }: { view: PlayerView }) {
       <ul className="town">
         {view.players.map((p, i) => (
           <li key={p.id} className={p.alive ? undefined : 'gone'} style={{ ['--i' as string]: i }}>
-            <svg viewBox="0 0 80 60" aria-hidden="true"><path d={heads[i % heads.length]} />{p.alive ? <g className="eyes"><circle cx="31" cy="40" r="7" /><circle cx="49" cy="40" r="7" /><circle className="dot" cx="32" cy="40" r="3" /><circle className="dot" cx="50" cy="40" r="3" /></g> : <path className="x" d="m26 35 9 9m0-9-9 9m19-9 9 9m0-9-9 9" />}</svg>
+            <Avatar look={p.avatar} dead={!p.alive} />
             <b>{p.name}</b>{p.id === view.me.id && <small>tu</small>}{!p.alive && <span className="sr">, fantasma</span>}
           </li>
         ))}
       </ul>
+      {(view.me.alive || view.game.status !== 'running') && <button type="button" className="btn btn-quiet" onClick={onEdit}>Cambia il tuo avatar</button>}
     </section>
   );
 }

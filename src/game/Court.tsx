@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
+import { Avatar } from '../ui/Avatar';
 import { Hall, Suspect } from '../ui/Scenes';
 import { MarkBadge } from './Diary';
 import type { Act } from './useGame';
@@ -70,7 +71,7 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
             <legend>Chi è il Maniac?</legend>
             {[...view.players.filter((p) => p.alive && p.id !== me.id).map((p) => p.id), null].map((id) => (
               <label key={String(id)} className={id === null ? 'none' : undefined}>
-                <input type="radio" name="vote" checked={choice === id} onChange={() => setChoice(id)} /><span>{id !== null && <Suspect />}<b>{name(id)}</b>{id !== null && <MarkBadge mark={me.marks[id]} />}{choice === id && <i className="stamp" aria-hidden="true">{id === null ? 'Assolti' : 'Colpevole'}</i>}</span>
+                <input type="radio" name="vote" checked={choice === id} onChange={() => setChoice(id)} /><span>{id !== null && <Avatar look={view.players.find((p) => p.id === id)!.avatar} />}<b>{name(id)}</b>{id !== null && <MarkBadge mark={me.marks[id]} />}{choice === id && <i className="stamp" aria-hidden="true">{id === null ? 'Assolti' : 'Colpevole'}</i>}</span>
               </label>
             ))}
           </fieldset>

@@ -1,14 +1,17 @@
 import { createApi } from '../supabase/functions/_shared/api.ts';
-import { DAY, suggestRoles } from '../supabase/functions/_shared/engine.ts';
+import { DAY } from '../supabase/functions/_shared/engine.ts';
 import type { Match } from '../supabase/functions/_shared/ranking.ts';
+import { ROLE_IDS } from '../supabase/functions/_shared/roles.ts';
 import { memoryStore } from '../supabase/functions/_shared/store.ts';
-import { getToken, setToken, useLocalServer } from './game/client';
+import { getToken, setToken, useLocalPhotos, useLocalServer } from './game/client';
 import type { RoleId } from './content/game';
 import { read, write } from './storage';
 
 // Prova senza server: la partita vive su questo telefono e si può guardare con gli occhi di chiunque.
-const KEY = 'mm-demo-2';
-const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hugo'];
+const KEY = 'mm-demo-3';
+const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hugo', 'Irma', 'Leo', 'Mina', 'Nico', 'Olga', 'Pino', 'Rita', 'Siro'];
+// Un personaggio per ruolo e due Maniac, così si prova tutto.
+const COUNTS = Object.fromEntries(ROLE_IDS.map((id) => [id, id === 'maniac' ? 2 : 1]));
 type Person = { name: string; token: string };
 
 // Tre partite inventate, per vedere la classifica piena.
@@ -34,6 +37,7 @@ async function open(): Promise<Person[]> {
   const api = createApi({ store, masterPassword: 'mastermind-demo', pepper: 'demo' });
   const send = (body: string, token: string | null) => api(new Request('https://demo.invalid/', { method: 'POST', body, headers: token ? { authorization: `Bearer ${token}` } : {} }));
   useLocalServer(send);
+  useLocalPhotos(async (id) => `data:image/jpeg;base64,${await store.photo(id)}`);
   if (people.length) return people;
 
   const post = async (body: unknown, token: string | null = null) => (await send(JSON.stringify(body), token)).json();
@@ -42,7 +46,7 @@ async function open(): Promise<Person[]> {
   let op = 0;
   const act = (action: unknown) => post({ type: 'act', action, opId: `demo${op++}` }, master);
   const { codes } = await act({ type: 'addPlayers', names: NAMES });
-  await act({ type: 'assignRoles', counts: suggestRoles(NAMES.length) });
+  await act({ type: 'assignRoles', counts: COUNTS });
   for (const c of codes) people.push({ name: c.name, token: (await post({ type: 'login', name: c.name, code: c.code })).token });
   await act({ type: 'start', durationMs: 7 * DAY });
   return people;

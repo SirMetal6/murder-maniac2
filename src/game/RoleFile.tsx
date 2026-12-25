@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
-import { ROLES } from '../content/game';
+import { FACTIONS, ROLES } from '../content/game';
 import { GUIDE } from '../content/guide';
 import { Figure } from '../ui/Figure';
 import { Report } from './Report';
 import { Reveal } from './Reveal';
+import { RolesSheet } from './Handbook';
+import { ScarePanel } from './Scares';
+import { Avatar } from '../ui/Avatar';
 import { POWER, Powers } from './Powers';
 import type { Seen } from './seen';
 import type { Act } from './useGame';
@@ -17,6 +20,7 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
   const { me } = view;
   const mark = `role-${me.role}`;
   const [scene, setScene] = useState(false);
+  const [roles, setRoles] = useState(false);
   const { ask, dialog } = useConfirm();
   const reveal = () => {
     if (!seen.has(mark)) {
@@ -41,28 +45,31 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
   return (
     <div className="role-open" style={{ ['--field' as string]: `var(--role-${role.id})` }}>
       {scene && <Reveal role={role.id} onDone={() => setScene(false)} />}
-      <article className={`role-card${role.id === 'maniac' ? ' light' : ''}`}>
+      <article className={`role-card${role.faction === 'maniac' ? ' light' : ''}`}>
         <h2>{role.name}</h2>
+        <p className="faction"><span>La tua fazione</span><b>{FACTIONS[role.faction].name}</b>{FACTIONS[role.faction].goal}</p>
         <p className="goal">{GUIDE[role.id].goal}</p>
         <div className="role-stage"><i className="rays" aria-hidden="true" /><Figure id={role.id} /></div>
       </article>
-      <div className="role-buttons"><button type="button" className="btn btn-red" onClick={() => setOpen(false)}>Chiudi il fascicolo</button><button type="button" className="btn btn-quiet" onClick={() => setScene(true)}>Rivedi la scena</button></div>
+      <div className="role-buttons"><button type="button" className="btn btn-red" onClick={() => setOpen(false)}>Chiudi il fascicolo</button><button type="button" className="btn btn-quiet" onClick={() => setScene(true)}>Rivedi la scena</button><button type="button" className="btn btn-quiet" onClick={() => setRoles(true)}>Tutti i ruoli</button></div>
+      {roles && <RolesSheet view={view} onClose={() => setRoles(false)} />}
       <Powers view={view} act={act} busy={busy} ask={ask} />
       {dialog}
-      {role.id === 'maniac' && (
+      <ScarePanel view={view} act={act} busy={busy} />
+      {role.faction === 'maniac' && (
         <Panel title="I tuoi complici">
-          {me.mates.length ? <ul className="mates">{me.mates.map((m) => <li key={m.id} className={m.alive ? undefined : 'gone'}><b>{m.name}</b><small>{!m.alive ? 'Fantasma' : m.powers.length ? m.powers.map((p) => POWER[p].title).join(' e ') : 'Senza poteri'}</small></li>)}</ul> : <p>Nessun complice: fai tutto tu.</p>}
+          {me.mates.length ? <ul className="mates">{me.mates.map((m) => <li key={m.id} className={m.alive ? undefined : 'gone'}><Avatar look={view.players.find((p) => p.id === m.id)!.avatar} dead={!m.alive} /><b>{m.name}</b><small>{!m.alive ? 'Fantasma' : m.role !== 'maniac' ? ROLES.find((r) => r.id === m.role)!.name : m.powers.length ? m.powers.map((p) => POWER[p].title).join(' e ') : 'Senza poteri'}</small></li>)}</ul> : <p>Nessun complice: fai tutto tu.</p>}
           <button type="button" className="btn btn-cream" onClick={onSecret}>Apri il canale segreto{secret > 0 && `: ${secret} da leggere`}</button>
         </Panel>
       )}
       {me.canReport && view.game.status === 'running' && <Report view={view} act={act} busy={busy} />}
       {role.id === 'spia' && (
-        <Panel title="Linea con il Mastermind">
+        <Panel title="Linea con il Mastermind" role="spia">
           <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'askMaster', text: question })).ok) setQuestion(''); }}>
             <label className="field">La domanda di oggi
               <textarea rows={3} maxLength={500} required value={question} onChange={(e) => setQuestion(e.target.value)} />
             </label>
-            <button className="btn btn-cream" disabled={busy || !me.alive || view.game.status !== 'running'}>Invia la domanda</button>
+            <button className="btn btn-ink" disabled={busy || !me.alive || view.game.status !== 'running'}>Invia la domanda</button>
           </form>
           <ul className="thread">
             {[...me.spy].reverse().map((x) => (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Message } from '../../supabase/functions/_shared/types.ts';
 import type { ChatView, View } from '../../supabase/functions/_shared/views.ts';
 import { read, write } from '../storage';
+import { Avatar as Portrait } from '../ui/Avatar';
 import { Figure } from '../ui/Figure';
 import { left, when } from './ui';
 import type { Act } from './useGame';
@@ -50,14 +51,14 @@ export function useThreads(view: View, watching: boolean): Threads {
   return { open, setOpen, unread, alert: Object.keys(unread).some((id) => id !== 'maniac' || view.kind === 'master') };
 }
 
-const hue = (id: string) => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
-const Avatar = ({ id, name }: { id: string; name: string }) => (
-  <span className={`avatar${id === 'all' ? ' is-all' : id === 'maniac' ? ' is-secret' : ''}`} style={id === 'all' || id === 'maniac' ? undefined : { background: `hsl(${hue(id)} 70% 82%)` }} aria-hidden="true">
+const Avatar = ({ id, view }: { id: string; view: View }) => {
+  const person = view.players.find((p) => p.id === id);
+  return person ? <Portrait look={person.avatar} dead={!person.alive} className="avatar" /> : <span className={`avatar${id === 'all' ? ' is-all' : id === 'maniac' ? ' is-secret' : ' is-boss'}`} aria-hidden="true">
     {id === 'all' ? <svg viewBox="0 0 24 24"><path d="M8 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7M1.500 19q0-6 6.500-6t6.500 6zM17 7a2.800 2.800 0 1 0 0 5.600A2.800 2.800 0 0 0 17 7M16.500 19q0-3-1.500-5 7.500-1.500 7.500 5z" /></svg>
       : id === 'maniac' ? <svg viewBox="0 0 24 24"><path d="M6 10V8a6 6 0 0 1 12 0v2h1.500v11h-15V10zm3 0h6V8a3 3 0 0 0-6 0z" /></svg>
-      : [...name][0]?.toUpperCase()}
-  </span>
-);
+      : id === 'master' ? 'M' : '?'}
+  </span>;
+};
 
 type Props = { view: View; act: Act; now: number; threads: Threads; onRemove?: (seq: number) => void };
 
@@ -88,7 +89,7 @@ export function Chats(props: Props) {
     return (
       <li key={id}>
         <button type="button" className={`contact${ghost ? ' gone' : ''}${count ? ' fresh' : ''}`} onClick={() => setOpen(id)}>
-          <Avatar id={id} name={name} />
+          <Avatar id={id} view={view} />
           <span className="contact-text"><b>{name}</b><span className="contact-last">{last ? `${last.by === me ? 'Tu: ' : id === 'all' || id === 'maniac' ? `${last.name}: ` : ''}${last.text}` : empty}</span></span>
           <span className="contact-side">{last && <time dateTime={new Date(last.at).toISOString()}>{when(last.at)}</time>}{count > 0 && <em>{count}<span className="sr"> da leggere</span></em>}</span>
         </button>
@@ -116,7 +117,7 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
   const near = useRef(true);
   const { chat, blackout, game } = view;
   const me = mine(view);
-  const denied = id === 'maniac' && view.kind === 'player' && view.me.role !== 'maniac';
+  const denied = id === 'maniac' && view.kind === 'player' && !view.me.maniac;
   const messages = chat.messages.filter((m) => threadOf(m, me) === id);
   const last = messages.at(-1);
   const dark = blackout !== null && blackout.until > now && id !== 'maniac';
@@ -144,7 +145,7 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
     <section className={`chat${dark ? ' is-dark' : ''}`} aria-labelledby="chat-title">
       <header className="chat-top">
         <button type="button" className="round" aria-label="Torna ai contatti" onClick={() => threads.setOpen(null)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
-        <Avatar id={id} name={name} />
+        <Avatar id={id} view={view} />
         <div><h2 id="chat-title">{name}</h2><p>{denied ? 'Linea protetta' : id === 'all' ? 'Tutti, Mastermind compreso' : id === 'maniac' ? 'Solo i Maniac e il Mastermind' : ghost ? 'Fantasma' : 'Solo voi due'}</p></div>
       </header>
       {denied ? (
@@ -157,8 +158,9 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
               const follows = messages[i - 1]?.by === m.by && m.at - messages[i - 1].at < 300_000;
               return (
                 <li key={m.seq} className={`${m.by === me ? 'mine' : m.by === 'master' ? 'boss' : 'other'}${follows ? ' follows' : ''}`}>
-                  {!follows && <small><b>{m.by === me ? 'Tu' : m.name}</b> <time dateTime={new Date(m.at).toISOString()}>{when(m.at)}</time></small>}
+                  {!follows && <small>{id === 'all' || id === 'maniac' ? m.by !== me && <Avatar id={m.by} view={view} /> : null}<b>{m.by === me ? 'Tu' : m.name}</b> <time dateTime={new Date(m.at).toISOString()}>{when(m.at)}</time></small>}
                   <p>{m.text}</p>
+                  {m.fake && <small className="fake">Scritto da {view.players.find((p) => p.id === m.fake)?.name ?? 'un giocatore uscito'}, con il potere del Ventriloquo</small>}
                   {onRemove && <button type="button" className="link" aria-label={`Cancella il messaggio di ${m.name}`} onClick={() => onRemove(m.seq)}>Cancella</button>}
                 </li>
               );

@@ -49,6 +49,7 @@ jobs:
           echo "::add-mask::$gettone"
           echo "Accesso del Mastermind: $accesso (atteso 200)"
           [ "$accesso" = 200 ]
+          GETTONE="$gettone" node scripts/check-live.mjs "https://$PROGETTO.supabase.co/functions/v1/api" || echo "::warning::Le novità immediate non arrivano: le app controllano comunque da sole ogni 10 secondi."
           curl -sS -o /dev/null -X POST -H "authorization: Bearer $gettone" -d '{"type":"logout"}' "https://$PROGETTO.supabase.co/functions/v1/api"
           stato=$(curl -sS -o /dev/null -w '%{http_code}' -X POST -d '{"type":"state"}' "https://$PROGETTO.supabase.co/functions/v1/api")
           echo "Risposta: $stato (attesa 401: il server risponde e chiede di entrare)"

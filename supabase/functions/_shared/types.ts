@@ -1,4 +1,9 @@
-export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' | 'superstite' | 'maniac';
+import type { Avatar } from './avatar.ts';
+import type { ScareId } from './scares.ts';
+import type { Change } from './undo.ts';
+
+export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' | 'medico' | 'becchino' | 'giornalista' | 'sensitiva' | 'gatto' | 'superstite' | 'maniac' | 'ventriloquo' | 'sabotatore' | 'giullare';
+export type Faction = 'superstiti' | 'maniac' | 'neutrale';
 export type Side = 'superstiti' | 'maniac';
 export type IntelId = 'marziale' | 'spettro' | 'seduta' | 'satellite' | 'assedio' | 'palese';
 
@@ -6,7 +11,7 @@ export type Mark = 'sospetto' | 'innocente' | 'dubbio';
 /** L'ora la mette il server: per questo vale come prova. */
 export type Alibi = { id: string; at: number; place: string; with: string[] };
 /** to: assente per tutti, 'maniac' per il canale segreto, altrimenti chi riceve il messaggio privato. */
-export type Message = { seq: number; at: number; by: string; name: string; text: string; to?: string };
+export type Message = { seq: number; at: number; by: string; name: string; text: string; to?: string; /** Chi l'ha scritto davvero, se è opera del Ventriloquo: lo vede solo il Mastermind. */ fake?: string };
 /** Poteri della squadra dei Maniac. */
 export type Power = 'blackout' | 'conceal';
 
@@ -32,7 +37,28 @@ export type Player = {
   alibis?: Alibi[];
   /** Scene già viste: valgono su ogni telefono. */
   seen?: string[];
+  avatar?: Avatar;
+  /** Ultimo uso di un potere che torna ogni 24 ore. */
+  usedAt?: number;
+  /** Potere fuori uso: opera del Sabotatore. */
+  blockedUntil?: number;
+  /** Cosa hanno scoperto il Becchino e la Sensitiva. */
+  findings?: Finding[];
+  /** È stato colpito, ma è sopravvissuto. */
+  saved?: { id: string; at: number; by: 'medico' | 'gatto' };
+  scares?: { id: string; kind: ScareId; at: number }[];
+  /** Ultimo spavento mandato. */
+  scaredAt?: number;
+  /** Da fantasma: chi è il Maniac, secondo lui. */
+  bet?: string;
+  /** Voti ricevuti al Tribunale. */
+  against?: number;
 };
+
+export type Finding = { id: string; at: number; kind: 'role'; who: string; role: RoleId } | { id: string; at: number; kind: 'pair'; who: string; with: string; same: boolean };
+export type Reaction = 'shock' | 'liar' | 'eyes';
+/** Messaggio del Mastermind, a tutti o a una persona. */
+export type Letter = { id: string; at: number; to: string; text: string; photo: string | null };
 
 export type Bulletin = {
   id: string;
@@ -55,10 +81,11 @@ export type Bulletin = {
   killer: string | null;
   /** Notifica già partita. */
   announced: boolean;
+  reactions?: Record<string, Reaction>;
 };
 
 /** Notifica da spedire. I testi si leggono anche a telefono bloccato: mai segreti. */
-export type Notice = { to: 'players' | 'master' | string; title: string; body: string };
+export type Notice = { to: 'players' | 'master' | string; title: string; body: string; photo?: string };
 
 /** Delitto comunicato da chi l'ha commesso: vale solo quando il Mastermind lo registra. */
 export type Report = {
@@ -97,6 +124,7 @@ export type Rules = {
   cooldown: boolean;
   chat?: boolean;
   blackout?: boolean;
+  scares?: boolean;
 };
 
 export type Game = {
@@ -132,6 +160,13 @@ export type Game = {
   intelUsed?: IntelId[];
   spy: { id: string; at: number; kind: 'question' | 'hint'; text: string; answer: string | null }[];
   log: { id: string; at: number; text: string }[];
+  /** Persone protette dal Medico. */
+  shields?: { by: string; target: string; at: number; until: number }[];
+  /** Giullari condannati dal Tribunale: hanno vinto. */
+  jesters?: string[];
+  letters?: Letter[];
+  /** Le ultime mosse che il Mastermind può annullare, la più recente in fondo. */
+  undo?: { label: string; at: number; list: Change[] }[];
   /** Ultime azioni ricevute: un doppio invio vale una volta sola. */
   ops: string[];
 };
@@ -159,14 +194,24 @@ export type PlayerAction =
   | { type: 'showAlibi'; id: string }
   | { type: 'blackout' }
   | { type: 'fire'; target: string; place?: string; time?: number }
-  | { type: 'useVeto' };
+  | { type: 'useVeto' }
+  | { type: 'protect'; target: string }
+  | { type: 'exhume'; target: string }
+  | { type: 'sense'; target: string; other: string }
+  | { type: 'article'; text: string }
+  | { type: 'mimic'; target: string; text: string }
+  | { type: 'sabotage'; target: string }
+  | { type: 'scare'; target: string; kind: ScareId }
+  | { type: 'bet'; target: string }
+  | { type: 'react'; id: string; value: Reaction | null }
+  | { type: 'avatar'; avatar: Avatar };
 
 export type MasterAction =
   | { type: 'addPlayers'; players: { id: string; name: string; codeHash: string }[] }
   | { type: 'setCode'; id: string; codeHash: string }
   | { type: 'removePlayer'; id: string }
   | { type: 'editPlayer'; id: string; patch: PlayerPatch }
-  | { type: 'assignRoles'; counts: Record<RoleId, number> }
+  | { type: 'assignRoles'; counts: Partial<Record<RoleId, number>> }
   | { type: 'start'; durationMs: number | null }
   | { type: 'pause' }
   | { type: 'resume' }
@@ -176,7 +221,7 @@ export type MasterAction =
   | { type: 'setRules'; rules: Partial<Rules> }
   | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null; report?: string | null }
   | { type: 'refuseReport'; id: string }
-  | { type: 'notify'; to: string; text: string }
+  | { type: 'notify'; to: string; text: string; photo?: string | null }
   | { type: 'shoot'; target: string; by?: string; place?: string; time?: number }
   | { type: 'publish'; title: string; text: string }
   | { type: 'editBulletin'; id: string; patch: { title?: string; text?: string; place?: string; publishNow?: boolean } }
@@ -192,6 +237,7 @@ export type MasterAction =
   | { type: 'hintSpy'; text: string }
   | { type: 'removeChat'; seq: number }
   | { type: 'blockWords'; id: string; blocked: boolean }
+  | { type: 'undo' }
   | { type: 'log'; text: string };
 
 /** L'unica azione che spetta a tutti. */

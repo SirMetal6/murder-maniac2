@@ -17,7 +17,15 @@
   --role-celebrita: #e39bff;
   --role-sindaco: #8fa9ff;
   --role-superstite: #6fdcf5;
+  --role-medico: #ffa39e;
+  --role-becchino: #a9bd9c;
+  --role-giornalista: #f0ddae;
+  --role-sensitiva: #42d1c6;
+  --role-gatto: #ffe873;
+  --role-giullare: #c3ea45;
   --role-maniac: #cb1428;
+  --role-ventriloquo: #96209f;
+  --role-sabotatore: #a8400a;
 
   --sans: 'Archivo Variable', system-ui, sans-serif;
   --mono: 'Courier Prime', 'Courier New', monospace;

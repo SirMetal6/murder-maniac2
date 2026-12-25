@@ -24,13 +24,18 @@ const problems = [];
     await page.evaluate(() => document.fonts.ready);
     if (shots && zoom === 1) {
       if (!reduced) await page.waitForTimeout(1200);
-      await page.screenshot({ path: path.join(shots, `${hash ? 'entra' : 'home'}-${width}.png`) });
+      await page.screenshot({ path: path.join(shots, `${hash.slice(2) || 'home'}-${width}.png`) });
     }
     if (!hash) {
       if ((await page.locator('.hero').evaluate((e) => getComputedStyle(e).backgroundColor)) !== 'rgb(203, 20, 40)') fail('la copertina non è rossa');
-      await page.getByRole('button', { name: 'Spegni la luce' }).click();
-      if (shots && zoom === 1) await page.screenshot({ path: path.join(shots, `home-${width}-buio.png`) });
-      await page.waitForFunction(() => document.querySelector('.lineup .dead') && !document.querySelector('.dark'));
+      const role = await page.locator('.roles-box h3').innerText();
+      await page.getByRole('button', { name: 'Pesca un ruolo' }).click();
+      if ((await page.locator('.card').count()) !== 1 || (await page.locator('.roles-box h3').innerText()) === role) fail('pescare un ruolo non funziona');
+      // Le tre schede hanno la stessa misura e il disegno della stessa grandezza.
+      if (zoom === 1) {
+        const sizes = await page.locator('.facts li').evaluateAll((l) => l.map((e) => [e, e.querySelector('svg')].map((x) => { const r = x.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }).join(' ')));
+        if (new Set(sizes).size !== 1) fail(`schede diverse: ${sizes.join(' | ')}`);
+      }
     }
     const found = await page.evaluate(() => {
       const out = [];
@@ -64,8 +69,9 @@ const problems = [];
     check(320), check(390), check(1280),
     check(320, { zoom: 2 }), check(390, { zoom: 2 }),
     check(390, { hash: '#/entra' }), check(320, { hash: '#/entra', zoom: 2 }),
+    check(390, { hash: '#/novita' }), check(320, { hash: '#/novita', zoom: 2 }),
   ]);
-  // Con le animazioni attive: tutto entra in scena e le carte scorrono solo di lato.
+  // Con le animazioni attive: tutto entra in scena .
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(url);
   // La presentazione avanza da sola, si ferma e si sfoglia.
@@ -79,12 +85,8 @@ const problems = [];
     if (shots) { await page.waitForTimeout(4200); await page.locator('.story-box').screenshot({ path: path.join(shots, `scena-${i}.png`) }); }
   }
   if (!(await page.locator('.story-text', { hasText: '6 di 6' }).count())) problems.push('la presentazione non arriva in fondo');
-  for (const id of ['.deck', '.rules ol', '.weapons ul', '.facts ul', '.finale .btn']) {
+  for (const id of ['.rules ol', '.weapons ul', '.facts ul', '.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
-    if (id === '.deck') {
-      await page.locator(id).evaluate((e) => (e.scrollTop = 50));
-      if (await page.locator(id).evaluate((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'hidden')) problems.push('le carte scorrono in verticale');
-    }
     for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }
   }
   await page.evaluate(() => scrollTo(0, 1e6));
@@ -93,6 +95,6 @@ const problems = [];
   if (waiting) problems.push(`${waiting} elementi non entrano mai in scena`);
   await browser.close();
   await server.close();
-  console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 8 controlli superati');
+  console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 10 controlli superati');
   process.exit(problems.length ? 1 : 0);
 })();

@@ -103,10 +103,11 @@ export function RankingPage() {
           <section aria-labelledby="punti">
             <h2 id="punti">Come si fanno i punti</h2>
             <dl className="scoring">
-              <div><dt>La tua squadra vince</dt><dd>+{POINTS.win}</dd></div>
+              <div><dt>La tua fazione vince</dt><dd>+{POINTS.win}</dd></div>
               <div><dt>Lo Sceriffo colpisce un Maniac</dt><dd>+{POINTS.hit}</dd></div>
               <div><dt>Arrivi in vita alla fine</dt><dd>+{POINTS.alive}</dd></div>
               <div><dt>Voti contro un vero Maniac</dt><dd>+{POINTS.vote}</dd></div>
+              <div><dt>Da fantasma indovini un Maniac</dt><dd>+{POINTS.bet}</dd></div>
               <div><dt>Commetti un delitto</dt><dd>+{POINTS.kill}</dd></div>
             </dl>
           </section>

@@ -190,3 +190,18 @@ Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di
 - **Link e QR:** nome e codice stanno dopo `#`, quindi non arrivano ai server. Si vedono solo quando il codice viene creato. Si entra con un tocco di conferma e l'indirizzo viene ripulito.
 - **Notifiche:** proposte una volta per telefono, al primo ingresso.
 - **Mastermind:** ogni sezione ha il colore di un personaggio, con i numeri che contano e le cose da fare.
+
+## Aggiunte: ruoli, fazioni e Spaventi (versione 2.0)
+
+- **Fazioni:** Superstiti, Maniac, Neutrale. La propria è scritta nel fascicolo e nella scena di scoperta. L'elenco dei ruoli in partita, con quantità e poteri, è pubblico; chi li ha no.
+- **Superstiti nuovi:** Medico (ogni 24 ore protegge una persona per 12 ore, un colpo solo), Becchino (ogni 24 ore scopre il ruolo di un morto annunciato), Giornalista (un articolo anonimo), Sensitiva (ogni 24 ore: due persone sono nella stessa fazione?), Miracolato (sopravvive al primo agguato).
+- **Special Maniac:** Ventriloquo (un messaggio in chat a nome di un altro; il Mastermind vede la verità), Sabotatore (blocca un potere per 24 ore). Contano come Maniac per la vittoria e usano il canale segreto.
+- **Giullare:** vince da solo se il Tribunale lo condanna e il Giudice non lo salva. Lo si rivela a fine partita.
+- **Spaventi:** dieci scene a tutto schermo per una persona scelta, una ogni 10 minuti per ogni Maniac. Mai lampeggianti, si chiudono con un tocco; con "riduci movimento" sono ferme. Il Mastermind può vietarli.
+- **Avatar:** 22 cappelli, 22 capelli, 20 occhi, 20 bocche, 20 vestiti, 8 sfondi. Non cambiano la figura del ruolo.
+- **Fantasmi:** una scommessa su chi è un Maniac, un punto se indovinata. Il proprio assassino non vale.
+- **Mastermind:** foto indizio nelle notifiche (rimpicciolite sul telefono, quindi senza posizione; indirizzo casuale), annullamento delle ultime dieci mosse, copia di sicurezza cifrata senza foto, blocchi apribili, Intelligence con gli stessi colori dei giocatori.
+- **Fine partita:** premi, film dei delitti, chi era chi.
+- **Novità immediate:** un canale Supabase Realtime dice solo "guarda", senza contenuti. L'app rallenta il controllo periodico solo dopo aver ricevuto un avviso vero.
+- **Versione nuova:** l'app confronta `version.json` e propone di aggiornare.
+- **Moduli:** l'invio parte dal tocco e non dal browser, perché i riquadri di anteprima possono bloccare i moduli.

@@ -26,6 +26,23 @@ try {
   console.error('Controllo a ogni minuto non attivo:', error);
 }
 
+// Avvisi immediati alle app aperte. Se mancano le chiavi, le app continuano a controllare da sole.
+const [base, anon, service] = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'].map((k) => Deno.env.get(k) ?? '');
+const live = base && anon && service ? {
+  url: `${base.replace(/^http/, 'ws')}/realtime/v1/websocket`,
+  key: anon,
+  ping: async (topic: string) => {
+    const res = await fetch(`${base}/realtime/v1/api/broadcast`, {
+      method: 'POST',
+      headers: { apikey: service, authorization: `Bearer ${service}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ messages: [{ topic, event: 'novita', payload: {}, private: false }] }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    await res.body?.cancel();
+    if (!res.ok) throw new Error(`Avviso immediato non riuscito: ${res.status}`);
+  },
+} : undefined;
+
 declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void } | undefined;
 
 Deno.serve(
@@ -34,6 +51,8 @@ Deno.serve(
     masterPassword: Deno.env.get('MASTER_PASSWORD') ?? '',
     pepper: need('CODE_PEPPER'),
     timer: () => timer,
+    address: base && `${base}/functions/v1/api`,
+    live,
     later: (work) => (typeof EdgeRuntime === 'undefined' ? work : EdgeRuntime.waitUntil(work)),
   }),
 );

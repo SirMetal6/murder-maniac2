@@ -15,10 +15,20 @@ type Options = {
   later?: (work: Promise<unknown>) => void | Promise<unknown>;
   /** Vero se il controllo a ogni minuto è attivo. */
   timer?: () => boolean;
+  /** L'indirizzo pubblico di questa funzione, per le foto nelle notifiche. */
+  address?: string;
+  /** Avvisa le app aperte che c'è una novità; "live" dice loro dove ascoltare. */
+  live?: { url: string; key: string; ping: (topic: string) => Promise<unknown> };
 };
+/** Dove l'app ascolta le novità: il canale dice solo "guarda", mai cosa. */
+export type Live = { url: string; key: string; topic: string };
 export type NewCode = { id: string; name: string; code: string };
-export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[]; ranking?: Ranking; pushKey?: string; timer?: boolean };
+export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[]; ranking?: Ranking; pushKey?: string; timer?: boolean; live?: Live | null; photo?: string; backup?: Backup };
+/** Copia di sicurezza: il contenuto è cifrato, perché dentro ci sono appunti e messaggi privati. */
+export type Backup = { app: 'murder-maniac'; at: number; name: string; data: string };
 
+/** Azioni che agli altri non cambiano nulla. */
+const SILENT = ['seen', 'notes', 'mark', 'addAlibi', 'removeAlibi', 'lastWords', 'log'];
 const WINDOW = 15 * MIN;
 const SESSION = 30 * DAY;
 const MAX_FAILS = 5;
@@ -28,7 +38,7 @@ const MAX_FAILS_ANYWHERE = 30;
 const headers = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'POST, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
   'cache-control': 'no-store',
   'content-type': 'application/json; charset=utf-8',
 };
@@ -42,7 +52,7 @@ const newCode = () => String(Math.floor(secureRandom() * 1_000_000)).padStart(6,
 
 const SITE = 'https://sirmetal6.github.io/murder-maniac2/';
 
-export function createApi({ store, masterPassword: savedPassword, pepper, now = Date.now, send = webPush(SITE), later = (work) => work, timer = () => false }: Options) {
+export function createApi({ store, masterPassword: savedPassword, pepper, now = Date.now, send = webPush(SITE), later = (work) => work, timer = () => false, address = '', live }: Options) {
   // Copiando la password è facile portarsi dietro uno spazio o un a capo.
   const masterPassword = savedPassword.trim();
   const key = crypto.subtle.importKey('raw', new TextEncoder().encode(pepper), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -50,10 +60,13 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
   const codeHash = (id: string, code: string) => sign(`code:${id}:${code}`);
   // Cambiare password cambia questa firma, quindi chiude le vecchie sessioni.
   const masterMark = async () => `master:${await sign(`master:${masterPassword}`)}`;
+  const topic = async () => `murder-${(await sign('live')).slice(0, 32)}`;
+  const ping = async () => live && later(live.ping(await topic()).catch((e) => console.error(e)));
+  const box = async () => crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`backup:${pepper}`)), 'AES-GCM', false, ['encrypt', 'decrypt']);
   const context = (): Ctx => ({ now: now(), random: secureRandom, id: () => randomHex(6) });
 
   /** Legge, cambia e salva; se qualcun altro ha scritto nel frattempo riprova da capo. */
-  async function update(change: (g: Game) => Game): Promise<Game> {
+  async function update(change: (g: Game) => Game, silent = false): Promise<Game> {
     for (let i = 0; i < 12; i++) {
       const row = await store.load();
       if (!row) {
@@ -68,6 +81,7 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
       const archive = next.status === 'ended' && next.matchId ? { put: record(next) } : row.state.status === 'ended' && next.status === 'running' ? { drop: next.matchId! } : {};
       if (await store.save(row.version, next, archive)) {
         if (notices.length) await later(deliver(notices).catch((e) => console.error(e)));
+        if (!silent) await ping();
         return next;
       }
       await new Promise((r) => setTimeout(r, Math.random() * 20 * (i + 1)));
@@ -84,7 +98,7 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
     const [keys, master] = [await pushKeys(), await masterMark()];
     const jobs = notices.flatMap((n) => {
       const mine = (who: string) => (n.to === 'master' ? who === master : n.to === 'players' ? who.startsWith('player:') : who === `player:${n.to}`);
-      return devices.filter((d) => mine(d.who)).map((d) => ({ d, message: JSON.stringify({ title: n.title, body: n.body }) }));
+      return devices.filter((d) => mine(d.who)).map((d) => ({ d, message: JSON.stringify({ title: n.title, body: n.body, ...(n.photo && address ? { image: `${address}?foto=${n.photo}` } : {}) }) }));
     });
     await Promise.all(jobs.map(async ({ d, message }) => {
       const result = await send(d, message, keys).catch(() => 'failed' as const);
@@ -150,6 +164,53 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
     return reply(200, { token, view: await view(g, actor) });
   }
 
+  const b64 = (bytes: Uint8Array) => {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return btoa(s);
+  };
+  const bytesOf = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  async function photo(id: string) {
+    const data = /^[0-9a-f]{32}$/.test(id) ? await store.photo(id) : null;
+    if (!data) return new Response(null, { status: 404, headers });
+    return new Response(bytesOf(data), { headers: { ...headers, 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=2592000, immutable', 'x-content-type-options': 'nosniff' } });
+  }
+
+  async function addPhoto(data: unknown) {
+    // Solo JPEG: i primi byte devono essere quelli giusti.
+    if (typeof data !== 'string' || !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new GameError('Foto non valida.');
+    const id = randomHex(16);
+    await store.addPhoto(id, now(), data);
+    return reply(200, { photo: id });
+  }
+
+  async function backup() {
+    const g = await current();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const secret = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await box(), new TextEncoder().encode(JSON.stringify(g))));
+    return reply(200, { backup: { app: 'murder-maniac', at: now(), name: g.name, data: `${b64(iv)}.${b64(secret)}` } });
+  }
+
+  async function restore(file: unknown) {
+    let saved: Game;
+    try {
+      const [iv, secret] = (file as Backup).data.split('.').map(bytesOf);
+      saved = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await box(), secret)));
+    } catch {
+      throw new GameError('Questo file non è una copia di Murder Maniac, o è rovinato.');
+    }
+    const g = await update((live) => {
+      const next = structuredClone(saved);
+      next.outbox = [];
+      next.ops = live.ops;
+      // I telefoni devono rileggere le chat da capo.
+      if (next.chat) next.chat.rev = Math.max(next.chat.rev, live.chat?.rev ?? 0) + 1;
+      return next;
+    });
+    return reply(200, { view: await view(g, { kind: 'master' }) });
+  }
+
   /** I codici nascono qui: al motore arrivano solo le impronte. */
   async function prepare(raw: Record<string, unknown>): Promise<{ action: Action; codes?: NewCode[]; closes?: string }> {
     if (raw.type === 'addPlayers') {
@@ -181,7 +242,8 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
       const next = apply(game, actor, action, context());
       next.ops = [...next.ops, op].slice(-200);
       return next;
-    });
+    }, SILENT.includes(String(raw.type)));
+    if (action.type === 'reset' && !repeated) await store.dropPhotos();
     if (closes) await store.dropSessionsOf(`player:${closes}`);
     if (codes && !repeated) for (const c of codes) c.name = g.players.find((p) => p.id === c.id)!.name;
     return reply(200, { view: await view(g, actor, body.chat), ...(codes && !repeated ? { codes } : {}) });
@@ -189,10 +251,18 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
 
   return async (req: Request): Promise<Response> => {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+    if (req.method === 'GET') {
+      try {
+        return await photo(new URL(req.url).searchParams.get('foto') ?? '');
+      } catch (error) {
+        console.error(error);
+        return new Response(null, { status: 500, headers });
+      }
+    }
     if (req.method !== 'POST') return reply(405, { error: 'Metodo non valido.' });
     try {
       const text = await req.text();
-      if (text.length > 50_000) return reply(413, { error: 'Richiesta troppo lunga.' });
+      if (text.length > 8_000_000) return reply(413, { error: 'Richiesta troppo lunga.' });
       let body: Record<string, unknown>;
       try {
         body = JSON.parse(text);
@@ -200,6 +270,8 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
         return reply(400, { error: 'Richiesta non valida.' });
       }
       if (!body || typeof body !== 'object') return reply(400, { error: 'Richiesta non valida.' });
+      // Solo foto e copie di sicurezza possono essere grandi.
+      if (text.length > (body.type === 'photo' ? 700_000 : body.type === 'restore' ? 8_000_000 : 50_000)) return reply(413, { error: 'File troppo grande.' });
       if (body.type === 'login') return await login(req, body);
       if (body.type === 'ranking') return reply(200, { ranking: ranking(await store.matches()) });
       // Chiamata ogni minuto dal database: applica le scadenze e fa partire le notifiche.
@@ -217,6 +289,16 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
       if (me.actor.kind === 'player') {
         const { id } = me.actor;
         if (!(await store.load())?.state.players.some((p) => p.id === id)) return reply(401, { error: 'Non fai più parte della partita.' });
+      }
+      if (body.type === 'live' && body.prova && me.actor.kind === 'master' && live) {
+        await live.ping(await topic());
+        return reply(200, {});
+      }
+      if (body.type === 'live') return reply(200, { live: live ? { url: live.url, key: live.key, topic: await topic() } : null });
+      if (['photo', 'backup', 'restore'].includes(String(body.type))) {
+        if (me.actor.kind !== 'master') throw new GameError('Solo il Mastermind può farlo.');
+        if (body.type === 'photo') return await addPhoto(body.data);
+        return body.type === 'backup' ? await backup() : await restore(body.file);
       }
       if (body.type === 'pushKey') return reply(200, { pushKey: (await pushKeys()).publicKey });
       if (body.type === 'subscribe') {

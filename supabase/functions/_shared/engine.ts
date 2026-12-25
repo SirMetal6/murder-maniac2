@@ -1,5 +1,9 @@
+import { AVATAR, PARTS, type Avatar } from './avatar.ts';
 import { INTEL } from './intel.ts';
+import { FACTION, isManiac, ROLE_IDS } from './roles.ts';
+import { SCARES } from './scares.ts';
 import type { Action, Actor, Ballot, Bulletin, ChatAction, Ctx, Game, IntelId, MasterAction, Message, Notice, Player, PlayerAction, Power, RoleId, Rules } from './types.ts';
+import { changes, revert } from './undo.ts';
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -11,8 +15,11 @@ const stop = (message: string): never => {
   throw new GameError(message);
 };
 
-const ROLE_IDS: RoleId[] = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'maniac'];
-const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'withdrawTribunal', 'withdrawIntel', 'seen', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout', 'fire', 'useVeto'];
+const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'withdrawTribunal', 'withdrawIntel', 'seen', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout', 'fire', 'useVeto', 'protect', 'exhume', 'sense', 'article', 'mimic', 'sabotage', 'scare', 'bet', 'react', 'avatar'];
+const REACTIONS = ['shock', 'liar', 'eyes'];
+/** Quanto dura la protezione del Medico, e quanto si aspetta tra uno spavento e l'altro. */
+export const SHIELD = 12 * HOUR;
+export const SCARE_WAIT = 10 * MIN;
 const MARKS = ['sospetto', 'innocente', 'dubbio'];
 export const BLACKOUT = 30 * MIN;
 const CHAT_KEPT = 200;
@@ -27,7 +34,7 @@ export const newGame = (): Game => ({
   winner: null,
   pausedAt: null,
   endsAt: null,
-  rules: { missingIsInnocent: false, openVote: false, curfew: false, curfewFrom: '00:00', curfewTo: '08:00', threshold: 2, cooldown: false, chat: true, blackout: true },
+  rules: { missingIsInnocent: false, openVote: false, curfew: false, curfewFrom: '00:00', curfewTo: '08:00', threshold: 2, cooldown: false, chat: true, blackout: true, scares: true },
   players: [],
   kills: 0,
   lastKillAt: null,
@@ -42,16 +49,24 @@ export const newGame = (): Game => ({
   intelAt: null,
   intelUsed: [],
   spy: [],
+  shields: [],
+  jesters: [],
+  letters: [],
+  undo: [],
   log: [],
   ops: [],
 });
 
 /** Composizione bilanciata per qualsiasi numero di giocatori. */
 export function suggestRoles(n: number): Record<RoleId, number> {
-  const counts: Record<RoleId, number> = { sceriffo: 0, giudice: 0, spia: 0, celebrita: 0, sindaco: 0, superstite: 0, maniac: 0 };
-  counts.maniac = n < 8 ? 1 : n < 12 ? 2 : n < 18 ? 3 : Math.floor(n / 5);
-  let left = n - counts.maniac;
-  for (const role of ['sceriffo', 'spia', 'giudice', 'sindaco', 'celebrita'] as const) {
+  const counts = Object.fromEntries(ROLE_IDS.map((id) => [id, 0])) as Record<RoleId, number>;
+  const team = n < 8 ? 1 : n < 12 ? 2 : n < 18 ? 3 : Math.floor(n / 5);
+  counts.ventriloquo = n >= 12 ? 1 : 0;
+  counts.sabotatore = n >= 16 ? 1 : 0;
+  counts.maniac = team - counts.ventriloquo - counts.sabotatore;
+  counts.giullare = n >= 10 ? 1 : 0;
+  let left = n - team - counts.giullare;
+  for (const role of ['sceriffo', 'spia', 'giudice', 'sindaco', 'celebrita', 'medico', 'sensitiva', 'gatto', 'becchino', 'giornalista'] as const) {
     if (left > (n < 8 ? 2 : 1)) {
       counts[role] = 1;
       left--;
@@ -96,9 +111,15 @@ export const quorum = (g: Game, now: number) => Math.floor(g.players.filter((p) 
 /** Il Blackout in corso, se c'è. */
 export const darkness = (g: Game, now: number) => (g.blackout && g.status === 'running' && g.blackout.until > clock(g, now) ? g.blackout : null);
 
+/** Gli Special Maniac hanno già il loro potere: Blackout e Occultamento vanno ai Maniac base, se ce ne sono. */
+const holders = (g: Game) => {
+  const plain = g.players.filter((p) => p.role === 'maniac');
+  return plain.length ? plain : g.players.filter(isManiac);
+};
+
 /** Chi tiene i poteri. Un Maniac solo li ha entrambi; in due o più ne hanno uno a testa, e gli altri nessuno. */
 export function powers(g: Game): Record<Power, string | null> {
-  const team = g.players.filter((p) => p.role === 'maniac').map((p) => p.id);
+  const team = holders(g).map((p) => p.id);
   const kept = (id?: string | null) => (id && team.includes(id) ? id : null);
   if (team.length < 2) return { blackout: team[0] ?? null, conceal: team[0] ?? null };
   const [first, second] = [kept(g.powers?.blackout), kept(g.powers?.conceal)];
@@ -107,7 +128,7 @@ export function powers(g: Game): Record<Power, string | null> {
 }
 export const powersOf = (g: Game, p: Player) => (Object.entries(powers(g)) as [Power, string | null][]).filter(([, id]) => id === p.id).map(([power]) => power);
 function dealPowers(g: Game, ctx: Ctx) {
-  const team = g.players.filter((p) => p.role === 'maniac').map((p) => p.id);
+  const team = holders(g).map((p) => p.id);
   const i = Math.floor(ctx.random() * team.length);
   const step = team.length > 1 ? 1 + Math.floor(ctx.random() * (team.length - 1)) : 0;
   g.powers = { blackout: team[i], conceal: team[(i + step) % team.length] };
@@ -115,11 +136,20 @@ function dealPowers(g: Game, ctx: Ctx) {
 
 export const canBlackout = (g: Game, p: Player) => powers(g).blackout === p.id && p.alive && !g.blackout && g.rules.blackout !== false && g.status === 'running';
 
-export const canShoot = (g: Game, p: Player) => p.role === 'sceriffo' && p.alive && !p.abilityUsed && g.status === 'running';
+/** Il Sabotatore ha messo fuori uso il potere. */
+/** L'ora del delitto arriva senza secondi: nello stesso minuto vince la protezione. */
+export const covers = (s: { at: number; until: number }, time: number) => s.at < time + MIN && s.until > time;
+const shieldAt = (g: Game, id: string, time: number) => (g.shields ?? []).find((x) => x.target === id && covers(x, time));
+export const isBlocked = (g: Game, p: Player, now: number) => (p.blockedUntil ?? 0) > clock(g, now);
+/** Quando torna un potere che si usa ogni 24 ore; null se è pronto. */
+export const readyAt = (g: Game, p: Player, now: number) => (p.usedAt !== undefined && p.usedAt + DAY > clock(g, now) ? p.usedAt + DAY : null);
+export const scareAt = (g: Game, p: Player, now: number) => (p.scaredAt !== undefined && p.scaredAt + SCARE_WAIT > clock(g, now) ? p.scaredAt + SCARE_WAIT : null);
+
+export const canShoot = (g: Game, p: Player, now: number) => p.role === 'sceriffo' && p.alive && !p.abilityUsed && g.status === 'running' && !isBlocked(g, p, now);
 /** Il Giudice può salvare anche sé stesso, se è lui il condannato. */
-export const canVeto = (g: Game, p: Player) => {
+export const canVeto = (g: Game, p: Player, now: number) => {
   const { last } = g.tribunal;
-  return g.status === 'running' && !!last?.condemned && !last.vetoed && !last.final && p.role === 'giudice' && !p.abilityUsed && (p.alive || p.id === last.condemned);
+  return g.status === 'running' && !!last?.condemned && !last.vetoed && !last.final && p.role === 'giudice' && !p.abilityUsed && !isBlocked(g, p, now) && (p.alive || p.id === last.condemned);
 };
 
 /** Quando si potrà chiedere un'altra regola; null se si può già. Le partite vecchie lo ricavano dal bollettino. */
@@ -130,7 +160,7 @@ export function intelFreeAt(g: Game, now: number) {
 
 /** Chi può aver commesso un delitto adesso, secondo ruolo e regole dell'Intelligence. */
 export const canReport = (g: Game, p: Player, now: number) =>
-  p.alive ? p.role === 'maniac' || hasIntel(g, 'marziale', now) : p.role === 'maniac' && hasIntel(g, 'spettro', now);
+  p.alive ? isManiac(p) || hasIntel(g, 'marziale', now) : isManiac(p) && hasIntel(g, 'spettro', now);
 
 const note = (g: Game, ctx: Ctx, text: string, at = ctx.now) => {
   g.log.push({ id: ctx.id(), at, text });
@@ -141,8 +171,8 @@ const bulletin = (g: Game, ctx: Ctx, b: Partial<Bulletin> & Pick<Bulletin, 'kind
   g.bulletins.push({ id: ctx.id(), publishAt: ctx.now, text: '', victim: null, weapon: '', place: '', time: null, polluted: false, curfew: false, showWeapon: false, showTime: false, killer: null, announced: false, ...b });
 };
 
-const tell = (g: Game, to: Notice['to'], title: string, body: string) => {
-  g.outbox.push({ to, title, body: body.length > 160 ? `${body.slice(0, 157)}…` : body });
+const tell = (g: Game, to: Notice['to'], title: string, body: string, photo?: string) => {
+  g.outbox.push({ to, title, body: body.length > 160 ? `${body.slice(0, 157)}…` : body, ...(photo ? { photo } : {}) });
 };
 /** Uguale per vittime e Spia: chi sbircia lo schermo non capisce di cosa si tratta. */
 const tellSecret = (g: Game, id: string) => tell(g, id, 'C’è una novità per te', 'Apri l’app quando nessuno guarda.');
@@ -168,21 +198,27 @@ function closeTribunal(g: Game, ctx: Ctx, at: number) {
   const top = tally.filter((x) => x.votes === tally[0].votes).map((x) => x.target);
   let chosen: string | null = top.length === 1 ? top[0] : null;
   if (top.length > 1) {
-    const judge = g.players.find((p) => p.role === 'giudice' && g.tribunal.votes[p.id] && !g.tribunal.votes[p.id].ghost);
+    const judge = g.players.find((p) => p.role === 'giudice' && !isBlocked(g, p, at) && g.tribunal.votes[p.id] && !g.tribunal.votes[p.id].ghost);
     const pick = judge && g.tribunal.votes[judge.id].target;
     if (pick !== undefined && top.includes(pick)) chosen = pick;
   }
 
   for (const [id, b] of entries) {
     const voter = g.players.find((p) => p.id === id);
-    if (voter && voter.role !== 'maniac' && !b.ghost && g.players.find((p) => p.id === b.target)?.role === 'maniac') voter.goodVotes++;
+    const accused = g.players.find((p) => p.id === b.target);
+    if (voter && !isManiac(voter) && !b.ghost && isManiac(accused)) voter.goodVotes++;
+    if (accused) accused.against = (accused.against ?? 0) + b.weight;
   }
 
   const target = g.players.find((p) => p.id === chosen);
   const pending = g.bulletins.find((b) => b.victim === chosen && b.kind === 'crime' && b.publishAt > at);
   const condemned = target?.alive ? target.id : null;
   if (target && !target.alive && pending) pending.publishAt = at;
-  if (condemned) target!.alive = false;
+  if (condemned) {
+    target!.alive = false;
+    // Era quello che voleva: la partita degli altri continua, senza saperlo.
+    if (target!.role === 'giullare') g.jesters = [...(g.jesters ?? []), target!.id];
+  }
 
   g.tribunal = {
     open: false,
@@ -260,7 +296,7 @@ const find = (g: Game, id: unknown): Player => g.players.find((p) => p.id === id
 const threadKey = (m: { by: string; to?: string }) => (!m.to ? 'all' : m.to === 'maniac' ? 'maniac' : [m.by, m.to].sort().join());
 
 /** Quali messaggi può leggere un giocatore, o il Mastermind se manca. */
-export const mayRead = (m: Message, me?: Player) => !m.to || (m.to === 'maniac' ? !me || me.role === 'maniac' : !!me && (m.by === me.id || m.to === me.id));
+export const mayRead = (m: Message, me?: Player) => !m.to || (m.to === 'maniac' ? !me || isManiac(me) : !!me && (m.by === me.id || m.to === me.id));
 
 /** Dopo un cambio di ruolo i telefoni ricaricano solo ciò che possono ancora leggere. */
 const reloadChats = (g: Game) => {
@@ -274,7 +310,7 @@ function chat(g: Game, actor: Actor, a: ChatAction, ctx: Ctx) {
   const friend = to && !secret ? find(g, to) : null;
   if (friend && !me) stop('Per scrivere a una persona sola usa la notifica.');
   if (friend && friend === me) stop('Non puoi scrivere a te stesso.');
-  if (secret && me && me.role !== 'maniac') stop('Accesso negato.');
+  if (secret && me && !isManiac(me)) stop('Accesso negato.');
   if (me) {
     if (g.rules.chat === false) stop('Il Mastermind ha chiuso la chat.');
     if (g.status === 'running') {
@@ -294,7 +330,7 @@ function chat(g: Game, actor: Actor, a: ChatAction, ctx: Ctx) {
   const thread = c.messages.filter((m) => threadKey(m) === key);
   if ((thread.at(-1)?.at ?? 0) < ctx.now - (to ? 10 : 30) * MIN) {
     if (friend) tell(g, friend.id, 'Messaggio privato', 'Qualcuno ti ha scritto. Apri l’app.');
-    else if (secret) for (const p of g.players) { if (p.role === 'maniac' && p.id !== by) tellSecret(g, p.id); }
+    else if (secret) for (const p of g.players) { if (isManiac(p) && p.id !== by) tellSecret(g, p.id); }
     else for (const id of ['master', ...g.players.map((p) => p.id)]) if (id !== by) tell(g, id, 'Si parla in chat', 'Entra e leggi cosa dicono.');
   }
   c.messages.push(message);
@@ -303,7 +339,8 @@ function chat(g: Game, actor: Actor, a: ChatAction, ctx: Ctx) {
 }
 
 export function apply(game: Game, actor: Actor, action: Action, ctx: Ctx): Game {
-  const g = structuredClone(settle(game, ctx.now, ctx));
+  const before = settle(game, ctx.now, ctx);
+  const g = structuredClone(before);
   const forPlayers = PLAYER_ACTIONS.includes(action?.type);
   if (action?.type === 'chat') chat(g, actor, action, ctx);
   else if (actor.kind === 'master') {
@@ -314,7 +351,38 @@ export function apply(game: Game, actor: Actor, action: Action, ctx: Ctx): Game 
     asPlayer(g, find(g, actor.id), action as PlayerAction, ctx);
   }
   announce(g, ctx.now);
+  const label = moveName(before, action);
+  const list = label ? changes(before, g) : [];
+  if (action.type === 'reset' || action.type === 'start' || action.type === 'assignRoles') g.undo = [];
+  else if (list.length) g.undo = [...(g.undo ?? []), { label, at: ctx.now, list }].slice(-10);
   return g;
+}
+
+/** Il nome delle mosse che si possono annullare; vuoto per le altre. */
+function moveName(g: Game, a: Action): string {
+  const name = (id: unknown) => g.players.find((p) => p.id === id)?.name ?? '?';
+  const title = (id: unknown) => g.bulletins.find((b) => b.id === id)?.title ?? '?';
+  switch (a.type) {
+    case 'crime': return `delitto di ${name(a.victim)}`;
+    case 'fire': case 'shoot': return `sparo a ${name(a.target)}`;
+    case 'useVeto': case 'veto': return 'veto del Giudice';
+    case 'editPlayer': return `modifica a ${name(a.id)}`;
+    case 'removePlayer': return `${name(a.id)} tolto dalla partita`;
+    case 'publish': return `bollettino “${a.title}”`;
+    case 'editBulletin': return `modifica a “${title(a.id)}”`;
+    case 'removeBulletin': return `“${title(a.id)}” cancellato`;
+    case 'refuseReport': return 'segnalazione rifiutata';
+    case 'openTribunal': return 'apertura del Tribunale';
+    case 'closeTribunal': return 'chiusura del Tribunale';
+    case 'clearVotes': return 'voti azzerati';
+    case 'endBlackout': return 'fine del Blackout';
+    case 'addIntel': return 'regola dell’Intelligence';
+    case 'removeIntel': return 'regola tolta';
+    case 'setRules': return 'cambio di regole';
+    case 'setTimer': return 'cambio del tempo';
+    case 'end': return 'fine della partita';
+    default: return '';
+  }
 }
 
 function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
@@ -326,6 +394,11 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   if (a.type === 'seen') {
     if (!Array.isArray(a.ids) || a.ids.length > 50 || a.ids.some((id) => typeof id !== 'string' || id.length > 80)) stop('Scena non valida.');
     me.seen = [...new Set([...(me.seen ?? []), ...a.ids])].slice(-300);
+    return;
+  }
+  if (a.type === 'avatar') {
+    if (!me.alive && g.status === 'running') stop('I fantasmi non si cambiano d’abito.');
+    me.avatar = Object.fromEntries(PARTS.map((k) => [k, whole(a.avatar?.[k], 0, AVATAR[k] - 1, 'avatar')])) as Avatar;
     return;
   }
   if (a.type === 'mark') {
@@ -360,11 +433,13 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (g.tribunal.votes[me.id]) stop('Hai già votato.');
     if (a.type === 'abstain') {
       if (me.role !== 'sindaco' || ghost) stop('Solo il Sindaco può mettere da parte il voto.');
+      if (isBlocked(g, me, ctx.now)) stop('Il tuo potere è fuori uso: qualcuno lo ha sabotato.');
       me.reserve++;
       g.tribunal.votes[me.id] = { target: null, weight: 0, stored: true, ghost };
       return;
     }
     const use = whole(a.use ?? 0, 0, 1000, 'voti di riserva');
+    if (use > 0 && isBlocked(g, me, ctx.now)) stop('Il tuo potere è fuori uso: qualcuno lo ha sabotato.');
     if (use > 0 && (me.role !== 'sindaco' || ghost || use > me.reserve)) stop('Non hai abbastanza voti da parte.');
     if (a.target !== null) {
       const target = find(g, a.target);
@@ -376,14 +451,16 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     return;
   }
 
+  const mine = ['fire', 'useVeto', 'askMaster', 'protect', 'exhume', 'sense', 'article', 'mimic', 'sabotage'].includes(a.type);
+  if (mine && isBlocked(g, me, ctx.now)) stop('Il tuo potere è fuori uso: qualcuno lo ha sabotato.');
   if (a.type === 'fire') {
-    if (!canShoot(g, me)) stop('Non hai un colpo da sparare.');
+    if (!canShoot(g, me, ctx.now)) stop('Non hai un colpo da sparare.');
     shoot(g, me, a, ctx);
     tell(g, 'master', 'Uno sparo in città', 'Lo Sceriffo ha premuto il grilletto.');
     return;
   }
   if (a.type === 'useVeto') {
-    if (!canVeto(g, me)) stop('Non c’è una condanna che puoi annullare.');
+    if (!canVeto(g, me, ctx.now)) stop('Non c’è una condanna che puoi annullare.');
     veto(g, me, ctx);
     tell(g, 'master', 'Condanna annullata', 'Il Giudice ha usato il veto.');
     return;
@@ -395,8 +472,8 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (victim === me) stop('La vittima non puoi essere tu.');
     if (!seemsAlive(g, victim, ctx.now)) stop(`${victim.name} è già un fantasma.`);
     const list = (g.reports ??= []);
-    if (list.some((r) => r.status === 'waiting' && (r.by === me.id || (r.victim === victim.id && me.role === 'maniac' && g.players.find((p) => p.id === r.by)?.role === 'maniac')))) stop('C’è già una segnalazione in attesa.');
-    if (a.pollute && me.role !== 'maniac') stop('Solo i Maniac possono occultare le prove.');
+    if (list.some((r) => r.status === 'waiting' && (r.by === me.id || (r.victim === victim.id && isManiac(me) && isManiac(g.players.find((p) => p.id === r.by)))))) stop('C’è già una segnalazione in attesa.');
+    if (a.pollute && !isManiac(me)) stop('Solo i Maniac possono occultare le prove.');
     if (a.pollute && g.polluted) stop('L’Occultamento è già stato usato.');
     if (a.pollute && powers(g).conceal !== me.id) stop('L’Occultamento spetta a un complice.');
     list.push({ id: ctx.id(), at: ctx.now, by: me.id, victim: victim.id, weapon: clean(a.weapon, 80, 'l’arma'), place: clean(a.place, 120, 'il luogo'), time: whole(a.time, 0, ctx.now + 5 * MIN, 'ora del delitto'), pollute: !!a.pollute, status: 'waiting' });
@@ -404,7 +481,25 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     return;
   }
 
+  if (a.type === 'bet') {
+    if (me.alive) stop('Scommettono solo i fantasmi.');
+    if (isManiac(me)) stop('Tu sai già chi sono i Maniac.');
+    if (me.bet) stop('Hai già scommesso.');
+    const target = find(g, a.target);
+    if (target === me) stop('Non puoi puntare su te stesso.');
+    me.bet = target.id;
+    return;
+  }
   if (!me.alive) stop('I fantasmi tacciono.');
+  if (a.type === 'react') {
+    const b = g.bulletins.find((x) => x.id === a.id && x.publishAt <= clock(g, ctx.now)) ?? stop('Bollettino non trovato.');
+    if (a.value !== null && !REACTIONS.includes(a.value)) stop('Reazione non valida.');
+    b.reactions ??= {};
+    if (a.value === null) delete b.reactions[me.id];
+    else b.reactions[me.id] = a.value;
+    return;
+  }
+  if (POWER_ACTIONS.includes(a.type)) return power(g, me, a as PowerAction, ctx);
   if (a.type === 'withdrawTribunal') {
     if (!me.askedTribunal) stop('Non hai una richiesta da ritirare.');
     me.askedTribunal = false;
@@ -431,7 +526,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     return;
   }
   if (a.type === 'blackout') {
-    if (me.role !== 'maniac') stop('Solo i Maniac possono farlo.');
+    if (!isManiac(me)) stop('Solo i Maniac possono farlo.');
     if (g.rules.blackout === false) stop('In questa partita il Blackout è vietato.');
     if (g.blackout) stop('Il Blackout è già stato usato.');
     if (powers(g).blackout !== me.id) stop('Il Blackout spetta a un complice.');
@@ -473,6 +568,101 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   }
 }
 
+const POWER_ACTIONS = ['protect', 'exhume', 'sense', 'article', 'mimic', 'sabotage', 'scare'];
+type PowerAction = Extract<PlayerAction, { type: 'protect' | 'exhume' | 'sense' | 'article' | 'mimic' | 'sabotage' | 'scare' }>;
+
+/** I poteri dei ruoli nuovi e gli spaventi. Chi arriva qui è vivo e la partita è in corso. */
+function power(g: Game, me: Player, a: PowerAction, ctx: Ctx) {
+  const only = (role: RoleId, name: string) => me.role === role || stop(`Questo potere spetta ${name}.`);
+  const daily = () => {
+    if (readyAt(g, me, ctx.now)) stop('Hai già usato il tuo potere: torna dopo 24 ore.');
+    me.usedAt = ctx.now;
+  };
+  const once = () => {
+    if (me.abilityUsed) stop('Hai già usato il tuo potere.');
+    me.abilityUsed = true;
+  };
+  const living = (id: unknown) => {
+    const p = find(g, id);
+    if (p === me) stop('Scegli un’altra persona.');
+    if (!seemsAlive(g, p, ctx.now)) stop(`${p.name} è un fantasma.`);
+    return p;
+  };
+  switch (a.type) {
+    case 'protect': {
+      only('medico', 'al Medico');
+      const target = living(a.target);
+      daily();
+      g.shields = [...(g.shields ?? []).filter((x) => x.until > ctx.now), { by: me.id, target: target.id, at: ctx.now, until: ctx.now + SHIELD }];
+      note(g, ctx, `Il Medico, ${me.name}, protegge ${target.name}.`);
+      return;
+    }
+    case 'exhume': {
+      only('becchino', 'al Becchino');
+      const target = find(g, a.target);
+      if (seemsAlive(g, target, ctx.now)) stop(`${target.name} è in vita.`);
+      if (!target.role) stop('Questa persona non ha un ruolo.');
+      daily();
+      (me.findings ??= []).push({ id: ctx.id(), at: ctx.now, kind: 'role', who: target.id, role: target.role! });
+      return;
+    }
+    case 'sense': {
+      only('sensitiva', 'alla Sensitiva');
+      const [one, two] = [living(a.target), living(a.other)];
+      if (one === two) stop('Scegli due persone diverse.');
+      daily();
+      (me.findings ??= []).push({ id: ctx.id(), at: ctx.now, kind: 'pair', who: one.id, with: two.id, same: !!one.role && !!two.role && FACTION[one.role] === FACTION[two.role] });
+      return;
+    }
+    case 'article': {
+      only('giornalista', 'al Giornalista');
+      if (darkness(g, ctx.now)) stop('C’è un blackout: le rotative sono ferme.');
+      const text = clean(a.text, 300, 'l’articolo');
+      once();
+      bulletin(g, ctx, { kind: 'text', title: 'Edizione straordinaria', text });
+      note(g, ctx, `Il Giornalista, ${me.name}, pubblica un articolo.`);
+      return;
+    }
+    case 'mimic': {
+      only('ventriloquo', 'al Ventriloquo');
+      if (g.rules.chat === false) stop('Il Mastermind ha chiuso la chat.');
+      if (darkness(g, ctx.now)) stop('C’è un blackout: la chat non funziona.');
+      const target = living(a.target);
+      const text = clean(a.text, 300, 'il messaggio');
+      once();
+      const c = (g.chat ??= { rev: 0, seq: 0, messages: [] });
+      c.messages.push({ seq: ++c.seq, at: ctx.now, by: target.id, name: target.name, text, fake: me.id });
+      note(g, ctx, `Il Ventriloquo, ${me.name}, parla con la voce di ${target.name}.`);
+      return;
+    }
+    case 'sabotage': {
+      only('sabotatore', 'al Sabotatore');
+      const target = living(a.target);
+      if (isManiac(target)) stop(`${target.name} è dei vostri.`);
+      once();
+      target.blockedUntil = ctx.now + DAY;
+      tellSecret(g, target.id);
+      note(g, ctx, `Il Sabotatore, ${me.name}, blocca il potere di ${target.name}.`);
+      return;
+    }
+    case 'scare': {
+      if (!isManiac(me)) stop('Solo i Maniac possono spaventare.');
+      if (g.rules.scares === false) stop('In questa partita gli Spaventi sono vietati.');
+      if (!Object.hasOwn(SCARES, a.kind)) stop('Spavento non valido.');
+      const target = living(a.target);
+      if (isManiac(target)) stop(`${target.name} è dei vostri.`);
+      if (scareAt(g, me, ctx.now)) stop('Aspetta un po’ prima del prossimo spavento.');
+      me.scaredAt = ctx.now;
+      // Per chi è già morto in segreto non succede nulla, e nessuno se ne accorge.
+      if (target.alive) {
+        target.scares = [...(target.scares ?? []), { id: `scare-${ctx.id()}`, kind: a.kind, at: ctx.now }].slice(-5);
+        tell(g, target.id, ...SCARES[a.kind].push);
+      }
+      note(g, ctx, `${me.name} spaventa ${target.name}: ${SCARES[a.kind].name}.`);
+    }
+  }
+}
+
 function addIntel(g: Game, ctx: Ctx, wanted?: IntelId) {
   const active = g.intel.filter((x) => x.until === null || x.until > ctx.now);
   if (active.length && intelFreeAt(g, ctx.now)) stop(`${INTEL[active[0].id].name} resta attiva per 24 ore. Per cambiarla prima, toglila.`);
@@ -506,9 +696,9 @@ function shoot(g: Game, sheriff: Player, a: { target: string; place?: string; ti
   }
   sheriff.abilityUsed = true;
   target.alive = false;
-  if (target.role !== 'maniac') sheriff.canVote = false;
+  if (!isManiac(target)) sheriff.canVote = false;
   bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id, killer: sheriff.id, place, time, showPlace: !!place, showTime: true });
-  note(g, ctx, `${sheriff.name} spara a ${target.name}${place && `, ${place}`}${target.role === 'maniac' ? '.' : ' e perde il diritto di voto.'}`);
+  note(g, ctx, `${sheriff.name} spara a ${target.name}${place && `, ${place}`}${isManiac(target) ? '.' : ' e perde il diritto di voto.'}`);
 }
 
 function veto(g: Game, judge: Player, ctx: Ctx) {
@@ -516,6 +706,7 @@ function veto(g: Game, judge: Player, ctx: Ctx) {
   const saved = find(g, last.condemned);
   judge.abilityUsed = true;
   saved.alive = true;
+  g.jesters = (g.jesters ?? []).filter((id) => id !== saved.id);
   last.vetoed = true;
   bulletin(g, ctx, { kind: 'verdict', title: `Il Giudice salva ${saved.name}`, text: 'La condanna è annullata.' });
   note(g, ctx, `Veto del Giudice: ${saved.name} torna in vita.`);
@@ -566,6 +757,9 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
           reloadChats(g);
           // Un ruolo nuovo ha il suo potere intero.
           p.abilityUsed = false;
+          delete p.usedAt;
+          delete p.blockedUntil;
+          p.findings = [];
         }
         p.role = patch.role;
         g.matchId ??= ctx.id();
@@ -588,7 +782,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.status !== 'setup') stop('I ruoli si assegnano prima di iniziare.');
       const deck = ROLE_IDS.flatMap((role) => Array<RoleId>(whole(a.counts?.[role] ?? 0, 0, 40, 'ruoli')).fill(role));
       if (deck.length !== g.players.length) stop(`Hai scelto ${deck.length} ruoli per ${g.players.length} giocatori.`);
-      if (!a.counts.maniac) stop('Serve almeno un Maniac.');
+      if (!deck.some((role) => FACTION[role] === 'maniac')) stop('Serve almeno un Maniac.');
       for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(ctx.random() * (i + 1));
         [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -605,7 +799,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.status !== 'setup') stop('La partita è già iniziata.');
       if (g.players.length < 3) stop('Servono almeno 3 giocatori.');
       if (g.players.some((p) => !p.role)) stop('Prima assegna un ruolo a tutti.');
-      if (!g.players.some((p) => p.role === 'maniac')) stop('Serve almeno un Maniac.');
+      if (!g.players.some(isManiac)) stop('Serve almeno un Maniac.');
       const ms = duration(a.durationMs);
       if (!g.powers) dealPowers(g, ctx);
       g.status = 'running';
@@ -631,6 +825,12 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.tribunal.endsAt !== null) g.tribunal.endsAt += late;
       if (g.lastKillAt !== null) g.lastKillAt += late;
       if (g.intelAt) g.intelAt += late;
+      for (const x of g.shields ?? []) if (x.until > from) x.until += late;
+      for (const p of g.players) {
+        if (p.usedAt !== undefined) p.usedAt += late;
+        if (p.scaredAt !== undefined) p.scaredAt += late;
+        if (p.blockedUntil && p.blockedUntil > from) p.blockedUntil += late;
+      }
       for (const b of g.bulletins) {
         if (b.publishAt > from) b.publishAt += late;
         if (b.due && b.due > from) b.due += late;
@@ -661,14 +861,14 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       return;
     case 'reset': {
       if (typeof a.confirm !== 'string' || nameKey(a.confirm) !== nameKey(g.name)) stop('Il nome della partita non corrisponde.');
-      const players = g.players.map((p) => ({ ...p, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0, marks: {}, lastWords: null, alibis: [], seen: [] }));
+      const players = g.players.map(({ id, name, codeHash, avatar }): Player => ({ id, name, codeHash, ...(avatar ? { avatar } : {}), role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0, marks: {}, lastWords: null, alibis: [], seen: [] }));
       Object.assign(g, newGame(), { chat: { rev: (g.chat?.rev ?? 0) + 1, seq: g.chat?.seq ?? 0, messages: [] }, players, rules: g.rules, ops: g.ops });
       note(g, ctx, 'Partita azzerata.');
       return;
     }
     case 'setRules': {
       const r = a.rules ?? {};
-      for (const key of ['missingIsInnocent', 'openVote', 'curfew', 'cooldown', 'chat', 'blackout'] as const) if (r[key] !== undefined) g.rules[key] = !!r[key];
+      for (const key of ['missingIsInnocent', 'openVote', 'curfew', 'cooldown', 'chat', 'blackout', 'scares'] as const) if (r[key] !== undefined) g.rules[key] = !!r[key];
       for (const key of ['curfewFrom', 'curfewTo'] as const) {
         if (r[key] === undefined) continue;
         if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(r[key]))) stop('Orario non valido.');
@@ -691,7 +891,18 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (killer === victim) stop('La vittima non può essere chi ha colpito.');
       const report = a.report ? (g.reports ?? []).find((r) => r.id === a.report && r.status === 'waiting') ?? stop('Segnalazione non trovata.') : null;
       if (report) report.status = 'done';
-      const star = victim.role === 'celebrita';
+      const blocked = isBlocked(g, victim, ctx.now);
+      const shield = shieldAt(g, victim.id, time);
+      if (shield || (victim.role === 'gatto' && !victim.abilityUsed && !blocked)) {
+        if (shield) g.shields = g.shields!.filter((x) => x !== shield);
+        else victim.abilityUsed = true;
+        victim.saved = { id: `saved-${ctx.id()}`, at: ctx.now, by: shield ? 'medico' : 'gatto' };
+        bulletin(g, ctx, { kind: 'text', publishAt: darkness(g, ctx.now)?.until ?? ctx.now, due: ctx.now, title: 'Qualcuno respira ancora', text: 'Un Maniac ha colpito, ma la vittima è sopravvissuta. Il suo nome resta segreto.' });
+        tellSecret(g, victim.id);
+        note(g, ctx, `Delitto fallito: ${victim.name} si salva ${shield ? 'grazie al Medico' : 'con la sua seconda vita'}.`);
+        return;
+      }
+      const star = victim.role === 'celebrita' && !blocked;
       victim.alive = false;
       g.kills++;
       g.lastKillAt = ctx.now;
@@ -725,7 +936,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
     }
     case 'shoot': {
       running();
-      const sheriff = g.players.find((p) => canShoot(g, p) && (!a.by || p.id === a.by)) ?? stop('Nessuno Sceriffo vivo con il colpo in canna.');
+      const sheriff = g.players.find((p) => canShoot(g, p, ctx.now) && (!a.by || p.id === a.by)) ?? stop('Nessuno Sceriffo vivo con il colpo in canna.');
       shoot(g, sheriff, a, ctx);
       return;
     }
@@ -772,7 +983,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       running();
       const last = g.tribunal.last;
       if (!last?.condemned || last.vetoed || last.final) return stop('Non c’è una condanna da annullare.');
-      veto(g, g.players.find((p) => canVeto(g, p)) ?? stop('Il Giudice non può più usare il veto.'), ctx);
+      veto(g, g.players.find((p) => canVeto(g, p, ctx.now)) ?? stop('Il Giudice non può più usare il veto.'), ctx);
       return;
     }
     case 'endBlackout': {
@@ -807,8 +1018,10 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
     case 'notify': {
       const text = clean(a.text, 160, 'il messaggio');
       const who = a.to === 'players' ? null : find(g, a.to);
-      tell(g, who?.id ?? 'players', 'Il Mastermind', text);
-      note(g, ctx, `Notifica a ${who?.name ?? 'tutti'}: ${text}`);
+      if (a.photo && !/^[0-9a-f]{32}$/.test(a.photo)) stop('Foto non valida.');
+      g.letters = [...(g.letters ?? []), { id: `letter-${ctx.id()}`, at: ctx.now, to: who?.id ?? 'players', text, photo: a.photo || null }].slice(-60);
+      tell(g, who?.id ?? 'players', 'Il Mastermind', text, a.photo || undefined);
+      note(g, ctx, `Notifica a ${who?.name ?? 'tutti'}: ${text}${a.photo ? ' (con foto)' : ''}`);
       return;
     }
     case 'removeChat': {
@@ -822,6 +1035,14 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       const p = find(g, a.id);
       if (!p.lastWords) return stop('Non ha scritto ultime parole.');
       p.lastWords.blocked = !!a.blocked;
+      return;
+    }
+    case 'undo': {
+      const last = g.undo?.at(-1) ?? stop('Non c’è niente da annullare.');
+      if (!revert(g, last.list)) stop('Nel frattempo la situazione è cambiata: correggi a mano.');
+      g.undo = g.undo!.slice(0, -1);
+      reloadChats(g);
+      note(g, ctx, `Annullato: ${last.label}.`);
       return;
     }
     case 'log':
