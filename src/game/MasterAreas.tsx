@@ -305,7 +305,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
           </form>
         )}
       </section>
-      <div className="shortcuts"><button type="button" className="btn btn-cream" onClick={() => onOpen('roles')}>Ruoli in partita</button><button type="button" className="btn btn-quiet" onClick={() => onOpen('guide')}>Come si gioca</button><a className="btn btn-quiet" href="#/novita">Novità del sito</a></div>
+      <div className="shortcuts"><button type="button" className="btn btn-cream" onClick={() => onOpen('roles')}>Ruoli in partita</button><button type="button" className="btn btn-quiet" onClick={() => onOpen('guide')}>Tutorial</button><a className="btn btn-quiet" href="#/novita">Novità del sito</a></div>
       <Notifications />
       <Senses />
       <Backups onRestore={onRestore} ask={ask} />

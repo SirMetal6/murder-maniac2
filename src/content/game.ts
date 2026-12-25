@@ -164,6 +164,7 @@ export const ROLES: Role[] = [
   },
 ];
 
+/** Un esempio per ogni tipo di arma: contatto, distanza, veleno. Chi gioca può inventarne altre. */
 export const WEAPONS = [
   { title: 'Pistola ad acqua', text: 'Un colpo a sorpresa all’aperto, su busto o schiena, da media distanza.' },
   { title: 'Pennarello o rossetto', text: 'Un segno lavabile sul collo o sul polso, sussurrando la condanna.' },

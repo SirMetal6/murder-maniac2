@@ -46,9 +46,8 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret, onOpen }: { 
     return (
       <button type="button" className="file" onClick={reveal}>
         <span className="file-tab">Fascicolo di {me.name}</span>
-        <span className="file-cta">{seen.has(mark) ? 'Rivedi il tuo ruolo' : 'Scopri il tuo ruolo'}</span>
         <span className="file-stamp">Top secret</span>
-        <span className="file-hint">Controlla che nessuno guardi, poi tocca.</span>
+        <span className="file-hint">Premi in segreto per {seen.has(mark) ? 'rivedere' : 'scoprire'} il tuo ruolo</span>
       </button>
     );
   }

@@ -19,7 +19,7 @@
 .persona-edit { z-index: 2; margin-bottom: 20px; }
 .persona.is-ghost { color: var(--cream); } .persona.is-ghost::before { background: #ffffff14; }
 
-.game .persona ~ .file { min-height: 236px; gap: 18px; margin-top: 34px; padding: 30px 20px 22px; } .file-cta { position: relative; padding: 14px 24px; border-radius: var(--pill); background: var(--cream); color: var(--ink); font-weight: 900; font-size: 1.1875rem; line-height: 1.2; } .game .persona ~ .file .file-stamp { font-size: clamp(2.25rem, 11vw, 3rem); }
+.game .persona ~ .file { min-height: 220px; justify-content: center; gap: 24px; margin-top: 34px; padding: 30px 20px 22px; } .file-hint { max-width: 15em; font-size: 1.3125rem; font-weight: 800; line-height: 1.25; text-wrap: balance; } .game .persona ~ .file .file-stamp { margin: 0; font-size: clamp(2.25rem, 11vw, 3rem); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8em, 34%)), 1fr)); gap: 10px; }
 .tile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 4px; min-height: 164px; padding: 18px 18px 16px; border-radius: 32px; background: var(--field); color: var(--ink); } .tile.light { color: var(--cream); }
 .tile-art { height: 64px; margin-bottom: 8px; } .tile-art svg { width: auto; height: 64px; } .tile-art .gavel { fill: var(--ink); }
@@ -45,7 +45,6 @@
   .menu > li, .tiles > * { animation: settle 0.35s var(--ease) backwards; } .menu > li:nth-child(2), .tiles > :nth-child(2) { animation-delay: 0.05s; } .menu > li:nth-child(3), .tiles > :nth-child(3) { animation-delay: 0.1s; } .menu > li:nth-child(n + 4), .tiles > :nth-child(n + 4) { animation-delay: 0.15s; }
   .contacts .town li { animation: none; }
   .false-alarm { animation: alarm-in 0.5s var(--spring) backwards; }
-  .file-cta { animation: nudge 2.6s 1s ease-in-out infinite; } @keyframes nudge { 0%, 70%, to { transform: none; } 80% { transform: scale(1.07) rotate(-1deg); } 90% { transform: scale(0.98); } }
   .yours { animation: settle 0.45s 0.2s var(--spring) backwards; }
 }
 

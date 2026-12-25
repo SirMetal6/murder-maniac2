@@ -6,7 +6,7 @@ const Icon = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 120 12
 /** Il gioco in sei riquadri, per chi non vuole leggere tutto il regolamento. */
 export const BRIEF: { title: string; text: string; field: string; art: ReactNode }[] = [
   { title: 'Hai un segreto', text: 'Il telefono ti dà un ruolo. Non dirlo a nessuno.', field: 'var(--role-sceriffo)', art: <Icon><path d="M26 12H94V108H26Z" fill="var(--ink)" /><path d="M46 46Q46 28 60 28T74 46Q74 56 60 64V74" fill="none" stroke="var(--cream)" strokeWidth="10" strokeLinecap="round" /><circle cx="60" cy="91" r="7" fill="var(--cream)" /></Icon> },
-  { title: 'Si uccide per finta', text: 'Il Maniac colpisce con un rossetto o un cocktail.', field: 'var(--role-medico)', art: WEAPON_ART[1] },
+  { title: 'Si uccide per finta', text: 'Il Maniac usa un oggetto innocuo, come un rossetto.', field: 'var(--role-medico)', art: WEAPON_ART[1] },
   { title: 'Mai farsi vedere', text: 'Se c’è un testimone, il colpo non vale.', field: 'var(--role-superstite)', art: <Icon><path d="M6 60Q60 2 114 60 60 118 6 60Z" fill="var(--ink)" /><circle cx="60" cy="60" r="25" fill="var(--cream)" /><circle cx="60" cy="60" r="12" fill="var(--ink)" /></Icon> },
   { title: 'La notizia arriva', text: 'Poco dopo, tutti sanno chi è morto.', field: 'var(--role-celebrita)', art: <ClockArt /> },
   { title: 'Si indaga e si vota', text: 'Chi prende più voti è fuori dal gioco.', field: 'var(--role-sindaco)', art: <Icon><path d="M14 56H106V110H14Z" fill="var(--ink)" /><path d="M34 66H86" stroke="var(--cream)" strokeWidth="8" strokeLinecap="round" /><path d="M40 8H80V54H40Z" fill="var(--cream)" /><path d="M49 28L57 37 71 19" fill="none" stroke="var(--red)" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /></Icon> },
@@ -15,7 +15,8 @@ export const BRIEF: { title: string; text: string; field: string; art: ReactNode
 
 export const Brief = () => (
   <section className="brief wrap" aria-labelledby="in-breve" data-quiet>
-    <h2 id="in-breve">In breve</h2>
+    <h2 id="in-breve">Tutorial</h2>
+    <p className="story-lead">Prima in breve, poi con la presentazione e i video.</p>
     <ul>{BRIEF.map((b) => <li key={b.title} style={{ background: b.field }}>{b.art}<h3>{b.title}</h3><p>{b.text}</p></li>)}</ul>
   </section>
 );

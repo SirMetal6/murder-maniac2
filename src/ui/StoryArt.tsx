@@ -18,16 +18,16 @@ const CAST = {
   Elsa: look(0, 6, 5, 3, 10, 4),
   Mastermind: look(5, 1, 16, 4, 16, 3),
 };
-type Name = keyof typeof CAST;
-const at = (x: number, y: number, w: number, d = 0): CSSProperties => ({ left: x, top: y, width: w, ['--d' as string]: `${d}s` });
+export type Name = keyof typeof CAST;
+export const at = (x: number, y: number, w: number, d = 0): CSSProperties => ({ left: x, top: y, width: w, ['--d' as string]: `${d}s` });
 
-const Who = ({ n, x, y, w, d = 0, fx = 'pop', dead, bare, children }: { n: Name; x: number; y: number; w: number; d?: number; fx?: string; dead?: boolean; bare?: boolean; children?: ReactNode }) => (
-  <div className={`who fx-${fx}`} style={at(x, y, w, d)}><Avatar look={CAST[n]} dead={dead} />{!bare && <b>{n}</b>}{children}</div>
+export const Who = ({ n, label = n, x, y, w, d = 0, fx = 'pop', dead, bare, children }: { n: Name; label?: string; x: number; y: number; w: number; d?: number; fx?: string; dead?: boolean; bare?: boolean; children?: ReactNode }) => (
+  <div className={`who fx-${fx}`} style={at(x, y, w, d)}><Avatar look={CAST[n]} dead={dead} />{!bare && <b>{label}</b>}{children}</div>
 );
-const Say = ({ x, y, w, d, fx = 'pop', to = 'left', children }: { x: number; y: number; w: number; d: number; fx?: string; to?: 'left' | 'right'; children: ReactNode }) => <p className={`say is-${to} fx-${fx}`} style={at(x, y, w, d)}>{children}</p>;
-const Tag = ({ x, y, w, d, fx = 'pop', tone = '', children }: { x: number; y: number; w: number; d: number; fx?: string; tone?: string; children: ReactNode }) => <p className={`tag ${tone} fx-${fx}`} style={at(x, y, w, d)}>{children}</p>;
-const Stamp = ({ x, y, w, d, children }: { x: number; y: number; w: number; d: number; children: ReactNode }) => <p className="mark fx-stamp" style={at(x, y, w, d)}>{children}</p>;
-const Bars = ({ x, y, w, d }: { x: number; y: number; w: number; d: number }) => <svg className="cage fx-drop" style={at(x, y, w, d)} viewBox="0 0 100 110"><path d="M8 4V106M29 4V106M50 4V106M71 4V106M92 4V106M2 6H98M2 104H98" /></svg>;
+export const Say = ({ x, y, w, d, fx = 'pop', to = 'left', children }: { x: number; y: number; w: number; d: number; fx?: string; to?: 'left' | 'right'; children: ReactNode }) => <p className={`say is-${to} fx-${fx}`} style={at(x, y, w, d)}>{children}</p>;
+export const Tag = ({ x, y, w, d, fx = 'pop', tone = '', children }: { x: number; y: number; w: number; d: number; fx?: string; tone?: string; children: ReactNode }) => <p className={`tag ${tone} fx-${fx}`} style={at(x, y, w, d)}>{children}</p>;
+export const Stamp = ({ x, y, w, d, children }: { x: number; y: number; w: number; d: number; children: ReactNode }) => <p className="mark fx-stamp" style={at(x, y, w, d)}>{children}</p>;
+export const Bars = ({ x, y, w, d }: { x: number; y: number; w: number; d: number }) => <svg className="cage fx-drop" style={at(x, y, w, d)} viewBox="0 0 100 110"><path d="M8 4V106M29 4V106M50 4V106M71 4V106M92 4V106M2 6H98M2 104H98" /></svg>;
 
 export const Friends = () => (
   <>
@@ -81,10 +81,9 @@ export const Alone = () => (
 
 export const Weapons = () => (
   <>
-    {([[1, 'Rossetto', 'Collo o polso'], [0, 'Pistola d’acqua', 'Busto o schiena'], [2, 'Cocktail', 'Al primo sorso']] as const).map(([art, name, where], i) => (
+    {([[1, 'Contatto', 'Es. un rossetto'], [0, 'Distanza', 'Es. pistola ad acqua'], [2, 'Veleno', 'Es. sale nel bicchiere']] as const).map(([art, name, where], i) => (
       <div key={name} className="weapon fx-left" style={at(10, 10 + i * 96, 280, 0.2 + i * 0.7)}>{WEAPON_ART[art]}<span><b>{name}</b>{where}</span></div>
     ))}
-    <Stamp x={218} y={28} w={70} d={2.6}>Sì!</Stamp>
   </>
 );
 

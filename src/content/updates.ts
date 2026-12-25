@@ -2,11 +2,13 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
-    version: '2.4', date: '2026-12-25', title: 'Tutto più compatto',
+    version: '2.4', date: '2026-12-25', title: 'Tutorial',
     notes: [
-      'Nella home, sei riquadri spiegano il gioco in breve.',
-      'Regolamento, ruoli e podio occupano meno spazio.',
-      'In partita la barra in basso sta più vicina al bordo.',
+      'Nasce il Tutorial: il gioco in breve, la presentazione e 29 video animati.',
+      'Nove video spiegano le dinamiche: delitti, indagini, Tribunale, Intelligence, fantasmi, trucchi e punti.',
+      'Ogni ruolo ha il suo video, passo per passo.',
+      'Le armi sono solo esempi: puoi sempre scrivere la tua, anche nel bollettino falso.',
+      'Home più compatta, e in partita la barra in basso sta più vicina al bordo.',
     ],
   },
   {

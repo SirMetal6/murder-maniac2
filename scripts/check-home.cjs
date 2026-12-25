@@ -110,6 +110,20 @@ const problems = [];
     await page.locator(id).scrollIntoViewIfNeeded();
     for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }
   }
+  // I video: partono, avanzano da soli, si fermano in pausa e si chiudono. Mai più larghi o più alti del telefono.
+  await page.setViewportSize({ width: 390, height: 664 });
+  if ((await page.locator('.video-row button').count()) !== 29) problems.push('mancano dei video');
+  await page.getByRole('button', { name: /Il gioco in un minuto/ }).click();
+  const text = page.locator('.video-text'), first = await text.innerText();
+  await page.evaluate(axe);
+  for (const v of await page.evaluate(async () => (await axe.run('.video')).violations.map((x) => x.id))) problems.push(`video, axe ${v}`);
+  if (await page.locator('.video').evaluate((e) => e.scrollHeight > innerHeight + 1 || e.scrollWidth > innerWidth)) problems.push('il video non sta nello schermo');
+  await page.waitForFunction((t) => document.querySelector('.video-text').innerText !== t, first, { timeout: 12000 }).catch(() => problems.push('il video non avanza da solo'));
+  await page.getByRole('button', { name: 'Pausa' }).click();
+  const held = () => page.locator('.video-time i').evaluate((e) => e.getBoundingClientRect().width);
+  const w = await held(); await page.waitForTimeout(600); if ((await held()) !== w) problems.push('la pausa non ferma il video');
+  await page.keyboard.press('Escape'); if (await page.locator('.video').count()) problems.push('il video non si chiude');
+  await page.setViewportSize({ width: 390, height: 1100 });
   await page.evaluate(() => scrollTo(0, 1e6));
   await page.waitForTimeout(500);
   const waiting = await page.locator('.wait').count();

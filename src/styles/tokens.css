@@ -40,6 +40,6 @@
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   /* Spazio occupato dalla barra in basso */
   /* Quanto la barra sta sollevata dal bordo: su iPhone appena sopra la lineetta. */
-  --low: max(6px, env(safe-area-inset-bottom) - 16px);
+  --low: max(4px, env(safe-area-inset-bottom) - 26px);
   --bar: calc(88px + var(--low));
 }

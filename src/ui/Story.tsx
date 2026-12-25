@@ -13,7 +13,7 @@ export const STORY: { chapter: Chapter; Art: ComponentType; title: string; tale:
   { chapter: 'Inizio', Art: art.Sides, title: 'Da che parte stanno?', tale: 'Ada, Carla e Dino devono scoprire Bruno. Elsa gioca da sola.', rule: 'I Superstiti cercano i Maniac. I Maniac eliminano gli altri e, se sono più di uno, si conoscono. Un Neutrale ha un obiettivo tutto suo.' },
   { chapter: 'Inizio', Art: art.Referee, title: 'Qualcuno fa l’arbitro', tale: 'Il sesto amico è il Mastermind: sa tutto e non sta con nessuno.', rule: 'Conferma i delitti, manda le notizie e apre il Tribunale. Può mettere in pausa e aggiungere regole, come il coprifuoco.' },
   { chapter: 'Delitti', Art: art.Alone, title: 'Bruno aspetta', tale: 'Carla è con Dino: troppo rischioso. Dino esce, e Bruno si avvicina.', rule: 'Nessun testimone: se un altro vivo vede l’attacco, il delitto fallisce e il Maniac si ritira senza lasciare segni.' },
-  { chapter: 'Delitti', Art: art.Weapons, title: 'Colpisce per finta', tale: 'Bruno le segna il polso con il rossetto e sussurra la condanna.', rule: 'Pennarello o rossetto: un segno lavabile su collo o polso. Pistola ad acqua: all’aperto, da media distanza. Cocktail: un po’ di zucchero o sale nel bicchiere.' },
+  { chapter: 'Delitti', Art: art.Weapons, title: 'Colpisce per finta', tale: 'Bruno le segna il polso con il rossetto e sussurra la condanna.', rule: 'Le armi sono solo esempi. Contano i tipi: un segno sulla pelle, un colpo da lontano, qualcosa nel bicchiere. L’oggetto lo scegli tu, purché innocuo.' },
   { chapter: 'Delitti', Art: art.Report, title: 'Carla fa finta di niente', tale: 'Lei non dice nulla. Bruno avvisa di nascosto il Mastermind.', rule: 'La notizia esce dopo, di solito in 15-30 minuti. Intanto il Maniac può già colpire ancora, salvo che il Mastermind imponga una pausa di 24 ore.' },
   { chapter: 'Delitti', Art: art.News, title: 'Lo scoprono tutti', tale: 'I telefoni suonano: hanno ucciso Carla.', rule: 'Il bollettino dice chi è morto, con che arma e a che ora. Il luogo resta un mistero.' },
   { chapter: 'Delitti', Art: art.Tricks, title: 'Bruno ha due trucchi', tale: 'Può spegnere la città, o far sparire le prove.', rule: 'Una volta per partita, il Blackout ferma chat, richieste e bollettini per 30 minuti. L’Occultamento nasconde arma, ora e luogo di un delitto.' },
@@ -48,12 +48,12 @@ export function Story() {
   return (
     <section className="story" data-at={at} aria-labelledby="storia-titolo">
       <div className="wrap" data-quiet>
-        <h2 id="storia-titolo">Il regolamento</h2>
+        <h2 id="storia-titolo">La presentazione</h2>
         <p className="story-lead">Una partita intera, scena per scena.</p>
         <div className="story-chapters" role="group" aria-label="Capitoli">
           {(Object.keys(CHAPTERS) as Chapter[]).map((c) => <button key={c} type="button" aria-current={STORY[at].chapter === c ? 'step' : undefined} onClick={() => go(STORY.findIndex((s) => s.chapter === c))}>{c}</button>)}
         </div>
-        <ul ref={track} className="story-track" tabIndex={0} aria-label={`Il regolamento in ${STORY.length} scene`} onScroll={() => setAt(Math.min(STORY.length - 1, Math.round(track.current!.scrollLeft / step())))}>
+        <ul ref={track} className="story-track" tabIndex={0} aria-label={`La presentazione in ${STORY.length} scene`} onScroll={() => setAt(Math.min(STORY.length - 1, Math.round(track.current!.scrollLeft / step())))}>
           {STORY.map(({ chapter, Art, title, tale, rule }, i) => (
             <li key={title} className={`story-box${chapter === 'Delitti' ? ' light' : ''}${near && i === at ? ' is-on' : ''}`} style={{ ['--field' as string]: CHAPTERS[chapter] }}>
               <div className="story-art" aria-hidden="true"><div key={takes[i] ?? 0} className="tale-set"><Art /></div></div>

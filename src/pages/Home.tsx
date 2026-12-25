@@ -5,6 +5,7 @@ import { Figure } from '../ui/Figure';
 import { Lineup } from '../ui/Lineup';
 import { isStill, usePop } from '../ui/motion';
 import { Story } from '../ui/Story';
+import { VideoPlayer, Videos } from '../ui/Videos';
 import { Wordmark } from '../ui/Wordmark';
 import { UPDATES } from '../content/updates';
 import { UpdateCard } from './Updates';
@@ -13,6 +14,7 @@ import { EmptyPodium, Podium, useRanking } from './Ranking';
 export function Home() {
   const [drawn, setDrawn] = useState(() => Math.floor(Math.random() * ROLES.length));
   const [draws, setDraws] = useState(0);
+  const [video, setVideo] = useState<string | null>(null);
   const role = ROLES[drawn];
   const card = useRef<HTMLDivElement>(null);
   // Il ruolo pescato arriva in mezzo allo schermo. Si misura il posto, perché la carta è ancora in volo.
@@ -57,19 +59,19 @@ export function Home() {
           <p className="tagline">Uno di voi è l’assassino.</p>
           <div className="actions">
             <a data-enter className="btn btn-ink" href="#/entra">Entra in partita</a>
-            <button type="button" className="btn btn-line" onClick={() => document.getElementById('storia')?.scrollIntoView({ behavior: isStill() ? 'auto' : 'smooth' })}>Come si gioca</button>
+            <button type="button" className="btn btn-line" onClick={() => document.getElementById('storia')?.scrollIntoView({ behavior: isStill() ? 'auto' : 'smooth' })}>Tutorial</button>
           </div>
         </div>
         <Lineup />
       </section>
 
-      <div id="storia"><Brief /><Story /></div>
+      <div id="storia"><Brief /><Story /><Videos /></div>
 
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">
           <div className="roles-head"><h2 id="ruoli">Chi sarai?</h2><p>I ruoli sono {ROLES.length}: Superstiti, Maniac e qualcuno che gioca da solo. Te ne tocca uno, e lo sai solo tu.</p><button type="button" className="btn btn-red" onClick={draw}>Pesca un ruolo</button></div>
           <div ref={card} className="card-slot"><article key={draws} data-quiet className={`card card-${role.id}${role.faction === 'maniac' ? ' light' : ''}${draws ? ' is-drawn' : ''}`} style={{ ['--field' as string]: `var(--role-${role.id})` }} aria-live="polite">
-            <p className="card-side">{FACTIONS[role.faction].name}</p><h3>{role.name}</h3><p>{role.detail}</p><Figure id={role.id} />
+            <p className="card-side">{FACTIONS[role.faction].name}</p><h3>{role.name}</h3><p>{role.detail}</p><button type="button" className="mini" onClick={() => setVideo(role.id)}>Guarda il video</button><Figure id={role.id} />
           </article></div>
         </div>
       </section>
@@ -90,6 +92,7 @@ export function Home() {
         <div className="peek" data-pop><Figure id="maniac" /></div>
       </section>
 
+      {video && <VideoPlayer id={video} onChange={setVideo} onClose={() => setVideo(null)} />}
       {sticky && <div className="sticky"><a className="btn btn-red" href="#/entra">Entra in partita</a></div>}
     </>
   );

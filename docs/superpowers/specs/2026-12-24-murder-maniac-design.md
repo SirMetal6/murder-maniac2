@@ -241,3 +241,5 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 ## Versione 2.4
 - Home: sei riquadri "In breve" tra copertina e regolamento; regolamento, ruoli e podio stanno ciascuno in uno schermo di telefono.
 - In partita: barra in basso più vicina al bordo (`--low`), "Attività" al posto di "Poi, con calma", testata piena da bordo a bordo perché iOS non sfochi ciò che scorre sotto l'orologio.
+- **Tutorial** (al posto di "Come si gioca"): in breve, presentazione e 29 video. I video sono scene animate disegnate dal sito, non file: 9 sulle dinamiche, 20 sui ruoli (`src/content/videos.tsx`). Si aprono a tutto schermo; il tempo lo tiene la barra, quindi pausa e fine scena coincidono sempre. Con le animazioni spente si va avanti a mano.
+- **Armi:** sono esempi di tre tipi (contatto, distanza, veleno). Si può sempre scrivere la propria.

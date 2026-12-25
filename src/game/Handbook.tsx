@@ -2,6 +2,7 @@ import type { View } from '../../supabase/functions/_shared/views.ts';
 import { FACTIONS, ROLES, type Faction } from '../content/game';
 import { Figure } from '../ui/Figure';
 import { Story } from '../ui/Story';
+import { Videos } from '../ui/Videos';
 import { Sheet } from './Sheet';
 
 /** Tutti i ruoli della partita: quali, quanti e cosa fanno. Mai chi li ha. */
@@ -33,7 +34,8 @@ export function RolesSheet({ view, onClose }: { view: View; onClose: () => void 
 }
 
 export const GuideSheet = ({ onClose }: { onClose: () => void }) => (
-  <Sheet title="Come si gioca" onClose={onClose}>
+  <Sheet title="Tutorial" onClose={onClose}>
     <Story />
+    <Videos />
   </Sheet>
 );

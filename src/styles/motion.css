@@ -165,6 +165,9 @@
 .tale-set .wait-clock .hand { transform-box: fill-box; transform-origin: 50% 100%; animation: fx-tick 1.2s 3.2s var(--ease) backwards; } @keyframes fx-tick { from { transform: rotate(-180deg); } }
 .tale-set .skyline .watcher { transform-box: fill-box; transform-origin: center; animation: fx-pop 0.35s 2.4s var(--spring) backwards; }
 
+.tale-set .is-now .hand { animation-delay: 0.6s; }
+.video-time i { animation: video-time linear both; } @keyframes video-time { from { transform: scaleX(0); } }
+
 :root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { animation: none !important; transition: none !important; }
 :root[data-motion='off'] .wait, :root[data-motion='off'] .wait * { transform: none !important; }
 @media (prefers-reduced-motion: reduce) {

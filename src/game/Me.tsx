@@ -43,7 +43,7 @@ export function Me({ view, act, busy, seen, secret, go, onLeave }: { view: Playe
           </div>
           <ul className="menu is-plain" aria-label="Altro">
             <Row title="Ruoli in partita" art={<Icon d="M5 3h9l5 5v13H5zM8 12h8v2H8zm0 4h6v2H8z" />} onClick={() => setSheet('roles')} />
-            <Row title="Come si gioca" art={<Icon d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-1.500 14h3v3h-3zm5-6.500c0 3-2.500 3-2.500 5h-2.500c0-3.500 2.300-3.500 2.300-5 0-1.500-2.600-1.500-2.800.5H7.500C7.700 4.500 15.500 4.500 15.500 9.500" />} onClick={() => setSheet('guide')} />
+            <Row title="Tutorial" art={<Icon d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m-1.500 14h3v3h-3zm5-6.500c0 3-2.500 3-2.500 5h-2.500c0-3.500 2.300-3.500 2.300-5 0-1.500-2.600-1.500-2.800.5H7.500C7.700 4.500 15.500 4.500 15.500 9.500" />} onClick={() => setSheet('guide')} />
             <Row title="Notifiche e suoni" art={<Icon d="M12 2q6 0 6 8 0 4 3 6H3q3-2 3-6 0-8 6-8M9 18h6q-1 3-3 3t-3-3" />} onClick={() => go('settings')} />
             <Row title="Novità del sito" art={<Icon d="M12 2l2.800 6.700 7.200.6-5.500 4.700 1.700 7L12 17.200 5.800 21l1.700-7L2 9.300l7.200-.6z" />} href="#/novita" />
             <Row title="Esci" art={<Icon d="M3 3h11v4h-3V6H6v12h5v-1h3v4H3zM16 7l6 5-6 5v-3.500H9v-3h7z" />} onClick={onLeave} />
