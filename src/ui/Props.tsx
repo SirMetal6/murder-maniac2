@@ -4,29 +4,15 @@ const Svg = ({ children, name }: { children: ReactNode; name: string }) => (
   <svg viewBox="0 0 120 120" className={`prop prop-${name}`} aria-hidden="true">{children}</svg>
 );
 
-export const RULE_ART = [
-  <Svg key="eye" name="eye">
-    <path d="M4 60Q60-6 116 60Q60 126 4 60Z" fill="var(--ink)" />
-    <path d="M16 60Q60 10 104 60Q60 110 16 60Z" fill="var(--cream)" />
-    <g className="iris"><circle cx="60" cy="60" r="21" fill="var(--red)" /><circle cx="60" cy="60" r="9" fill="var(--ink)" /></g>
-  </Svg>,
-  <Svg key="clock" name="clock">
+export const ClockArt = () => (
+  <Svg name="clock">
     <circle cx="60" cy="60" r="55" fill="var(--ink)" />
     <circle cx="60" cy="60" r="44" fill="var(--cream)" />
     <path d="M60 60V16A44 44 0 0 1 60 104Z" fill="var(--red)" />
     <path className="hand" d="M60 64V24" stroke="var(--ink)" strokeWidth="8" strokeLinecap="round" />
     <circle cx="60" cy="60" r="8" fill="var(--ink)" />
-  </Svg>,
-  <Svg key="knife" name="knife">
-    <g className="swing">
-      <g transform="translate(-8 6) rotate(32 60 60) scale(.88)">
-        <path d="M45 72V-8Q78 14 75 72Z" fill="var(--red)" />
-        <path d="M34 72H86V84H34Z" fill="var(--ink)" />
-        <path d="M49 84H71V118Q60 128 49 118Z" fill="var(--ink)" />
-      </g>
-    </g>
-  </Svg>,
-];
+  </Svg>
+);
 
 export const WEAPON_ART = [
   <Svg key="pistol" name="pistol">

@@ -1,134 +1,71 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { POINTS } from '../../supabase/functions/_shared/ranking.ts';
-import { WEAPONS, type RoleId } from '../content/game';
-import { Figure } from './Figure';
 import { isStill } from './motion';
-import { RULE_ART, WEAPON_ART } from './Props';
-import { Gavel, IntelArt, PodiumArt, Skyline, Suspect } from './Scenes';
-
-const v = (o: Record<string, string | number>) => Object.fromEntries(Object.entries(o).map(([k, x]) => [`--${k}`, x]));
-const Deal = ({ id, i }: { id: RoleId; i: number }) => (
-  <div className="deal" style={v({ i, field: `var(--role-${id})` })}><div className="deal-front"><Figure id={id} /></div></div>
-);
+import * as art from './StoryArt';
 
 type Chapter = 'Inizio' | 'Delitti' | 'Indagini' | 'Finale';
-const CHAPTERS: Chapter[] = ['Inizio', 'Delitti', 'Indagini', 'Finale'];
+const CHAPTERS: Record<Chapter, string> = { Inizio: 'var(--role-sceriffo)', Delitti: 'var(--red)', Indagini: 'var(--role-sindaco)', Finale: 'var(--role-spia)' };
 
-/** Tutto il regolamento. I numeri devono restare quelli del motore di gioco. */
-export const STORY: { chapter: Chapter; color: string; title: string; text: string; art: ReactNode }[] = [
-  {
-    chapter: 'Inizio', color: 'var(--role-sceriffo)', title: 'Ricevi un ruolo segreto',
-    text: 'Entri con il tuo codice e apri il fascicolo quando nessuno guarda. Il ruolo lo sai solo tu: non mostrarlo a nessuno.',
-    art: <div className="s-deal"><Deal id="spia" i={0} /><Deal id="maniac" i={1} /><Deal id="giudice" i={2} /></div>,
-  },
-  {
-    chapter: 'Inizio', color: 'var(--role-sensitiva)', title: 'Tre fazioni',
-    text: 'I Superstiti sono tanti e non si conoscono. I Maniac sono pochi, sanno chi sono i complici e uccidono. I Neutrali giocano da soli, con un obiettivo segreto.',
-    art: <div className="s-sides"><Figure id="superstite" /><Figure id="maniac" /><Figure id="giullare" /></div>,
-  },
-  {
-    chapter: 'Inizio', color: 'var(--role-sindaco)', title: 'Il Mastermind muove i fili',
-    text: 'È l’arbitro: conferma i delitti, apre il Tribunale e può mettere in pausa. Può anche aggiungere regole, come il coprifuoco o il voto pubblico.',
-    art: <div className="s-strings"><svg viewBox="0 0 300 150" aria-hidden="true"><path d="M150 34 58 150M150 34V150M150 34 242 150" fill="none" stroke="var(--ink)" strokeWidth="4" /><path d="M52 16Q52 6 62 6H238Q248 6 248 16V26Q248 36 238 36H62Q52 36 52 26Z" fill="var(--ink)" /><path d="M141-20H159V60Q159 68 150 68T141 60Z" fill="var(--red)" /></svg><Figure id="spia" /><Figure id="celebrita" /><Figure id="giudice" /></div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-superstite)', title: 'Fate la vita di sempre',
-    text: 'Si gioca dal vivo, a una festa o in vacanza, anche per giorni. Il Maniac aspetta il momento giusto e colpisce per finta, con una di queste armi.',
-    art: <div className="s-stalk"><Figure id="superstite" /><Figure id="maniac" /><b>Alle spalle!</b></div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-celebrita)', ...WEAPONS[0],
-    art: <div className="s-prop">{WEAPON_ART[0]}</div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-spia)', ...WEAPONS[1],
-    art: <div className="s-prop">{WEAPON_ART[1]}</div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-giudice)', ...WEAPONS[2],
-    art: <div className="s-prop">{WEAPON_ART[2]}</div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-medico)', title: 'Nessun testimone',
-    text: 'Se un altro superstite vivo vede l’attacco, l’omicidio fallisce. Il Maniac si ritira senza lasciare segni.',
-    art: <div className="s-prop">{RULE_ART[0]}</div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-sceriffo)', title: 'Si colpisce quando si può',
-    text: 'Tra un delitto e l’altro non c’è attesa. Il Mastermind può però imporre una pausa di 24 ore.',
-    art: <div className="s-prop">{RULE_ART[2]}</div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-superstite)', title: 'Il cadavere si scopre dopo',
-    text: 'Il Maniac segnala il delitto al Mastermind. La vittima non lo dice a nessuno: la notizia esce più tardi, di solito dopo 15-30 minuti.',
-    art: <div className="s-prop">{RULE_ART[1]}</div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-celebrita)', title: 'Il telefono dà la notizia',
-    text: 'Il bollettino dice a tutti chi è morto, con che arma e a che ora. Il luogo resta un mistero.',
-    art: <div className="s-phone"><i /><p style={v({ i: 0 })}><b>Hanno ucciso Carla</b></p><p style={v({ i: 1 })}>Arma <b>Rossetto</b></p><p style={v({ i: 2 })}>Ora <b>21:40</b></p><p style={v({ i: 3 })}>Luogo <b>???</b></p></div>,
-  },
-  {
-    chapter: 'Delitti', color: 'var(--role-sensitiva)', title: 'I Maniac giocano sporco',
-    text: 'Una volta per partita, il Blackout ferma chat, richieste e bollettini per 30 minuti. E l’Occultamento nasconde arma, ora e luogo di un delitto.',
-    art: <Skyline />,
-  },
-  {
-    chapter: 'Indagini', color: 'var(--role-spia)', title: 'Indagate e mentite',
-    text: 'Confrontate gli alibi, scrivetevi in chat, segnate i sospetti. Quasi ogni ruolo ha un potere: usalo al momento giusto.',
-    art: <div className="s-chat"><p style={v({ i: 0 })}>Dov’eri alle 21:40?</p><p style={v({ i: 1 })}>In cucina, con Bruno.</p><p style={v({ i: 2 })}>Bruno era con me.</p><b className="stamp">Bugia</b></div>,
-  },
-  {
-    chapter: 'Indagini', color: 'var(--role-giudice)', title: 'Il Tribunale decide',
-    text: 'Quando lo chiedete in abbastanza, si vota. Chi prende più voti è fuori, colpevole o no. In parità nessuno è condannato, a meno che il Giudice abbia scelto uno dei due.',
-    art: <div className="s-court"><Suspect bars /><Gavel /><ul><li style={v({ i: 0, w: '92%' })} /><li style={v({ i: 1, w: '48%' })} /><li style={v({ i: 2, w: '26%' })} /></ul></div>,
-  },
-  {
-    chapter: 'Indagini', color: 'var(--role-sindaco)', title: 'L’Intelligence interviene',
-    text: 'Se lo chiede più della metà dei vivi, entra in vigore una regola a sorpresa. Per chiederne un’altra passano 24 ore.',
-    art: <div className="s-prop"><IntelArt id="satellite" /></div>,
-  },
-  {
-    chapter: 'Finale', color: 'var(--role-superstite)', title: 'I fantasmi tacciono',
-    text: 'Chi viene eliminato non parla, non fa gesti e non dà indizi ai vivi. Può però scommettere, una volta sola, su chi è un Maniac.',
-    art: <div className="s-ghost"><Figure id="superstite" dead /></div>,
-  },
-  {
-    chapter: 'Finale', color: 'var(--red)', title: 'Chi vince?',
-    text: 'I Superstiti, se eliminano tutti i Maniac. I Maniac, se restano in tanti quanti gli altri, o se il tempo finisce dopo almeno un delitto.',
-    art: <div className="s-end"><div><Figure id="sceriffo" /><Figure id="celebrita" /><Figure id="sindaco" /></div><b>VS</b><Figure id="maniac" /></div>,
-  },
-  {
-    chapter: 'Finale', color: 'var(--role-celebrita)', title: 'Ogni partita vale punti',
-    text: `${POINTS.win} se vinci, ${POINTS.hit} allo Sceriffo che colpisce un Maniac. Ne vale ${POINTS.vote} ogni voto contro un vero Maniac, ogni delitto, arrivare in vita alla fine e la scommessa vinta da fantasma.`,
-    art: <div className="s-prop"><PodiumArt /></div>,
-  },
+/** Una partita raccontata dall'inizio alla fine: "tale" è quello che succede, "rule" la regola che insegna. I numeri devono restare quelli del motore di gioco. */
+export const STORY: { chapter: Chapter; Art: ComponentType; title: string; tale: string; rule: string }[] = [
+  { chapter: 'Inizio', Art: art.Friends, title: 'Cinque amici, un gioco', tale: 'Ada, Bruno, Carla, Dino ed Elsa passano il weekend insieme.', rule: 'Si gioca dal vivo mentre fate la vita di sempre: a una festa o in vacanza, anche per giorni.' },
+  { chapter: 'Inizio', Art: art.Secret, title: 'Ognuno ha un segreto', tale: 'A Bruno tocca il Maniac: è lui l’assassino, e nessun altro lo sa.', rule: 'Entri con il tuo codice e apri il fascicolo quando nessuno guarda. Il ruolo non si mostra mai.' },
+  { chapter: 'Inizio', Art: art.Sides, title: 'Da che parte stanno?', tale: 'Ada, Carla e Dino devono scoprire Bruno. Elsa gioca da sola.', rule: 'I Superstiti cercano i Maniac. I Maniac eliminano gli altri e, se sono più di uno, si conoscono. Un Neutrale ha un obiettivo tutto suo.' },
+  { chapter: 'Inizio', Art: art.Referee, title: 'Qualcuno fa l’arbitro', tale: 'Il sesto amico è il Mastermind: sa tutto e non sta con nessuno.', rule: 'Conferma i delitti, manda le notizie e apre il Tribunale. Può mettere in pausa e aggiungere regole, come il coprifuoco.' },
+  { chapter: 'Delitti', Art: art.Alone, title: 'Bruno aspetta', tale: 'Carla è con Dino: troppo rischioso. Dino esce, e Bruno si avvicina.', rule: 'Nessun testimone: se un altro vivo vede l’attacco, il delitto fallisce e il Maniac si ritira senza lasciare segni.' },
+  { chapter: 'Delitti', Art: art.Weapons, title: 'Colpisce per finta', tale: 'Bruno le segna il polso con il rossetto e sussurra la condanna.', rule: 'Pennarello o rossetto: un segno lavabile su collo o polso. Pistola ad acqua: all’aperto, da media distanza. Cocktail: un po’ di zucchero o sale nel bicchiere.' },
+  { chapter: 'Delitti', Art: art.Report, title: 'Carla fa finta di niente', tale: 'Lei non dice nulla. Bruno avvisa di nascosto il Mastermind.', rule: 'La notizia esce dopo, di solito in 15-30 minuti. Intanto il Maniac può già colpire ancora, salvo che il Mastermind imponga una pausa di 24 ore.' },
+  { chapter: 'Delitti', Art: art.News, title: 'Lo scoprono tutti', tale: 'I telefoni suonano: hanno ucciso Carla.', rule: 'Il bollettino dice chi è morto, con che arma e a che ora. Il luogo resta un mistero.' },
+  { chapter: 'Delitti', Art: art.Tricks, title: 'Bruno ha due trucchi', tale: 'Può spegnere la città, o far sparire le prove.', rule: 'Una volta per partita, il Blackout ferma chat, richieste e bollettini per 30 minuti. L’Occultamento nasconde arma, ora e luogo di un delitto.' },
+  { chapter: 'Indagini', Art: art.Ghost, title: 'Carla sa, ma tace', tale: 'Ha visto chi l’ha colpita. Ora però è un fantasma.', rule: 'Chi è eliminato non parla, non fa gesti e non dà indizi. Può scommettere una volta sola su chi è un Maniac, ma non vale chi l’ha colpito.' },
+  { chapter: 'Indagini', Art: art.Lies, title: 'Qualcuno mente', tale: 'Bruno dice che era con Dino. Dino lo smentisce.', rule: 'Confrontate gli alibi con l’ora del delitto, scrivetevi in chat e segnate i sospetti. Mentire è permesso.' },
+  { chapter: 'Indagini', Art: art.Powers, title: 'Ada usa il suo potere', tale: 'È la Portinaia, e teneva d’occhio proprio Bruno.', rule: 'Quasi ogni ruolo ha un potere e si usa dal fascicolo. Decidi tu quando, e se raccontare agli altri che cosa hai scoperto.' },
+  { chapter: 'Indagini', Art: art.Help, title: 'Chiedono aiuto', tale: 'Ada, Dino ed Elsa chiamano l’Intelligence: sono tre su quattro.', rule: 'Se lo chiede più della metà dei vivi, entra in vigore una regola a sorpresa. Per averne un’altra passano 24 ore.' },
+  { chapter: 'Indagini', Art: art.Court, title: 'Si va in Tribunale', tale: 'Tre voti contro Bruno, uno contro Dino: Bruno è fuori.', rule: 'Si vota quando lo chiedete in abbastanza. Chi ha più voti è eliminato, colpevole o no. In parità non esce nessuno, a meno che decida il Giudice.' },
+  { chapter: 'Finale', Art: art.Winners, title: 'Preso!', tale: 'Bruno era l’unico Maniac. Vince anche Carla, che è un fantasma.', rule: 'I Superstiti vincono quando non ci sono più Maniac. I Maniac, se restano in tanti quanti gli altri, o se il tempo finisce dopo almeno un delitto.' },
+  { chapter: 'Finale', Art: art.Points, title: 'E ora i punti', tale: 'Ada ne porta a casa cinque.', rule: `Valgono anche il colpo dello Sceriffo su un Maniac (${POINTS.hit}), ogni delitto (${POINTS.kill}) e la scommessa vinta da fantasma (${POINTS.bet}). Alla prossima partita si cambia ruolo.` },
 ];
 
-/** Il regolamento completo, da scorrere con il dito. Fermo finché nessuno lo muove. */
+/** Il regolamento completo. Si cambia scena solo scorrendo; ogni scena si anima quando arriva, poi resta ferma. */
 export function Story() {
   const [at, setAt] = useState(0);
+  const [near, setNear] = useState(!('IntersectionObserver' in window));
+  // Quante volte si è rivista ogni scena: cambiando numero, il disegno riparte da capo.
+  const [takes, setTakes] = useState<Record<number, number>>({});
   const track = useRef<HTMLUListElement>(null);
   const last = at === STORY.length - 1;
+  const replay = (i: number) => setTakes((t) => ({ ...t, [i]: (t[i] ?? 0) + 1 }));
   const step = () => (track.current!.children[1] as HTMLElement).offsetLeft - (track.current!.children[0] as HTMLElement).offsetLeft;
   const go = (n: number) => track.current!.scrollTo({ left: n * step(), behavior: isStill() ? 'auto' : 'smooth' });
+  // La scena che esce torna all'inizio, pronta per quando la si rivede.
+  useEffect(() => () => replay(at), [at]);
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { threshold: 0.45 });
+    observer.observe(track.current!);
+    return () => observer.disconnect();
+  }, []);
   return (
     <section className="story" data-at={at} aria-labelledby="storia-titolo">
       <div className="wrap" data-quiet>
         <h2 id="storia-titolo">Il regolamento</h2>
+        <p className="story-lead">Tutte le regole, seguendo una partita dall’inizio alla fine.</p>
         <div className="story-chapters" role="group" aria-label="Capitoli">
-          {CHAPTERS.map((c) => <button key={c} type="button" aria-current={STORY[at].chapter === c ? 'step' : undefined} onClick={() => go(STORY.findIndex((s) => s.chapter === c))}>{c}</button>)}
+          {(Object.keys(CHAPTERS) as Chapter[]).map((c) => <button key={c} type="button" aria-current={STORY[at].chapter === c ? 'step' : undefined} onClick={() => go(STORY.findIndex((s) => s.chapter === c))}>{c}</button>)}
         </div>
         <ul ref={track} className="story-track" tabIndex={0} aria-label={`Il regolamento in ${STORY.length} scene`} onScroll={() => setAt(Math.min(STORY.length - 1, Math.round(track.current!.scrollLeft / step())))}>
-          {STORY.map(({ color, title, text, art }, i) => (
-            <li key={title} className={`story-box${color === 'var(--red)' ? ' light' : ''}`} style={v({ field: color })}>
-              <div className="story-art" aria-hidden="true">{art}</div>
-              <div className="story-text"><p className="story-count">{i + 1} di {STORY.length}</p><h3>{title}</h3><p>{text}</p></div>
+          {STORY.map(({ chapter, Art, title, tale, rule }, i) => (
+            <li key={title} className={`story-box${chapter === 'Delitti' ? ' light' : ''}${near && i === at ? ' is-on' : ''}`} style={{ ['--field' as string]: CHAPTERS[chapter] }}>
+              <div className="story-art" aria-hidden="true"><div key={takes[i] ?? 0} className="tale-set"><Art /></div></div>
+              <div className="story-text">
+                <div className="story-count"><p>{i + 1} di {STORY.length}</p>{i === at && <button type="button" onClick={() => replay(i)}>Rivedi la scena</button>}</div>
+                <h3>{title}</h3><p className="story-tale">{tale}</p><p>{rule}</p>
+              </div>
             </li>
           ))}
         </ul>
         <div className="story-keys">
-          <span className="story-bar" aria-hidden="true"><i style={v({ part: (at + 1) / STORY.length })} /></span>
+          <span className="story-bar" aria-hidden="true"><i style={{ ['--part' as string]: (at + 1) / STORY.length }} /></span>
           <button type="button" className="btn btn-quiet" disabled={at === 0} onClick={() => go(at - 1)}>Indietro</button>
           <button type="button" className="btn btn-red" onClick={() => go(last ? 0 : at + 1)}>{last ? 'Da capo' : 'Avanti'}</button>
         </div>

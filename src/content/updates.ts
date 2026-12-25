@@ -4,8 +4,8 @@ export const UPDATES: Update[] = [
   {
     version: '2.3', date: '2026-12-25', title: 'Il regolamento',
     notes: [
-      'La presentazione è diventata il regolamento completo: 18 scene in quattro capitoli.',
-      'Dentro ci sono anche le armi, il Blackout, l’Intelligence, i fantasmi e i punti.',
+      'La presentazione è diventata il regolamento completo: una partita raccontata in 16 scene animate, dal primo giorno ai punti.',
+      'Ada, Bruno, Carla, Dino ed Elsa mostrano ogni regola mentre succede: le armi, gli alibi, il Tribunale, chi vince.',
       'Nella home restano la presentazione e, subito sotto, i ruoli possibili.',
     ],
   },

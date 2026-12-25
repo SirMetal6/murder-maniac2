@@ -80,7 +80,7 @@ const problems = [];
   const track = page.locator('.story-track');
   await track.evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const place = () => track.evaluate((e) => Math.round(e.scrollLeft));
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(3500);
   const still = await track.screenshot();
   await page.waitForTimeout(3000);
   if ((await place()) !== 0 || !still.equals(await track.screenshot())) problems.push('la presentazione si muove da sola');
@@ -94,10 +94,15 @@ const problems = [];
   const scenes = await page.locator('.story-box').count();
   for (let i = 1; i <= scenes; i++) {
     if (i > 1) { await page.getByRole('button', { name: 'Avanti', exact: true }).click(); await now(i - 1); }
+    // La scena parte, le altre aspettano; "Rivedi" la fa ripartire.
+    const alive = () => page.evaluate(() => [...document.querySelectorAll('.story-box')].map((b) => b.querySelector('.tale-set').getAnimations({ subtree: true }).some((a) => a.playState === 'running')));
+    if (!(await alive()).every((on, k) => on === (k === i - 1)) && i > 1) problems.push(`scena ${i}: animazioni sbagliate ${await alive()}`);
+    if (i === 5 || shots) { await page.waitForTimeout(5200); if ((await alive()).some(Boolean)) problems.push(`scena ${i}: non si ferma più`); }
+    if (i === 5) { await page.getByRole('button', { name: 'Rivedi la scena' }).click(); if (!(await alive())[4]) problems.push('la scena non si rivede'); await page.waitForTimeout(shots ? 6000 : 0); }
     if (shots) await page.locator('.story').screenshot({ path: path.join(shots, `scena-${i}.png`) });
   }
   await page.getByRole('button', { name: 'Da capo' }).click(); await now(0);
-  for (const [name, n] of [['Indagini', 12], ['Delitti', 3], ['Finale', 15], ['Inizio', 0]]) { await page.getByRole('button', { name, exact: true }).click(); await now(n); if ((await page.locator('.story-chapters [aria-current]').innerText()) !== name) problems.push(`capitolo ${name} non segnato`); }
+  for (const [name, n] of [['Indagini', 9], ['Delitti', 4], ['Finale', 14], ['Inizio', 0]]) { await page.getByRole('button', { name, exact: true }).click(); await now(n); if ((await page.locator('.story-chapters [aria-current]').innerText()) !== name) problems.push(`capitolo ${name} non segnato`); }
   for (const id of ['.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }

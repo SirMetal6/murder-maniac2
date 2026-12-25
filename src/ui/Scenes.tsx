@@ -73,10 +73,6 @@ const intel: Record<IntelId, ReactNode> = {
 };
 export const IntelArt = ({ id }: { id: IntelId }) => <svg viewBox="0 0 120 120" className={`intel-art art-${id}`} aria-hidden="true">{intel[id]}</svg>;
 
-export const PodiumArt = () => (
-  <svg viewBox="0 0 120 120" className="podium-art" aria-hidden="true"><path className="i" d="M2 74Q2 66 10 66H40V120H2ZM80 88H110Q118 88 118 96V120H80Z" /><path className="i" d="M40 52Q40 44 48 44H72Q80 44 80 52V120H40Z" /><path className="a" d="m60 2 6 13 14 1.500-10.500 9.500 3 14L60 33l-12.500 7 3-14L40 16.500 54 15z" /><path className="a" d="M56 62H66V96H56Z" /></svg>
-);
-
 const towers = [[0, 70, 46], [50, 30, 52], [106, 88, 40], [150, 10, 56], [210, 60, 44], [258, 36, 42]];
 /** Le finestre si spengono una alla volta, poi si accendono due occhi. */
 export const Skyline = () => (
