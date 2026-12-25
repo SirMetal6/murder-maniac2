@@ -91,7 +91,7 @@
 .powers.light .power-card { color: var(--cream); } .powers.light .power-card::before { background: #0003; }
 .power-card.is-used { background: #2b2321; color: var(--cream); } .power-card.is-used::before { background: #ffffff0a; } .power-card.is-used .power-art { opacity: 0.45; filter: grayscale(1); } .power-card.is-used .power-art .i { fill: #8b7a71; } .power-card.is-used { --pi: #8b7a71; --field: #2b2321; }
 .no-power { --field: #2b2321; background: #2b2321; }
-@media (min-width: 350px) { .power-art { position: absolute !important; top: 20px; right: 20px; width: 92px; } .power-card:not(.no-power) .power-state, .power-card:not(.no-power) h3 { max-width: calc(100% - 100px); } }
+@media (min-width: 350px) { .power-card .power-art { position: absolute !important; top: 20px; right: 20px; width: 92px; } .power-card:not(.no-power) .power-state, .power-card:not(.no-power) h3 { max-width: calc(100% - 100px); } }
 .role-open .panel h2 { color: var(--accent, var(--cream)); }
 .mates li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 14px 18px; border-radius: 22px; background: #2b2321; } .mates b { font-size: 1.1875rem; } .mates small { font-size: 0.9375rem; font-weight: 700; color: var(--muted); } .mates .gone b { text-decoration: line-through; color: var(--muted); }
 .tips li { padding-left: 24px; position: relative; } .tips li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 10px; height: 10px; border-radius: 50%; background: var(--tip, var(--red)); }

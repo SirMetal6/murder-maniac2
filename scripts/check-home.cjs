@@ -40,7 +40,14 @@ const problems = [];
       if ((await page.locator('.rules, .weapons, .facts').count()) || !(await page.evaluate(() => document.querySelector('.story').getBoundingClientRect().bottom <= document.querySelector('.roles').getBoundingClientRect().top + 1))) fail('sotto il regolamento devono esserci solo i ruoli');
       if ((await page.locator('.brief li').count()) !== 6) fail('mancano i riquadri in breve');
       // Su un telefono ogni sezione sta in uno schermo.
-      if (width === 390 && zoom === 1) for (const q of ['.story', '.roles', '.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
+      if (width === 390 && zoom === 1) {
+        for (const q of ['.story', '.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
+        // Le descrizioni dei ruoli sono lunghe diverse: si guardano tutte.
+        const tall = new Map();
+        for (let i = 0; i < 400 && tall.size < 20; i++) { const [n, h] = await page.evaluate(async () => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Pesca un ruolo').click(); await new Promise(requestAnimationFrame); return [document.querySelector('.roles-box h3').textContent, document.querySelector('.roles').offsetHeight]; }); tall.set(n, h); }
+        if (tall.size < 20) fail('non escono tutti i ruoli');
+        for (const [n, h] of tall) if (h > 844) fail(`con ${n} la sezione ruoli è alta ${h}`);
+      }
     }
     const found = await page.evaluate(() => {
       const out = [];
