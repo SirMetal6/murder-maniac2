@@ -120,7 +120,9 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
   }, [dying, me.deathId]);
 
   if (game.pausedAt !== null) {
-    return <section className="moment"><h1>Fermi tutti.</h1><p>Il Mastermind ha messo in pausa la partita. Questa schermata si sblocca da sola.</p></section>;
+    if (thread === 'master') return <div className="game"><header className="game-top"><Avatar look={me.avatar} dead={!me.alive} /><h1>{me.name}</h1><span className="state">In pausa</span></header><div className="sheet"><People view={view} act={act} now={now} threads={threads} onPerson={() => {}} /></div></div>;
+    const unread = threads.unread.master ?? 0;
+    return <section className="moment"><h1>Fermi tutti.</h1><p>Il Mastermind ha messo in pausa la partita. Questa schermata si sblocca da sola.</p><button type="button" className="btn btn-cream" onClick={() => open('chat:master')}>Scrivi al Mastermind{unread > 0 && `: ${unread} da leggere`}</button></section>;
   }
   if (dying) {
     const cause = me.death === 'crime' || me.death === 'verdict' || me.death === 'shot' ? me.death : 'other';

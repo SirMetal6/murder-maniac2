@@ -69,7 +69,7 @@ export function Home() {
 
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">
-          <div className="roles-head"><h2 id="ruoli">Chi sarai?</h2><p>I ruoli sono {ROLES.length}: Superstiti, Maniac e qualcuno che gioca da solo. Te ne tocca uno, e lo sai solo tu.</p><button type="button" className="btn btn-red" onClick={draw}>Pesca un ruolo</button></div>
+          <div className="roles-head"><h2 id="ruoli">Chi sarai?</h2><p>I ruoli possibili sono {ROLES.length}, ma non ci sono sempre tutti: il Mastermind sceglie quali usare, d’accordo con i giocatori.</p><button type="button" className="btn btn-red" onClick={draw}>Pesca un ruolo</button></div>
           <div ref={card} className="card-slot"><article key={draws} data-quiet className={`card card-${role.id}${role.faction === 'maniac' ? ' light' : ''}${draws ? ' is-drawn' : ''}`} style={{ ['--field' as string]: `var(--role-${role.id})` }} aria-live="polite">
             <p className="card-side">{FACTIONS[role.faction].name}</p><h3>{role.name}</h3><p>{role.detail}</p><button type="button" className="mini" onClick={() => setVideo(role.id)}>Guarda il video</button><Figure id={role.id} />
           </article></div>
@@ -83,7 +83,7 @@ export function Home() {
       </section>
 
       <section className="whatsnew" aria-labelledby="novita">
-        <div className="wrap"><h2 id="novita">Ultimo aggiornamento</h2><UpdateCard u={UPDATES[0]} level="h3" /><a className="btn btn-ink" href="#/novita">Tutti gli aggiornamenti</a></div>
+        <div className="wrap"><h2 id="novita">Aggiornamenti</h2><UpdateCard u={UPDATES[0]} level="h3" /><a className="btn btn-ink" href="#/novita">Tutti gli aggiornamenti</a></div>
       </section>
 
       <section className="finale">

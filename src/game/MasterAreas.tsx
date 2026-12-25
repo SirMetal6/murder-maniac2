@@ -272,7 +272,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
         <Switch label="Voto palese" hint="Dopo la chiusura tutti vedono chi ha votato chi." on={rules.openVote} disabled={busy} onChange={(openVote) => set({ openVote })} />
         <Switch label="Chi non vota assolve" hint="I voti mancanti valgono “Nessun colpevole”." on={rules.missingIsInnocent} disabled={busy} onChange={(missingIsInnocent) => set({ missingIsInnocent })} />
         <Switch label="24 ore tra i delitti" on={rules.cooldown} disabled={busy} onChange={(cooldown) => set({ cooldown })} />
-        <Switch label="Chat" hint="Spenta, scrivi solo tu. Vale per tutte le conversazioni." on={rules.chat !== false} disabled={busy} onChange={(chat) => set({ chat })} />
+        <Switch label="Chat" hint="Spenta, scrivi solo tu. Le chat private con te restano sempre aperte." on={rules.chat !== false} disabled={busy} onChange={(chat) => set({ chat })} />
         <Switch label="Blackout dei Maniac" hint="30 minuti al buio, una volta per partita." on={rules.blackout !== false} disabled={busy} onChange={(blackout) => set({ blackout })} />
         <Switch label="Spaventi" hint="I Maniac possono spaventare gli altri, una volta ogni 10 minuti ciascuno." on={rules.scares !== false} disabled={busy} onChange={(scares) => set({ scares })} />
         <Switch label="Coprifuoco" hint="Segnala i delitti commessi in quelle ore." on={rules.curfew} disabled={busy} onChange={(curfew) => set({ curfew })} />

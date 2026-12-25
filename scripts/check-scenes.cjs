@@ -60,7 +60,7 @@ const problems = [];
       await page.waitForTimeout(1200);
       if ((await box.locator('.faction-tag').evaluate((e) => getComputedStyle(e).opacity)) !== '1') problems.push('la fazione non compare');
     } else await box.getByRole('button', { name: 'Salta' }).click();
-    await box.getByRole('button', { name: 'Lo so solo io' }).click();
+    await box.getByRole('button', { name: 'Ricevuto' }).click();
   };
   const [maniac, mate] = who('Maniac');
   const [notary] = who('Notaio');

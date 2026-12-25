@@ -11,7 +11,7 @@ export function RolesSheet({ view, onClose }: { view: View; onClose: () => void 
   const total = view.roles.reduce((n, r) => n + r.count, 0);
   return (
     <Sheet title="Ruoli in partita" onClose={onClose}>
-      {!total && <p className="lead">Il Mastermind non ha ancora assegnato i ruoli.</p>}
+      <p className="lead">{total ? 'Questi sono i ruoli scelti per questa partita. Non ci sono sempre tutti: li decide il Mastermind, d’accordo con i giocatori.' : 'Il Mastermind non ha ancora assegnato i ruoli. Li sceglie d’accordo con i giocatori, e non ci sono sempre tutti.'}</p>
       {(['superstiti', 'maniac', 'neutrale'] as Faction[]).map((f) => {
         const list = ROLES.filter((r) => r.faction === f && count(r.id));
         const n = list.reduce((sum, r) => sum + count(r.id), 0);

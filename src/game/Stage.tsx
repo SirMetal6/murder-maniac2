@@ -19,7 +19,7 @@ export function mood(view: PlayerView, now: number, unopened = false): Mood {
   if (unopened) return { id: 'role', yours: true, figure: 'superstite', field: '--role-superstite', title: 'Scopri chi sei', text: 'Il tuo ruolo è pronto. Aprilo quando nessuno guarda.', lines: ['Chi sarò?', 'Copri lo schermo!', 'Io non dico niente.'] };
   if (game.status === 'setup') return { id: 'setup', figure: 'superstite', field: '--role-superstite', title: 'Manca poco', text: 'Il Mastermind sta preparando la partita.', lines: ['Si comincia?', 'Io non c’entro.', 'Resta vicino a me.'] };
   if (!me.alive) return { id: 'ghost', figure: 'superstite', dead: true, field: '--role-superstite', title: 'Guardi dall’aldilà', text: 'Sai molte cose. Non dirle a nessuno.', lines: ['Buuu.', 'Acqua in bocca.'] };
-  return { id: 'calm', figure: 'maniac', field: '--red', title: 'È uno di voi', text: 'Tieni d’occhio tutti.', lines: ['Chi, io?', 'Ti ho visto.', 'Shh.', 'Dormi bene.', 'Fidati di me.'] };
+  return { id: 'calm', figure: 'maniac', field: '--red', title: 'Partita in Corso', text: 'Tieni d’occhio tutti.', lines: ['Chi, io?', 'Ti ho visto.', 'Shh.', 'Dormi bene.', 'Fidati di me.'] };
 }
 
 export function Stage({ view, now, unopened, onVote, onRole }: { view: PlayerView; now: number; unopened: boolean; onVote: () => void; onRole: () => void }) {

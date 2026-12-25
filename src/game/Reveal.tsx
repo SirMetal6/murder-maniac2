@@ -35,7 +35,7 @@ export function Reveal({ role: id, onDone }: { role: RoleId; onDone: () => void 
         <p className="goal">{GUIDE[id].goal}</p>
       </div>
       <Figure id={id} />
-      <button type="button" className="btn btn-ink" onClick={onDone}>Lo so solo io</button>
+      <button type="button" className="btn btn-ink" onClick={onDone}>Ricevuto</button>
       <div className="cover seal" aria-hidden="true"><i><b>Top secret</b></i><i><b>Top secret</b></i><span className="slash" /></div>
       <button type="button" className="skip-btn" onClick={() => setSkip(true)}>Salta</button>
     </dialog>

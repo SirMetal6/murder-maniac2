@@ -153,3 +153,33 @@ test('una partita salvata prima di queste novità continua a funzionare', () => 
   say('ada', 'ciao'); act('ada', { type: 'mark', id: 'dino', value: 'dubbio' }); act('ada', { type: 'addAlibi', place: 'casa', with: [] }); act('dino', { type: 'blackout' });
   masterView(g, now);
 });
+
+test('ogni giocatore ha una linea privata con il Mastermind, sempre aperta e letta solo da loro', () => {
+  const ask = (who: string, text: string, to = 'master') => act(who, { type: 'chat', text, to });
+  ask('ada', 'Devo andare via prima');
+  expect(g.outbox.map((x) => x.to)).toEqual(['master']);
+  expect(JSON.stringify(g.outbox)).not.toMatch(/ada|via prima/);
+  ask('master', 'Nessun problema', 'ada');
+  expect(see('ada').chat.messages.map((m) => m.text)).toEqual(['Devo andare via prima', 'Nessun problema']);
+  expect(masterView(g, now).chat.messages).toHaveLength(2);
+  for (const other of ['bruno', 'dino']) expect(see(other).chat.messages).toEqual([]);
+  // Le chat tra giocatori restano nascoste al Mastermind.
+  ask('ada', 'psst', 'bruno');
+  expect(masterView(g, now).chat.messages).toHaveLength(2);
+  expect(() => ask('master', 'io', 'master')).toThrow();
+  act('master', { type: 'setRules', rules: { chat: false } });
+  crime('bruno');
+  ask('bruno', 'Sono morto?');
+  act('master', { type: 'pause' });
+  ask('ada', 'Anche in pausa');
+  expect(masterView(g, now).chat.messages).toHaveLength(4);
+});
+
+test('si reagisce con una sola emoji a scelta, mai con del testo', () => {
+  act('master', { type: 'publish', title: 'Prova', text: 'Ciao' });
+  const id = g.bulletins[0].id;
+  for (const value of ['🎃', '❤️', '👍🏽', '👨‍👩‍👧', '🇮🇹', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '1️⃣']) { act('ada', { type: 'react', id, value }); expect(see('bruno').bulletins[0].reactions[value]).toBe(1); }
+  act('bruno', { type: 'react', id, value: '1️⃣' });
+  expect(see('bruno').bulletins[0]).toMatchObject({ mine: '1️⃣', reactions: { '1️⃣': 2, shock: 0 } });
+  for (const value of ['', 'a', '7', '🎃🎃', '🎃a', '__proto__', 'Dino è il Maniac']) expect(() => act('ada', { type: 'react', id, value })).toThrow();
+});

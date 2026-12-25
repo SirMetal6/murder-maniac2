@@ -74,7 +74,10 @@ test('i messaggi privati li leggono solo in due', () => {
   expect(JSON.stringify(g.outbox)).not.toMatch(/per-bruno|ada/);
   expect(() => act('ada', { type: 'chat', text: 'x', to: 'ada' })).toThrow();
   expect(() => act('ada', { type: 'chat', text: 'x', to: 'boh' })).toThrow();
-  expect(() => act('master', { type: 'chat', text: 'x', to: 'ada' })).toThrow();
+  // Il Mastermind scrive a chi vuole, ma non legge né cancella ciò che si dicono i giocatori.
+  act('master', { type: 'chat', text: 'per-ada', to: 'ada' });
+  expect(texts('master')).toEqual(['per-ada']);
+  expect(texts('bruno')).toEqual(['per-bruno']);
   expect(() => act('master', { type: 'removeChat', seq: 1 })).toThrow();
 });
 

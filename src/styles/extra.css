@@ -109,3 +109,7 @@
 .desk { display: grid; gap: 12px; padding-top: 16px; border-top: 3px solid currentColor; } .power-card .desk > * { margin-block: 0; } .desk h4 { font-size: 1.5rem; font-stretch: 78%; line-height: 1; }
 .findings li span { display: block; margin-top: 4px; font-size: 0.9375rem; }
 .prey { display: grid; gap: 2px; padding: 14px 18px; border-radius: 18px; background: var(--ink); color: var(--cream); } .prey b { font-size: 2rem; font-weight: 900; font-stretch: 75%; line-height: 1; }
+
+.emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.125rem, 1fr)); gap: 8px; margin-bottom: 22px; } .emoji-grid button { min-height: 3.5rem; padding: 0; border: 0; border-radius: 20px; background: #2b2321; font-size: 1.75rem; line-height: 1; transition: transform 0.25s var(--spring); } .emoji-grid button:active { transform: scale(0.86); } .emoji-input { font-size: 1.5rem; }
+.write-to summary { display: flex; align-items: center; min-height: 48px; padding: 0 12px; font-weight: 700; cursor: pointer; } .write-to ul { margin-top: 8px; }
+.write-to summary { justify-content: space-between; gap: 12px; list-style: none; } .write-to summary::-webkit-details-marker { display: none; } .write-to summary::after { content: ''; flex: none; width: 10px; height: 10px; margin-right: 8px; border: solid currentColor; border-width: 0 3px 3px 0; transform: rotate(45deg); } .write-to[open] summary::after { transform: rotate(225deg); }

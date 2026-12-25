@@ -15,7 +15,7 @@ export function mergeChat(old: ChatView | undefined, next: ChatView): ChatView {
 }
 
 const mine = (view: View) => (view.kind === 'master' ? 'master' : view.me.id);
-/** 'all', 'maniac' oppure l'altra persona. */
+/** 'all', 'maniac', 'master' oppure l'altra persona. */
 export const threadOf = (m: Message, me: string) => (!m.to ? 'all' : m.to === 'maniac' ? 'maniac' : m.by === me ? m.to : m.by);
 
 const load = (key: string, before: string): Record<string, number> => {
@@ -49,7 +49,7 @@ export function useThreads(view: View, watching: boolean, control?: [string | nu
     if (m.by !== me && m.seq > (seen[id] ?? 0)) unread[id] = (unread[id] ?? 0) + 1;
   }
   // Un avviso visibile sul canale segreto direbbe a tutti chi sono i Maniac.
-  return { open, setOpen, unread, alert: Object.keys(unread).some((id) => id !== 'maniac' || view.kind === 'master') };
+  return { open, setOpen, unread, alert: Object.keys(unread).some((id) => (id !== 'maniac' || view.kind === 'master') && (['all', 'maniac', 'master'].includes(id) || view.players.some((p) => p.id === id))) };
 }
 
 export const ChatFace = ({ id, view }: { id: string; view: View }) => {
@@ -63,7 +63,7 @@ export const ChatFace = ({ id, view }: { id: string; view: View }) => {
 
 type Props = { view: View; act: Act; now: number; threads: Threads; onRemove?: (seq: number) => void };
 
-/** Rubrica: tutti e canale segreto; le persone stanno sotto, tra i Giocatori. La riga del canale segreto è identica per tutti. */
+/** Rubrica: tutti, Mastermind e canale segreto; le persone stanno sotto, tra i Giocatori. Il Mastermind trova qui anche i giocatori. La riga del canale segreto è identica per tutti. */
 export function Chats(props: Props) {
   const { view, threads } = props;
   const { open, setOpen, unread } = threads;
@@ -77,10 +77,10 @@ export function Chats(props: Props) {
     return () => document.removeEventListener('visibilitychange', hide);
   }, [open]);
 
-  const people = view.kind === 'player' ? view.players.filter((p) => p.id !== me) : [];
+  const people = view.players.filter((p) => p.id !== me);
   if (open !== null) {
     const person = people.find((p) => p.id === open);
-    if (open === 'all' || open === 'maniac' || person) return <Thread key={open} {...props} id={open} name={open === 'all' ? 'Generale' : open === 'maniac' ? 'Canale segreto' : person!.name} ghost={person?.alive === false} />;
+    if (open === 'all' || open === 'maniac' || (open === 'master' && view.kind === 'player') || person) return <Thread key={open} {...props} id={open} name={open === 'all' ? 'Generale' : open === 'maniac' ? 'Canale segreto' : open === 'master' ? 'Mastermind' : person!.name} ghost={person?.alive === false} />;
   }
 
   const lastOf = (id: string) => view.chat.messages.filter((m) => threadOf(m, me) === id).at(-1);
@@ -97,13 +97,18 @@ export function Chats(props: Props) {
       </li>
     );
   };
+  const talked = view.kind === 'master' ? people.filter((p) => lastOf(p.id)).sort((a, b) => lastOf(b.id)!.seq - lastOf(a.id)!.seq) : [];
+  const silent = view.kind === 'master' ? people.filter((p) => !lastOf(p.id)) : [];
   return (
     <section className="contacts" aria-labelledby="chat-title">
       <h2 id="chat-title">Chat</h2>
       <ul>
         {row('all', 'Generale', 'Tutti, Mastermind compreso')}
+        {view.kind === 'player' && row('master', 'Mastermind', 'In privato, fuori dal gioco')}
         {row('maniac', 'Canale segreto', view.kind === 'master' ? 'Solo i Maniac e tu' : 'Aprilo quando nessuno guarda')}
+        {talked.map((p) => row(p.id, p.name, ''))}
       </ul>
+      {silent.length > 0 && <details className="write-to"><summary>Scrivi in privato a un giocatore</summary><ul>{silent.map((p) => row(p.id, p.name, 'Fuori dal gioco'))}</ul></details>}
     </section>
   );
 }
@@ -119,9 +124,10 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
   const denied = id === 'maniac' && view.kind === 'player' && !view.me.maniac;
   const messages = chat.messages.filter((m) => threadOf(m, me) === id);
   const last = messages.at(-1);
-  const dark = blackout !== null && blackout.until > now && id !== 'maniac';
+  const dark = blackout !== null && blackout.until > now && id !== 'maniac' && id !== 'master' && view.kind === 'player';
   const running = game.status === 'running';
-  const closed = view.kind === 'master' ? null
+  const offGame = view.kind === 'master' ? id !== 'all' && id !== 'maniac' : id === 'master';
+  const closed = view.kind === 'master' || offGame ? null
     : !chat.open ? 'Il Mastermind ha chiuso la chat.'
     : !running ? null
     : !view.me.alive ? 'I fantasmi leggono soltanto.'
@@ -145,14 +151,14 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
       <header className="chat-top">
         <button type="button" className="round" aria-label="Torna ai contatti" onClick={() => threads.setOpen(null)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
         <ChatFace id={id} view={view} />
-        <div><h2 id="chat-title">{name}</h2><p>{denied ? 'Linea protetta' : id === 'all' ? 'Tutti, Mastermind compreso' : id === 'maniac' ? 'Solo i Maniac e il Mastermind' : ghost ? 'Fantasma' : 'Solo voi due'}</p></div>
+        <div><h2 id="chat-title">{name}</h2><p>{denied ? 'Linea protetta' : id === 'all' ? 'Tutti, Mastermind compreso' : id === 'maniac' ? 'Solo i Maniac e il Mastermind' : offGame ? 'Solo voi due, fuori dal gioco' : ghost ? 'Fantasma' : 'Solo voi due'}</p></div>
       </header>
       {denied ? (
         <div className="denied"><h3>Accesso negato</h3><p>Qui parlano i Maniac. Tu non sei dei loro… vero?</p><div className="stalker"><Figure id="maniac" /></div></div>
       ) : (
         <>
           <div ref={list} className="chat-log" role="log" aria-label="Messaggi" tabIndex={0}><ol>
-            {!messages.length && <li className="chat-empty">{id === 'all' ? 'Silenzio sospetto. Rompi il ghiaccio.' : id === 'maniac' ? 'Nessun piano, per ora. Questo canale funziona anche durante il Blackout.' : `Scrivi a ${name}. Nell’app non vi legge nessun altro.`}</li>}
+            {!messages.length && <li className="chat-empty">{id === 'all' ? 'Silenzio sospetto. Rompi il ghiaccio.' : id === 'maniac' ? 'Nessun piano, per ora. Questo canale funziona anche durante il Blackout.' : id === 'master' ? 'Un dubbio, un problema, un imprevisto? Scrivi qui: ti legge solo il Mastermind. Funziona sempre, anche in pausa o da fantasma.' : `Scrivi a ${name}. Nell’app non vi legge nessun altro.`}</li>}
             {messages.map((m, i) => {
               const follows = messages[i - 1]?.by === m.by && m.at - messages[i - 1].at < 300_000;
               return (
@@ -174,7 +180,7 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
               if ((await act({ type: 'chat', text, ...(id === 'all' ? {} : { to: id }) })).ok) setText('');
               setSending(false);
             }}>
-              <input aria-label="Messaggio" placeholder={id === 'all' ? 'Scrivi a tutti' : id === 'maniac' ? 'Scrivi ai Maniac' : `Scrivi a ${name}`} maxLength={500} autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} />
+              <input aria-label="Messaggio" placeholder={id === 'all' ? 'Scrivi a tutti' : id === 'maniac' ? 'Scrivi ai Maniac' : id === 'master' ? 'Scrivi al Mastermind' : `Scrivi a ${name}`} maxLength={500} autoComplete="off" enterKeyHint="send" value={text} onChange={(e) => setText(e.target.value)} />
               <button className="send" aria-label="Invia" disabled={sending || !text.trim()}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3 22 12 3 21 6 13.500 14 12 6 10.500Z" /></svg></button>
             </form>
           )}

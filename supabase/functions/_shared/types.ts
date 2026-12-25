@@ -65,7 +65,8 @@ export type Finding = { id: string; at: number; kind: 'role'; who: string; role:
 export type Fake = { weapon: string; time: number };
 /** drink: offerto dal Barista. watch: sorvegliato dalla Portinaia. */
 export type Effect = { id: string; kind: 'drink' | 'watch'; by: string; target: string; at: number; until: number; /** La persona sorvegliata ha usato un potere. */ moved?: boolean };
-export type Reaction = 'shock' | 'liar' | 'eyes';
+/** Una delle tre pronte, oppure un’emoji a scelta. */
+export type Reaction = 'shock' | 'liar' | 'eyes' | (string & {});
 /** Messaggio del Mastermind, a tutti o a una persona. */
 export type Letter = { id: string; at: number; to: string; text: string; photo: string | null };
 

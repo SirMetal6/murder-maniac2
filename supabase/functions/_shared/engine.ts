@@ -17,6 +17,9 @@ const stop = (message: string): never => {
 
 const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'withdrawTribunal', 'withdrawIntel', 'seen', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout', 'fire', 'useVeto', 'protect', 'exhume', 'sense', 'article', 'investigate', 'defend', 'drink', 'watch', 'mimic', 'sabotage', 'scare', 'bet', 'react', 'avatar'];
 const REACTIONS = ['shock', 'liar', 'eyes'];
+/** Una sola emoji, anche composta (bandiere, famiglie, colori della pelle). Mai testo. */
+const EMOJI = /^(?:\p{RI}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?[\u{E0020}-\u{E007F}]*(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{EMod})?)*)$/u;
+export const isEmoji = (x: unknown): x is string => typeof x === 'string' && x.length <= 32 && EMOJI.test(x);
 /** Quanto dura la protezione del Medico, e quanto si aspetta tra uno spavento e l'altro. */
 export const SHIELD = 12 * HOUR;
 export const SCARE_WAIT = 10 * MIN;
@@ -348,7 +351,7 @@ const find = (g: Game, id: unknown): Player => g.players.find((p) => p.id === id
 const threadKey = (m: { by: string; to?: string }) => (!m.to ? 'all' : m.to === 'maniac' ? 'maniac' : [m.by, m.to].sort().join());
 
 /** Quali messaggi può leggere un giocatore, o il Mastermind se manca. */
-export const mayRead = (m: Message, me?: Player) => !m.to || (m.to === 'maniac' ? !me || isManiac(me) : !!me && (m.by === me.id || m.to === me.id));
+export const mayRead = (m: Message, me?: Player) => !m.to || (m.to === 'maniac' ? !me || isManiac(me) : [m.by, m.to].includes(me?.id ?? 'master'));
 
 /** Dopo un cambio di ruolo i telefoni ricaricano solo ciò che possono ancora leggere. */
 const reloadChats = (g: Game) => {
@@ -359,11 +362,13 @@ function chat(g: Game, actor: Actor, a: ChatAction, ctx: Ctx) {
   const me = actor.kind === 'player' ? find(g, actor.id) : null;
   const to = a.to ?? undefined;
   const secret = to === 'maniac';
-  const friend = to && !secret ? find(g, to) : null;
-  if (friend && !me) stop('Per scrivere a una persona sola usa la notifica.');
+  // Fuori dal gioco: con il Mastermind si parla sempre, anche da fantasmi, in pausa, al buio o a chat chiusa.
+  const toMaster = to === 'master';
+  if (toMaster && !me) stop('Non puoi scrivere a te stesso.');
+  const friend = to && !secret && !toMaster ? find(g, to) : null;
   if (friend && friend === me) stop('Non puoi scrivere a te stesso.');
   if (secret && me && !isManiac(me)) stop('Accesso negato.');
-  if (me) {
+  if (me && !toMaster) {
     if (g.rules.chat === false) stop('Il Mastermind ha chiuso la chat.');
     if (g.status === 'running') {
       if (!me.alive) stop('I fantasmi tacciono.');
@@ -381,12 +386,12 @@ function chat(g: Game, actor: Actor, a: ChatAction, ctx: Ctx) {
   const key = threadKey(message);
   const thread = c.messages.filter((m) => threadKey(m) === key);
   if ((thread.at(-1)?.at ?? 0) < ctx.now - (to ? 10 : 30) * MIN) {
-    if (friend) tell(g, friend.id, 'Messaggio privato', 'Qualcuno ti ha scritto. Apri l’app.');
+    if (friend || toMaster) tell(g, friend?.id ?? 'master', 'Messaggio privato', 'Qualcuno ti ha scritto. Apri l’app.');
     else if (secret) for (const p of g.players) { if (isManiac(p) && p.id !== by) tellSecret(g, p.id); }
     else for (const id of ['master', ...g.players.map((p) => p.id)]) if (id !== by) tell(g, id, 'Si parla in chat', 'Entra e leggi cosa dicono.');
   }
   c.messages.push(message);
-  const old = new Set([...thread, message].slice(0, -(friend ? 80 : CHAT_KEPT)));
+  const old = new Set([...thread, message].slice(0, -(friend || toMaster ? 80 : CHAT_KEPT)));
   c.messages = c.messages.filter((m) => !old.has(m)).slice(-1500);
 }
 
@@ -556,7 +561,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   if (!me.alive) stop('I fantasmi tacciono.');
   if (a.type === 'react') {
     const b = g.bulletins.find((x) => x.id === a.id && x.publishAt <= clock(g, ctx.now)) ?? stop('Bollettino non trovato.');
-    if (a.value !== null && !REACTIONS.includes(a.value)) stop('Reazione non valida.');
+    if (a.value !== null && !REACTIONS.includes(a.value) && !isEmoji(a.value)) stop('Scegli una sola emoji.');
     b.reactions ??= {};
     if (a.value === null) delete b.reactions[me.id];
     else b.reactions[me.id] = a.value;

@@ -243,3 +243,9 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - In partita: barra in basso più vicina al bordo (`--low`), "Attività" al posto di "Poi, con calma", testata piena da bordo a bordo perché iOS non sfochi ciò che scorre sotto l'orologio.
 - **Tutorial** (al posto di "Come si gioca"): in breve, presentazione e 29 video. I video sono scene animate disegnate dal sito, non file: 9 sulle dinamiche, 20 sui ruoli (`src/content/videos.tsx`). Si aprono a tutto schermo; il tempo lo tiene la barra, quindi pausa e fine scena coincidono sempre. Con le animazioni spente si va avanti a mano.
 - **Armi:** sono esempi di tre tipi (contatto, distanza, veleno). Si può sempre scrivere la propria.
+
+## Dopo la 2.4
+- **Diario degli aggiornamenti:** riparte da una sola voce, 1.0, che racconta il sito dopo il rifacimento grafico.
+- **Chat con il Mastermind:** una per giocatore (`to: 'master'`), fuori dal gioco. Funziona sempre: da fantasmi, in pausa, durante il Blackout, a chat chiusa. La leggono solo loro due.
+- **Reazioni:** tre pronte più una sola emoji a scelta; il server rifiuta qualsiasi testo.
+- **Ruoli:** ovunque si elencano è scritto che li sceglie il Mastermind d'accordo con i giocatori.
