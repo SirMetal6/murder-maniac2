@@ -156,7 +156,9 @@ let screens = 0;
     await as('Mastermind'); await tab('Tribunale'); await check('mastermind-seduta'); await tap('Chiudi e conta'); await page.getByRole('dialog').getByRole('button', { name: 'Chiudi e conta' }).click();
     await see(`Condanna per ${maniac}`);
     await as(other); await tab('Tribunale'); await see(`Condanna per ${maniac}`); await check('verdetto');
-    await as('Mastermind'); await tab('Tribunale'); await tap('Usa il veto'); await page.getByRole('dialog').getByRole('button', { name: 'Usa il veto' }).click(); await see('Annullato dal Giudice');
+    await as('Mastermind'); await tab('Tribunale'); await see('Veto del Giudice'); await check('mastermind-veto');
+    await as(judge); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io'); await check('fascicolo-giudice'); await tap(`Salva ${maniac}`); await tap('Usa il veto'); await see('Veto usato');
+    await as('Mastermind'); await tab('Tribunale'); await see('Annullato dal Giudice');
 
     // Blackout.
     let dark; for (const n of [maniac, mate]) { await as(n); await tab('Ruolo'); await page.locator('.file').click(); if (await page.getByRole('button', { name: 'Spegni la città' }).count()) { dark = n; break; } }
@@ -164,14 +166,19 @@ let screens = 0;
     await tap('Spegni la città'); await tap('Spegni tutto'); await event.waitFor(); await pass();
     await as(other, true); await event.waitFor(); await check('notizia-blackout'); await pass(); await tab('Chat'); await page.locator('.contact', { hasText: 'Generale' }).click(); await see(/la linea torna tra/); await check('chat-spenta');
     await tab('Partita'); await check('blackout');
+    await as('Mastermind'); await check('mastermind-blackout'); await tap('Termina il Blackout'); await tap('Riaccendi la luce'); await page.locator('.dark-panel').waitFor({ state: 'detached' });
+    await as(other); if (await page.locator('.stage.is-dark').count()) problems.add('il Blackout non finisce'); await tab('Tribunale'); await tap('Chiedi il Tribunale'); await see('Ritira la richiesta');
     await as('Mastermind');
 
     // Regole, Intelligence, colpi e fine.
     await tab('Regole'); await page.getByRole('switch', { name: /Coprifuoco/ }).click(); await page.getByLabel('Dalle').waitFor(); await check('mastermind-regole');
     await page.getByLabel('Attiva una regola').selectOption({ index: 1 }); await tap('Attiva'); await page.locator('.intel li').waitFor();
-    await as(other, true); await event.waitFor(); await check('notizia-intelligence'); await pass(); await tab('Partita'); await page.locator('.orders li').waitFor(); await check('intelligence');
+    await as(other, true); await event.waitFor(); await check('notizia-intelligence'); await pass(); await tab('Partita'); await page.locator('.orders li').waitFor(); await see('È appena intervenuta'); if (await page.getByRole('button', { name: 'Chiedi l’intervento' }).count()) problems.add('l’Intelligence si può chiedere prima di 24 ore'); await check('intelligence');
     await as('Mastermind');
-    await tab('Delitti'); await page.getByLabel('Bersaglio').selectOption({ label: maniac }); await tap('Registra il colpo'); await page.getByRole('dialog').getByRole('button', { name: 'Spara' }).click();
+    await tab('Regole'); await see('Resta attiva almeno'); if (await page.getByLabel(/Attiva una regola|Sostituiscila/).count()) problems.add('si può attivare una seconda regola');
+    await tab('Delitti'); await see('Colpo dello Sceriffo'); await check('mastermind-colpo');
+    await as(sheriff); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io'); await page.getByLabel('Bersaglio').selectOption({ label: maniac }); await check('fascicolo-sceriffo'); await tap(`Spara a ${maniac}`); await tap('Spara'); await event.waitFor(); await pass(); await see('Colpo sparato'); await check('colpo-sparato');
+    await as('Mastermind'); await tab('Delitti'); await see('ha già sparato');
     await as(other); await see(sheriff); await tab('Partita');
     await as('Mastermind'); await tab('Giocatori'); await page.locator('.people > li > button', { hasText: mate }).click();
     await page.getByRole('switch', { name: 'In vita' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'Elimina' }).click();
@@ -182,8 +189,8 @@ let screens = 0;
     await page.goto(`file://${file}#/gioco`);
 
     // Nuovi codici e azzeramento.
-    await as('Mastermind'); await page.locator('.people > li > button').first().click(); await tap('Nuovo codice'); await page.getByRole('dialog').getByRole('button', { name: 'Crea il codice' }).click();
-    await see('Codici da consegnare'); await check('codici');
+    await as('Mastermind'); await page.locator('.people > li > button').first().click(); await tap('Nuovo codice, link e QR'); await page.getByRole('dialog').getByRole('button', { name: 'Crea il codice' }).click();
+    await see('Codici da consegnare'); await page.getByRole('button', { name: /^Mostra il QR di/ }).click(); await page.locator('.qr svg').waitFor(); await check('codici');
     const code = await page.locator('.codes code').first().innerText();
     const name = await page.locator('.codes b').first().innerText();
     await tab('Regole'); await tap('Azzera la partita');

@@ -40,7 +40,10 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   const from = waiting.find((r) => r.id === report);
   const live = view.game.status === 'running' && view.game.pausedAt === null;
   const now = useNow(view.now, view.game.pausedAt);
-  const sheriff = view.players.find((p) => p.role === 'sceriffo' && p.alive && !p.abilityUsed);
+  const sheriffs = view.players.filter((p) => p.role === 'sceriffo');
+  const armed = sheriffs.filter((p) => p.alive && !p.abilityUsed);
+  const [shooter, setShooter] = useState('');
+  const sheriff = armed.find((p) => p.id === shooter) ?? armed[0];
   const star = view.players.find((p) => p.id === victim)?.role === 'celebrita';
   const wait = view.rules.cooldown && view.lastKillAt !== null ? view.lastKillAt + DAY - now : 0;
   const name = nameOf(view);
@@ -92,17 +95,19 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
         </Panel>
       )}
       {live && sheriff && (
-        <Panel title="Colpo dello Sceriffo">
-          <p>{sheriff.name} ha ancora il colpo. Il nome dello Sceriffo diventerà pubblico.</p>
+        <Panel title="Colpo dello Sceriffo" role="sceriffo">
+          <p>{sheriff.name} può sparare dal suo fascicolo. Se te lo chiede a voce, registralo qui: il suo nome diventerà pubblico.</p>
           <form onSubmit={async (e) => {
             e.preventDefault();
-            if (await ask({ title: `${sheriff.name} spara a ${name(target)}?`, text: 'Muore subito, con un bollettino. Se è innocente, lo Sceriffo perde il voto.', yes: 'Spara' })) if ((await act({ type: 'shoot', target })).ok) setTarget('');
+            if (await ask({ title: `${sheriff.name} spara a ${name(target)}?`, text: 'Muore subito, con un bollettino. Se è innocente, lo Sceriffo perde il voto.', yes: 'Spara' })) if ((await act({ type: 'shoot', target, by: sheriff.id })).ok) setTarget('');
           }}>
+            {armed.length > 1 && <label className="field">Chi spara<select value={sheriff.id} onChange={(e) => setShooter(e.target.value)}>{armed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
             <Pick view={view} label="Bersaglio" value={target} onChange={setTarget} skip={sheriff.id} />
-            <button className="btn btn-cream" disabled={busy || !target}>Registra il colpo</button>
+            <button className="btn btn-ink" disabled={busy || !target}>Registra il colpo</button>
           </form>
         </Panel>
       )}
+      {live && !sheriff && sheriffs.length > 0 && <Panel title="Colpo dello Sceriffo"><p>{sheriffs.some((p) => p.alive) ? `${sheriffs.find((p) => p.alive)!.name} ha già sparato. Se è un errore, togli “Colpo già usato” dalla sua scheda in Giocatori.` : 'Lo Sceriffo è un fantasma: il colpo è perso.'}</p></Panel>}
       <Panel title="Bollettini" side={String(view.allBulletins.length)}>
         {!view.allBulletins.length && <p>Ancora nessuno.</p>}
         <ul className="rows">
@@ -157,9 +162,9 @@ export function MasterCourt({ view, act, busy, ask }: AreaProps) {
       )}
       {t.last && !t.open && <Results last={t.last} name={name} />}
       {t.last?.condemned && !t.last.vetoed && !t.last.final && judge && (
-        <Panel title="Veto del Giudice">
-          <p>{judge.name} può ancora salvare {name(t.last.condemned)}, fino alla prossima seduta.</p>
-          <button type="button" className="btn btn-cream" disabled={busy || !live} onClick={async () => { if (await ask({ title: `Salvare ${name(t.last!.condemned)}?`, text: 'Il Giudice usa il suo unico veto e la condanna è annullata.', yes: 'Usa il veto' })) void act({ type: 'veto' }); }}>Usa il veto</button>
+        <Panel title="Veto del Giudice" role="giudice">
+          <p>{judge.name} può salvare {name(t.last.condemned)} dal suo fascicolo, fino alla prossima seduta. Se te lo chiede a voce, fallo da qui.</p>
+          <button type="button" className="btn btn-ink" disabled={busy || !live} onClick={async () => { if (await ask({ title: `Salvare ${name(t.last!.condemned)}?`, text: 'Il Giudice usa il suo unico veto e la condanna è annullata.', yes: 'Usa il veto' })) void act({ type: 'veto' }); }}>Usa il veto</button>
         </Panel>
       )}
     </>
@@ -243,6 +248,8 @@ export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & {
   };
   const free = (Object.keys(INTEL) as IntelId[]).filter((id) => !intel.active.some((x) => x.id === id));
 
+  const locked = intel.active.length > 0 && intel.nextAt !== null;
+
   return (
     <>
       {game.status !== 'setup' && (
@@ -274,9 +281,12 @@ export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & {
       <Panel title="Intelligence">
         <Meter value={intel.asked} max={intel.needed} label="Richieste" />
         <ul className="intel">{intel.active.map((x) => <li key={x.id}><b>{INTEL[x.id].name}</b><p>{INTEL[x.id].text}</p><button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'removeIntel', id: x.id })}>Togli</button></li>)}</ul>
-        {free.length > 0 && game.status === 'running' && (
+        {locked && <p>Resta attiva almeno altre {left(intel.nextAt! - now)}. Per cambiarla prima, toglila.</p>}
+        {!intel.active.length && intel.nextAt !== null && <p>I giocatori possono richiederne una tra {left(intel.nextAt - now)}. Tu puoi attivarla subito.</p>}
+        {!intel.active.length && intel.nextAt === null && <p>Nessuna regola attiva. Ne vale una alla volta, per almeno 24 ore.</p>}
+        {!locked && game.status === 'running' && (
           <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'addIntel', ...(forced ? { id: forced } : {}) })).ok) setForced(''); }}>
-            <label className="field">Attiva una regola
+            <label className="field">{intel.active.length ? 'Sostituiscila con' : 'Attiva una regola'}
               <select value={forced} onChange={(e) => setForced(e.target.value as IntelId | '')}><option value="">A sorte</option>{free.map((id) => <option key={id} value={id}>{INTEL[id].name}</option>)}</select>
             </label>
             <button className="btn btn-cream" disabled={busy || game.pausedAt !== null}>Attiva</button>

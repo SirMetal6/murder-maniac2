@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { Figure } from '../ui/Figure';
-import { request, setToken } from './client';
+import { getToken, request, setToken } from './client';
+import { entry, type Invite } from './invite';
 
-export function Login({ onEnter }: { onEnter: () => void }) {
+/** Con un link personale basta un tocco. */
+export function Login({ invite, onEnter, onRefuse }: { invite?: Invite | null; onEnter: () => void; onRefuse?: () => void }) {
+  const [ready, setReady] = useState(!!invite);
   const [master, setMaster] = useState(false);
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
+  const [name, setName] = useState(invite?.name ?? '');
+  const [code, setCode] = useState(invite?.code ?? '');
   const [error, setError] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -18,12 +21,33 @@ export function Login({ onEnter }: { onEnter: () => void }) {
     try {
       const { token } = await request({ type: 'login', name: master ? 'Mastermind' : name, code });
       setToken(token!);
+      entry.current = master ? null : { name: name.trim(), code: code.replace(/\D/g, '') };
       onEnter();
     } catch (err) {
-      setError((err as Error).message);
+      const { message, status } = err as Error & { status?: number };
+      setError(ready && status === 401 ? 'Questo link non vale più. Chiedi al Mastermind un codice nuovo.' : message);
+      if (ready && status === 401) {
+        setReady(false);
+        setCode('');
+      }
       setBusy(false);
     }
   };
+
+  if (ready) {
+    return (
+      <section className="finale login">
+        <h1>Ciao, {name}.</h1>
+        <form onSubmit={submit}>
+          <p>{getToken() ? 'Su questo telefono qualcuno è già dentro. Se entri, prendi il suo posto.' : 'La città ti aspetta. Il link è solo tuo: non passarlo a nessuno.'}</p>
+          <p className="login-error" role="alert">{error}</p>
+          <button className="btn btn-ink" disabled={busy}>{busy ? 'Un attimo…' : 'Entra in partita'}</button>
+          <button type="button" className="btn btn-line" onClick={() => (getToken() && onRefuse ? onRefuse() : (setReady(false), setName(''), setCode(''), setError('')))}>{getToken() ? 'Resta come sei' : `Non sono ${name}`}</button>
+        </form>
+        <div className="peek"><Figure id="maniac" /></div>
+      </section>
+    );
+  }
 
   return (
     <section className="finale login">

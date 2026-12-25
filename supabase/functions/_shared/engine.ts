@@ -12,7 +12,7 @@ const stop = (message: string): never => {
 };
 
 const ROLE_IDS: RoleId[] = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'maniac'];
-const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'withdrawTribunal', 'withdrawIntel', 'seen', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout'];
+const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'withdrawTribunal', 'withdrawIntel', 'seen', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout', 'fire', 'useVeto'];
 const MARKS = ['sospetto', 'innocente', 'dubbio'];
 export const BLACKOUT = 30 * MIN;
 const CHAT_KEPT = 200;
@@ -39,6 +39,8 @@ export const newGame = (): Game => ({
   chat: { rev: 0, seq: 0, messages: [] },
   blackout: null,
   intel: [],
+  intelAt: null,
+  intelUsed: [],
   spy: [],
   log: [],
   ops: [],
@@ -112,6 +114,19 @@ function dealPowers(g: Game, ctx: Ctx) {
 }
 
 export const canBlackout = (g: Game, p: Player) => powers(g).blackout === p.id && p.alive && !g.blackout && g.rules.blackout !== false && g.status === 'running';
+
+export const canShoot = (g: Game, p: Player) => p.role === 'sceriffo' && p.alive && !p.abilityUsed && g.status === 'running';
+/** Il Giudice può salvare anche sé stesso, se è lui il condannato. */
+export const canVeto = (g: Game, p: Player) => {
+  const { last } = g.tribunal;
+  return g.status === 'running' && !!last?.condemned && !last.vetoed && !last.final && p.role === 'giudice' && !p.abilityUsed && (p.alive || p.id === last.condemned);
+};
+
+/** Quando si potrà chiedere un'altra regola; null se si può già. Le partite vecchie lo ricavano dal bollettino. */
+export function intelFreeAt(g: Game, now: number) {
+  const at = g.intelAt ?? g.bulletins.filter((b) => b.kind === 'intel').at(-1)?.publishAt ?? null;
+  return at !== null && at + DAY > clock(g, now) ? at + DAY : null;
+}
 
 /** Chi può aver commesso un delitto adesso, secondo ruolo e regole dell'Intelligence. */
 export const canReport = (g: Game, p: Player, now: number) =>
@@ -212,10 +227,17 @@ export function settle(game: Game, now: number, ctx?: Ctx): Game {
   const running = game.status === 'running';
   const court = running && game.tribunal.open && game.tribunal.endsAt !== null && game.tribunal.endsAt <= Math.min(now, game.endsAt ?? now);
   const over = running && game.endsAt !== null && game.endsAt <= now;
-  if (!court && !over && !fresh(game, now).length) return game;
+  const crowded = running && game.intel.length > 1;
+  if (!court && !over && !crowded && !fresh(game, now).length) return game;
   const g = structuredClone(game);
   let n = 0;
   const c = ctx ?? { now, random: Math.random, id: () => `s${now}-${n++}` };
+  if (crowded) {
+    // Partite nate quando le regole si sommavano.
+    g.intelUsed = g.intel.map((x) => x.id);
+    g.intel = g.intel.slice(-1);
+    note(g, c, `Intelligence, una regola alla volta: resta ${INTEL[g.intel[0].id].name}.`);
+  }
   if (court) closeTribunal(g, c, g.tribunal.endsAt!);
   announce(g, now);
   if (over) finish(g, c, g.kills > 0 ? 'maniac' : 'superstiti', g.endsAt!);
@@ -354,6 +376,19 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     return;
   }
 
+  if (a.type === 'fire') {
+    if (!canShoot(g, me)) stop('Non hai un colpo da sparare.');
+    shoot(g, me, find(g, a.target), ctx);
+    tell(g, 'master', 'Uno sparo in città', 'Lo Sceriffo ha premuto il grilletto.');
+    return;
+  }
+  if (a.type === 'useVeto') {
+    if (!canVeto(g, me)) stop('Non c’è una condanna che puoi annullare.');
+    veto(g, me, ctx);
+    tell(g, 'master', 'Condanna annullata', 'Il Giudice ha usato il veto.');
+    return;
+  }
+
   if (a.type === 'reportCrime') {
     if (!canReport(g, me, ctx.now)) stop('Non puoi segnalare un delitto.');
     const victim = find(g, a.victim);
@@ -402,7 +437,11 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (powers(g).blackout !== me.id) stop('Il Blackout spetta a un complice.');
     const until = ctx.now + BLACKOUT;
     g.blackout = { at: ctx.now, until };
-    for (const b of g.bulletins) if (b.kind === 'crime' && b.publishAt > ctx.now) b.publishAt = Math.max(b.publishAt, until);
+    for (const b of g.bulletins) {
+      if (b.kind !== 'crime' || b.publishAt <= ctx.now) continue;
+      b.due ??= b.publishAt;
+      b.publishAt = Math.max(b.publishAt, until);
+    }
     tell(g, 'players', 'Blackout', 'La città è al buio. Restate vicini.');
     tell(g, 'master', 'Blackout', 'La città resta al buio per 30 minuti.');
     note(g, ctx, `${me.name} accende il Blackout.`);
@@ -420,10 +459,9 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     }
   } else if (a.type === 'askIntel') {
     if (me.askedIntel) stop('Hai già chiesto l’intervento.');
-    if (g.intel.length === Object.keys(INTEL).length) stop('Tutte le regole sono già attive.');
+    if (intelFreeAt(g, ctx.now)) stop('L’Intelligence è già intervenuta: tra una regola e l’altra passano 24 ore.');
     me.askedIntel = true;
     if (g.players.filter((p) => p.askedIntel).length >= quorum(g, ctx.now)) {
-      for (const p of g.players) p.askedIntel = false;
       addIntel(g, ctx);
     }
   } else if (a.type === 'askMaster') {
@@ -436,13 +474,47 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
 }
 
 function addIntel(g: Game, ctx: Ctx, wanted?: IntelId) {
-  const free = (Object.keys(INTEL) as IntelId[]).filter((id) => !g.intel.some((x) => x.id === id));
-  if (!free.length) stop('Tutte le regole sono già attive.');
-  const id = wanted ?? free[Math.floor(ctx.random() * free.length)];
-  if (!free.includes(id)) stop('Questa regola è già attiva o non esiste.');
-  g.intel.push({ id, until: id === 'spettro' ? ctx.now + DAY : null });
+  const active = g.intel.filter((x) => x.until === null || x.until > ctx.now);
+  if (active.length && intelFreeAt(g, ctx.now)) stop(`${INTEL[active[0].id].name} resta attiva per 24 ore. Per cambiarla prima, toglila.`);
+  const others = (Object.keys(INTEL) as IntelId[]).filter((id) => !g.intel.some((x) => x.id === id));
+  const used = g.intelUsed ?? g.intel.map((x) => x.id);
+  // Prima escono tutte, poi si ricomincia.
+  const unseen = others.filter((id) => !used.includes(id));
+  const draw = unseen.length ? unseen : others;
+  const id = wanted ?? draw[Math.floor(ctx.random() * draw.length)];
+  if (!others.includes(id)) stop('Questa regola è già attiva o non esiste.');
+  g.intel = [{ id, until: id === 'spettro' ? ctx.now + DAY : null }];
+  g.intelAt = ctx.now;
+  g.intelUsed = unseen.length ? [...used, id] : [id];
+  for (const p of g.players) p.askedIntel = false;
   bulletin(g, ctx, { kind: 'intel', title: INTEL[id].name, text: INTEL[id].text });
   note(g, ctx, `Intelligence: ${INTEL[id].name}.`);
+}
+
+function shoot(g: Game, sheriff: Player, target: Player, ctx: Ctx) {
+  if (target === sheriff) stop('Lo Sceriffo non può colpire sé stesso.');
+  if (!target.alive) {
+    const hidden = g.bulletins.find((b) => b.victim === target.id && b.kind === 'crime' && b.publishAt > ctx.now) ?? stop(`${target.name} è già un fantasma.`);
+    // Era morto in segreto: si scopre ora, e il colpo resta in canna.
+    hidden.publishAt = ctx.now;
+    note(g, ctx, `${sheriff.name} mira a ${target.name}, ma qualcuno è arrivato prima. Il colpo resta in canna.`);
+    return;
+  }
+  sheriff.abilityUsed = true;
+  target.alive = false;
+  if (target.role !== 'maniac') sheriff.canVote = false;
+  bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id, killer: sheriff.id });
+  note(g, ctx, `${sheriff.name} spara a ${target.name}${target.role === 'maniac' ? '.' : ' e perde il diritto di voto.'}`);
+}
+
+function veto(g: Game, judge: Player, ctx: Ctx) {
+  const last = g.tribunal.last!;
+  const saved = find(g, last.condemned);
+  judge.abilityUsed = true;
+  saved.alive = true;
+  last.vetoed = true;
+  bulletin(g, ctx, { kind: 'verdict', title: `Il Giudice salva ${saved.name}`, text: 'La condanna è annullata.' });
+  note(g, ctx, `Veto del Giudice: ${saved.name} torna in vita.`);
 }
 
 function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
@@ -486,7 +558,11 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (patch.name !== undefined) p.name = checkName(patch.name, p.id);
       if (patch.role !== undefined) {
         if (patch.role !== null && !ROLE_IDS.includes(patch.role)) stop('Ruolo non valido.');
-        if (p.role !== patch.role) reloadChats(g);
+        if (p.role !== patch.role) {
+          reloadChats(g);
+          // Un ruolo nuovo ha il suo potere intero.
+          p.abilityUsed = false;
+        }
         p.role = patch.role;
         g.matchId ??= ctx.id();
       }
@@ -550,7 +626,11 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.endsAt !== null) g.endsAt += late;
       if (g.tribunal.endsAt !== null) g.tribunal.endsAt += late;
       if (g.lastKillAt !== null) g.lastKillAt += late;
-      for (const b of g.bulletins) if (b.publishAt > from) b.publishAt += late;
+      if (g.intelAt) g.intelAt += late;
+      for (const b of g.bulletins) {
+        if (b.publishAt > from) b.publishAt += late;
+        if (b.due && b.due > from) b.due += late;
+      }
       if (g.blackout && g.blackout.until > from) g.blackout.until += late;
       for (const x of g.intel) if (x.until !== null && x.until > from) x.until += late;
       tell(g, 'players', 'Si riprende.', 'La partita è di nuovo in corso.');
@@ -615,6 +695,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       bulletin(g, ctx, {
         kind: 'crime',
         publishAt: star ? ctx.now : Math.max(ctx.now + delay * MIN, darkness(g, ctx.now)?.until ?? 0),
+        due: star ? ctx.now : ctx.now + delay * MIN,
         title: `Hanno ucciso ${victim.name}`,
         victim: victim.id,
         killer: killer?.id ?? null,
@@ -640,15 +721,8 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
     }
     case 'shoot': {
       running();
-      const sheriff = g.players.find((p) => p.role === 'sceriffo' && p.alive && !p.abilityUsed) ?? stop('Nessuno Sceriffo vivo con il colpo in canna.');
-      const target = find(g, a.target);
-      if (!target.alive) stop(`${target.name} è già un fantasma.`);
-      if (target === sheriff) stop('Lo Sceriffo non può colpire sé stesso.');
-      sheriff.abilityUsed = true;
-      target.alive = false;
-      if (target.role !== 'maniac') sheriff.canVote = false;
-      bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id, killer: sheriff.id });
-      note(g, ctx, `${sheriff.name} spara a ${target.name}${target.role === 'maniac' ? '.' : ' e perde il diritto di voto.'}`);
+      const sheriff = g.players.find((p) => canShoot(g, p) && (!a.by || p.id === a.by)) ?? stop('Nessuno Sceriffo vivo con il colpo in canna.');
+      shoot(g, sheriff, find(g, a.target), ctx);
       return;
     }
     case 'publish':
@@ -694,14 +768,18 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       running();
       const last = g.tribunal.last;
       if (!last?.condemned || last.vetoed || last.final) return stop('Non c’è una condanna da annullare.');
-      const judge = g.players.find((p) => p.role === 'giudice' && !p.abilityUsed && (p.alive || p.id === last.condemned));
-      if (!judge) return stop('Il Giudice non può più usare il veto.');
-      const saved = find(g, last.condemned);
-      judge.abilityUsed = true;
-      saved.alive = true;
-      last.vetoed = true;
-      bulletin(g, ctx, { kind: 'verdict', title: `Il Giudice salva ${saved.name}`, text: 'La condanna è annullata.' });
-      note(g, ctx, `Veto del Giudice: ${saved.name} torna in vita.`);
+      veto(g, g.players.find((p) => canVeto(g, p)) ?? stop('Il Giudice non può più usare il veto.'), ctx);
+      return;
+    }
+    case 'endBlackout': {
+      const dark = darkness(g, ctx.now) ?? stop('Non c’è un Blackout in corso.');
+      const { until } = dark;
+      const at = clock(g, ctx.now);
+      dark.until = at;
+      // I delitti fermi per il buio riprendono il loro orario.
+      for (const b of g.bulletins) if (b.kind === 'crime' && b.publishAt === until) b.publishAt = Math.max(at, b.due ?? at);
+      tell(g, 'players', 'Torna la luce', 'Il Blackout è finito prima del previsto.');
+      note(g, ctx, 'Blackout interrotto dal Mastermind.');
       return;
     }
     case 'addIntel':

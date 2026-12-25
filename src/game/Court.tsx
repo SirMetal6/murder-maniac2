@@ -97,6 +97,7 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
         </Panel>
       )}
       {t.last && !t.open && <Results last={t.last} name={name} />}
+      {t.last?.condemned && !t.last.vetoed && !t.open && game.status === 'running' && <p className="aside">Se c’è un Giudice con il veto, può ancora annullarla dal suo fascicolo.</p>}
     </>
   );
 }

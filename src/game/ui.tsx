@@ -28,9 +28,9 @@ export const when = (at: number) => {
   return new Intl.DateTimeFormat('it', sameDay ? { timeStyle: 'short' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at);
 };
 
-export function Panel({ title, side, children, tone }: { title: string; side?: ReactNode; children: ReactNode; tone?: 'red' | 'cream' }) {
+export function Panel({ title, side, children, tone, role }: { title: string; side?: ReactNode; children: ReactNode; tone?: 'red' | 'cream'; role?: RoleId }) {
   return (
-    <section className={`panel${tone ? ` ${tone}` : ''}`}>
+    <section className={`panel${tone ? ` ${tone}` : ''}${role ? ' bright' : ''}`} style={role && { ['--field' as string]: `var(--role-${role})` }}>
       <header><h2>{title}</h2>{side && <span className="side">{side}</span>}</header>
       {children}
     </section>

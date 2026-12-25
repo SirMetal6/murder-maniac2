@@ -1,4 +1,4 @@
-import { canBlackout, canReport, clock, darkness, hasIntel, isOpenVote, mayRead, powers, powersOf, quorum, seemsAlive, threshold } from './engine.ts';
+import { canBlackout, canReport, canShoot, canVeto, clock, darkness, hasIntel, intelFreeAt, isOpenVote, mayRead, powers, powersOf, quorum, seemsAlive, threshold } from './engine.ts';
 import type { Bulletin, Game, Message, Player } from './types.ts';
 
 export type PublicBulletin = {
@@ -47,6 +47,8 @@ const base = (g: Game, now: number, me?: Player) => ({
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
     needed: quorum(g, now),
+    /** Quando si può chiedere un'altra regola; null se si può già. */
+    nextAt: intelFreeAt(g, now),
     active: g.intel.filter((x) => x.until === null || x.until > clock(g, now)),
   },
 });
@@ -91,6 +93,8 @@ export function playerView(g: Game, id: string, now: number) {
       lastWords: me.lastWords ?? null,
       alibis: [...(me.alibis ?? [])].reverse(),
       canBlackout: canBlackout(g, me),
+      canShoot: canShoot(g, me),
+      canVeto: canVeto(g, me),
       askedTribunal: me.askedTribunal,
       askedIntel: me.askedIntel,
       vote: vote ? { target: vote.target, weight: vote.weight, stored: vote.stored } : null,

@@ -146,6 +146,9 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 .stage.is-calm .knife { transform-box: fill-box; transform-origin: 50% 100%; animation: threaten 5.5s 2s ease-in-out infinite; } @keyframes threaten { 0%, 76%, to { transform: none; } 82%, 92% { transform: translateY(-9px) rotate(9deg); } 87% { transform: translateY(-9px) rotate(-7deg); } }
 .bubble span { animation: speak 2.6s var(--ease) both; } @keyframes speak { from { opacity: 0; transform: translateY(14px) scale(0.6); } 12%, 82% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
 .town svg { animation: ascend 0.5s calc(var(--i) * 0.05s) var(--ease) backwards; } .town li:nth-child(3n) .eyes { animation-duration: 6.2s; animation-delay: -2s; } .town li:nth-child(3n + 1) .eyes { animation-duration: 5.1s; animation-delay: -3.4s; }
+/* Mastermind e invito alle notifiche */
+.hero-figure > span { animation: popup 0.6s 0.15s var(--spring) backwards; } .hero-figure .figure, .welcome-art .figure { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; } .hero-figure > .jump { animation: duck 0.75s var(--ease); } .hero li { animation: settle 0.35s var(--ease) backwards; } .hero li:nth-child(2) { animation-delay: 0.06s; } .hero li:nth-child(3) { animation-delay: 0.12s; }
+.welcome-art b { animation: notify 3s 0.6s var(--spring) infinite; } @keyframes notify { 0%, 60%, to { transform: none; } 66% { transform: scale(1.25) rotate(-8deg); } 74% { transform: scale(0.95) rotate(6deg); } } .qr { animation: settle 0.3s var(--spring); }
 /* Fascicolo: raggi e poteri */
 .rays { animation: sweep 60s linear infinite; } .power-card { animation: unfold 0.5s 0.12s var(--ease) backwards; }
 .power-art * { transform-box: fill-box; transform-origin: center; } .power-card:not(.is-used) .spin { animation: reload 5s 1s var(--spring) infinite; } @keyframes reload { 0%, 70% { transform: rotate(0); } 88%, to { transform: rotate(360deg); } }

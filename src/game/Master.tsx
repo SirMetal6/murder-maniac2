@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import type { NewCode } from '../../supabase/functions/_shared/api.ts';
 import type { MasterView } from '../../supabase/functions/_shared/views.ts';
 import { useThreads } from './Chat';
+import { AREAS, MasterHero, type Area } from './MasterHero';
 import { MasterCourt, MasterCrimes, MasterMessages, MasterSettings } from './MasterAreas';
 import { Codes, MasterPlayers } from './MasterPlayers';
 import { left, Panel, Tabs, useConfirm, useNow } from './ui';
 import type { Act } from './useGame';
-
-type Area = 'people' | 'crimes' | 'court' | 'messages' | 'settings';
 
 export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView; act: Act; busy: boolean; onLogout: () => void; onChat: (open: boolean) => void }) {
   const [area, setArea] = useState<Area>('people');
@@ -21,15 +20,21 @@ export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView
   const props = { view, act, busy, ask };
   const status = game.status === 'setup' ? 'In preparazione' : game.status === 'ended' ? (game.winner === 'maniac' ? 'Hanno vinto i Maniac' : 'Hanno vinto i Superstiti') : game.pausedAt !== null ? 'In pausa' : game.endsAt === null ? 'In corso' : left(game.endsAt - now);
 
+  const go = (a: Area) => {
+    setArea(a);
+    scrollTo(0, 0);
+  };
+
   return (
-    <div className="game master">
+    <div className="game master" data-area={area} style={{ ['--area' as string]: `var(--role-${AREAS[area].who})` }}>
       <header className="game-top">
         <h1>Mastermind</h1><span className="state">{status}</span>
         {game.status === 'running' && <button type="button" className="mini" disabled={busy} onClick={() => act({ type: game.pausedAt === null ? 'pause' : 'resume' })}>{game.pausedAt === null ? 'Pausa' : 'Riprendi'}</button>}
       </header>
       <div className="sheet" key={area}>
+        <MasterHero view={view} area={area} now={now} onGo={go} />
         {codes.length > 0 && <Codes codes={codes} onClose={() => setCodes([])} />}
-        {view.blackout && view.blackout.until > now && <section className="dark-panel"><h2>Blackout</h2><strong role="timer">{left(view.blackout.until - now)}</strong></section>}
+        {view.blackout && view.blackout.until > now && <section className="dark-panel"><h2>Blackout</h2><strong role="timer">{left(view.blackout.until - now)}</strong><button type="button" className="btn btn-cream" disabled={busy} onClick={async () => { if (await ask({ title: 'Riaccendere la città?', text: 'Il Blackout finisce per tutti, adesso. I Maniac non potranno usarlo di nuovo.', yes: 'Riaccendi la luce' })) void act({ type: 'endBlackout' }); }}>Termina il Blackout</button></section>}
         {suggest && suggest !== ignored && (
           <Panel title={suggest === 'maniac' ? 'I Maniac hanno in pugno la città' : 'Nessun Maniac è vivo'} tone="red">
             <p>{suggest === 'maniac' ? 'Sono tanti quanti i Superstiti.' : 'I Superstiti ce l’hanno fatta.'} Vuoi concludere la partita?</p>
@@ -43,7 +48,7 @@ export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView
         {area === 'messages' && <MasterMessages {...props} threads={threads} />}
         {area === 'settings' && <MasterSettings {...props} onLogout={onLogout} />}
       </div>
-      <Tabs value={area} onChange={(a) => { setArea(a); scrollTo(0, 0); }} items={[
+      <Tabs value={area} onChange={go} items={[
         { id: 'people', label: 'Giocatori', icon: 'people' },
         { id: 'crimes', label: 'Delitti', icon: 'knife', alert: view.reports.some((r) => r.status === 'waiting') },
         { id: 'court', label: 'Tribunale', icon: 'court', alert: game.status === 'running' && !tribunal.open && tribunal.asked >= tribunal.needed },

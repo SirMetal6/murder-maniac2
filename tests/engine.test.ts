@@ -227,14 +227,11 @@ test('a tempo scaduto vincono i Superstiti solo senza delitti', () => {
   expect(settle(g, now)).toMatchObject({ status: 'ended', winner: 'maniac' });
 });
 
-test('l’Intelligence scatta con la metà più uno dei vivi e non ripete le regole', () => {
+test('l’Intelligence scatta con la metà più uno dei vivi ', () => {
   for (const w of ['sup', 'bob', 'sce', 'giu']) act(w, { type: 'askIntel' });
   expect(g.intel).toHaveLength(0);
   act('spi', { type: 'askIntel' });
   expect(g.intel).toHaveLength(1);
-  for (let i = 0; i < 5; i++) act('master', { type: 'addIntel' });
-  expect(new Set(g.intel.map((x) => x.id)).size).toBe(6);
-  expect(() => act('master', { type: 'addIntel' })).toThrow();
 });
 
 test('Seduta Spiritica: i fantasmi votano, ma non chiedono convocazioni', () => {
@@ -314,6 +311,7 @@ test('segnala solo chi può uccidere', () => {
   expect(() => report('mad', 'bob')).toThrow();
   act('master', { type: 'addIntel', id: 'spettro' });
   report('mad', 'bob');
+  act('master', { type: 'removeIntel', id: 'spettro' });
   act('master', { type: 'addIntel', id: 'marziale' });
   report('sup', 'giu');
   expect(() => report('sup', 'cel', { pollute: true })).toThrow();

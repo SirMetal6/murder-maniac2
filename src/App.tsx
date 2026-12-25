@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getToken, isReady } from './game/client';
+import { readInvite } from './game/invite';
 import { Login } from './game/Login';
 import { Play } from './game/Play';
 import { Enter } from './pages/Enter';
@@ -9,16 +10,24 @@ import { useMotion } from './ui/motion';
 
 export type Route = 'home' | 'enter' | 'play' | 'ranking';
 
-export const routeFrom = (hash: string): Route => (hash === '#/entra' ? 'enter' : hash === '#/gioco' ? 'play' : hash === '#/classifica' ? 'ranking' : 'home');
+export const routeFrom = (hash: string): Route => (hash === '#/entra' || hash.startsWith('#/entra/') ? 'enter' : hash === '#/gioco' ? 'play' : hash === '#/classifica' ? 'ranking' : 'home');
 
 export function App() {
   const [route, setRoute] = useState<Route>(() => routeFrom(location.hash));
   const motion = useMotion();
   const [round, setRound] = useState(0);
+  const [invite, setInvite] = useState(() => readInvite(location.hash));
   const main = useRef<HTMLElement>(null);
+
+  // Il codice non resta nell'indirizzo, dove si vedrebbe o si copierebbe per sbaglio.
+  useEffect(() => {
+    if (invite) history.replaceState(null, '', '#/entra');
+  }, [invite]);
 
   useEffect(() => {
     const change = () => {
+      const next = readInvite(location.hash);
+      if (next) setInvite(next);
       setRoute(routeFrom(location.hash));
       scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
@@ -33,18 +42,25 @@ export function App() {
     };
   }, []);
 
+  const enter = () => {
+    setInvite(null);
+    if (location.hash === '#/gioco') setRound((n) => n + 1);
+    else location.hash = '#/gioco';
+  };
+
   // Chi ha già una sessione va dritto alla partita; chi non ce l'ha passa dall'ingresso.
   const page = () => {
     if (route === 'home') return <Home />;
     if (route === 'ranking') return <RankingPage />;
     if (!isReady()) return <Enter />;
-    if (!getToken()) return <Login onEnter={() => (location.hash === '#/gioco' ? setRound(round + 1) : (location.hash = '#/gioco'))} />;
+    if (invite) return <Login key={`${invite.name}/${invite.code}`} invite={invite} onEnter={enter} onRefuse={enter} />;
+    if (!getToken()) return <Login onEnter={enter} />;
     return <Play key={round} onExit={() => setRound((n) => n + 1)} />;
   };
 
   return (
     <>
-      {(route === 'home' || route === 'ranking' || !isReady() || !getToken()) && <header className="top">
+      {(route === 'home' || route === 'ranking' || !isReady() || invite || !getToken()) && <header className="top">
         <a className="brand" href="#/" aria-label="Murder Maniac, home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1Q31 13 28 31H4Q1 13 17 1Z" fill="var(--ink)" /><path d="M14 20Q9 17 6 14Q6 22 10 22T14 20ZM18 20Q23 17 26 14Q26 22 22 22T18 20Z" fill="var(--cream)" /></svg>
         </a>

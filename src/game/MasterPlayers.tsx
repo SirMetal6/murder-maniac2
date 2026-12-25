@@ -4,27 +4,47 @@ import { DAY, suggestRoles } from '../../supabase/functions/_shared/engine.ts';
 import type { MasterView } from '../../supabase/functions/_shared/views.ts';
 import { ROLES, type RoleId } from '../content/game';
 import type { Act } from './useGame';
+import { renderSVG } from 'uqr';
+import { inviteLink, pretty } from './invite';
 import { Face, Panel, Switch, type Ask } from './ui';
 
 export type AreaProps = { view: MasterView; act: Act; busy: boolean; ask: Ask };
 type MPlayer = MasterView['players'][number];
 const roleName = (id: RoleId | null) => ROLES.find((r) => r.id === id)?.name ?? 'Senza ruolo';
 
+/** Il QR si inquadra intero, senza la barra davanti. */
+const center = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'center' });
+
 export function Codes({ codes, onClose }: { codes: NewCode[]; onClose: () => void }) {
   const [copied, setCopied] = useState('');
-  const pretty = (c: string) => `${c.slice(0, 3)} ${c.slice(3)}`;
+  const [shown, setShown] = useState<string | null>(null);
+  const share = async (c: NewCode) => {
+    const url = inviteLink(c);
+    try {
+      if (navigator.share) await navigator.share({ title: 'Murder Maniac', text: `${c.name}, questo link è solo tuo.`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(`Link di ${c.name} copiato.`);
+      }
+    } catch (e) {
+      // Chi chiude il pannello di condivisione ha solo cambiato idea.
+      if ((e as Error).name !== 'AbortError') setCopied('Non riesco a condividere: usa il QR o il codice.');
+    }
+  };
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(codes.map((c) => `${c.name}: ${pretty(c.code)}`).join('\n'));
-      setCopied('Codici copiati.');
+      await navigator.clipboard.writeText(codes.map((c) => `${c.name}: ${pretty(c.code)}\n${inviteLink(c)}`).join('\n\n'));
+      setCopied('Codici e link copiati.');
     } catch {
       setCopied('Copia non riuscita: annotali a mano.');
     }
   };
   return (
     <Panel title="Codici da consegnare" tone="cream">
-      <p>Dalli a ciascuno in privato. Quando chiudi questo riquadro non si potranno più vedere, solo rigenerare.</p>
-      <ul className="codes">{codes.map((c) => <li key={c.id}><b>{c.name}</b><code>{pretty(c.code)}</code></li>)}</ul>
+      <p>Con il link o il QR si entra con un tocco; il codice serve per rientrare. Dalli a ciascuno in privato: quando chiudi questo riquadro non si potranno più vedere, solo rigenerare.</p>
+      <ul className="codes">{codes.map((c) => <li key={c.id}><b>{c.name}</b><code>{pretty(c.code)}</code>
+        <div className="buttons"><button type="button" className="mini" aria-label={`Manda il link a ${c.name}`} onClick={() => share(c)}>Manda il link</button><button type="button" className="mini" aria-label={`${shown === c.id ? 'Chiudi' : 'Mostra'} il QR di ${c.name}`} aria-expanded={shown === c.id} onClick={() => setShown(shown === c.id ? null : c.id)}>{shown === c.id ? 'Chiudi il QR' : 'Mostra il QR'}</button></div>
+        {shown === c.id && <div className="qr" ref={center} role="img" aria-label={`Codice QR per far entrare ${c.name}`} dangerouslySetInnerHTML={{ __html: renderSVG(inviteLink(c), { border: 3 }) }} />}</li>)}</ul>
       <button type="button" className="btn btn-ink" onClick={copy}>Copia tutti</button>
       <button type="button" className="btn btn-line dark-line" onClick={onClose}>Li ho consegnati</button>
       <p role="status">{copied}</p>
@@ -62,10 +82,10 @@ function Edit({ p, powers, act, busy, ask, onCodes }: { p: MPlayer; powers: Mast
         </div>
       )}
       <button type="button" className="btn btn-quiet" disabled={busy} onClick={async () => {
-        if (!(await ask({ title: `Nuovo codice per ${p.name}?`, text: 'Il codice di prima smette di funzionare e il suo telefono esce dalla partita.', yes: 'Crea il codice' }))) return;
+        if (!(await ask({ title: `Nuovo codice per ${p.name}?`, text: 'Avrai anche il link e il QR. Il codice di prima smette di funzionare e il suo telefono esce dalla partita.', yes: 'Crea il codice' }))) return;
         const { codes } = await act({ type: 'renewCode', id: p.id });
         if (codes) onCodes(codes);
-      }}>Nuovo codice</button>
+      }}>Nuovo codice, link e QR</button>
       <button type="button" className="btn btn-quiet danger" disabled={busy} onClick={async () => {
         if (await ask({ title: `Togliere ${p.name}?`, text: 'Esce dalla partita con ruolo, voti e appunti. Non si può annullare.', yes: 'Togli dalla partita' })) void act({ type: 'removePlayer', id: p.id });
       }}>Togli dalla partita</button>
@@ -126,7 +146,7 @@ export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { o
         {!total && <p>Ancora nessuno.</p>}
         <ul className="people">
           {view.players.map((p) => (
-            <li key={p.id}>
+            <li key={p.id} className={[open === p.id && 'is-open', !p.alive && 'gone', p.role === 'maniac' && 'light'].filter(Boolean).join(' ') || undefined} style={p.role ? { ['--field' as string]: `var(--role-${p.role})` } : undefined}>
               <button type="button" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
                 {p.role ? <Face role={p.role} dead={!p.alive} /> : <span className="face" />}
                 <span><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && (p.pending ? ', fantasma in segreto' : ', fantasma')}{!p.canVote && ', senza voto'}</small></span>

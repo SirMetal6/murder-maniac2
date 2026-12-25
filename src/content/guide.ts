@@ -4,11 +4,11 @@ import type { RoleId } from './game';
 export const GUIDE: Record<RoleId, { goal: string; tips: string[] }> = {
   sceriffo: {
     goal: 'Trova i Maniac ed eliminali prima che finiscano la città.',
-    tips: ['Non rivelare subito chi sei: ti colpirebbero per primo.', 'Confronta l’ora dei delitti con gli alibi prima di sparare.', 'Per usare il colpo, avvisa il Mastermind.'],
+    tips: ['Non rivelare subito chi sei: ti colpirebbero per primo.', 'Confronta l’ora dei delitti con gli alibi prima di sparare.', 'Spari da questo fascicolo: basta scegliere il nome.'],
   },
   giudice: {
     goal: 'Proteggi gli innocenti dalle condanne affrettate.',
-    tips: ['Tieni segreto il ruolo finché non serve.', 'Risparmia il veto per chi conta davvero, come lo Sceriffo o la Spia.', 'Vota sempre: in parità decide la tua scelta.'],
+    tips: ['Dopo ogni condanna apri il fascicolo: il veto si usa da qui.', 'Risparmia il veto per chi conta davvero, come lo Sceriffo o la Spia.', 'Vota sempre: in parità decide la tua scelta.'],
   },
   spia: {
     goal: 'Interroga il Mastermind e smaschera chi mente.',

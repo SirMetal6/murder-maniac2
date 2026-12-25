@@ -79,11 +79,11 @@ Il changelog attuale nomina un "Medico Legale" che non esiste tra i ruoli assegn
 - Opzioni: voto segreto o palese; voti mancanti contati come "Nessun colpevole".
 
 ### Intelligence
-Quando metà + 1 dei superstiti vivi la richiede, si attiva a sorte una regola permanente non ancora attiva. Il Mastermind può anche sceglierla o rimuoverla.
+Quando metà + 1 dei superstiti vivi la richiede, si attiva a sorte una regola. Ne vale una sola alla volta: resta almeno 24 ore, poi continua finché un'altra non prende il suo posto. Tra un'attivazione e l'altra passano 24 ore. Il Mastermind può sceglierla, e può toglierla prima per metterne un'altra.
 - **Legge Marziale:** tutti i vivi possono uccidere, senza limiti.
 - **Rinascita dello Spettro:** per 24 ore i Maniac morti collaborano e possono compiere un omicidio di squadra.
 - **Seduta Spiritica:** i fantasmi votano al Tribunale, sempre in segreto.
-- **Sorveglianza Satellitare:** i bollettini futuri mostrano l'ora del delitto.
+- **Sorveglianza Satellitare:** i bollettini futuri mostrano il luogo del delitto.
 - **Stato d'Assedio:** basta una richiesta per convocare il Tribunale.
 - **Scrutinio Palese:** tutte le votazioni future sono palesi. I voti dei fantasmi restano segreti.
 
@@ -181,3 +181,11 @@ Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di
 - **Taccuino e alibi:** privati, nemmeno il Mastermind li vede. L'ora dell'alibi è del server; al Tribunale se ne mostra uno per seduta.
 - **Ultime parole:** al massimo 140 caratteri, escono con la notizia della morte. Il Mastermind le legge prima e può bloccarle.
 - **Blackout:** una volta per partita, per tutta la squadra dei Maniac. Per 30 minuti niente chat e niente richieste; i delitti si annunciano alla fine, tranne quello della Celebrità. Il Mastermind può vietarlo.
+
+## Aggiunte: poteri dall'app e ingresso con link
+
+- **Colpo e veto:** Sceriffo e Giudice li usano dal proprio fascicolo, con effetto immediato. Il Mastermind riceve un avviso e può ancora registrarli a mano. Se lo Sceriffo mira a chi è già morto in segreto, esce quel bollettino e il colpo resta.
+- **Fine del Blackout:** il Mastermind può interromperlo. I delitti fermi per il buio riprendono il loro orario; il potere resta usato.
+- **Link e QR:** nome e codice stanno dopo `#`, quindi non arrivano ai server. Si vedono solo quando il codice viene creato. Si entra con un tocco di conferma e l'indirizzo viene ripulito.
+- **Notifiche:** proposte una volta per telefono, al primo ingresso.
+- **Mastermind:** ogni sezione ha il colore di un personaggio, con i numeri che contano e le cose da fare.

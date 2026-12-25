@@ -38,6 +38,8 @@ export type Bulletin = {
   id: string;
   kind: 'crime' | 'shot' | 'verdict' | 'text' | 'intel';
   publishAt: number;
+  /** Quando sarebbe uscito senza Blackout. */
+  due?: number;
   title: string;
   text: string;
   victim: string | null;
@@ -123,7 +125,11 @@ export type Game = {
   chat?: { rev: number; seq: number; messages: Message[] };
   /** Potere dei Maniac, uno per partita. */
   blackout?: { at: number; until: number } | null;
+  /** Una regola alla volta: la nuova prende il posto della vecchia. */
   intel: { id: IntelId; until: number | null }[];
+  /** Ultima attivazione: per 24 ore non se ne chiede un'altra. */
+  intelAt?: number | null;
+  intelUsed?: IntelId[];
   spy: { id: string; at: number; kind: 'question' | 'hint'; text: string; answer: string | null }[];
   log: { id: string; at: number; text: string }[];
   /** Ultime azioni ricevute: un doppio invio vale una volta sola. */
@@ -151,7 +157,9 @@ export type PlayerAction =
   | { type: 'addAlibi'; place: string; with: string[] }
   | { type: 'removeAlibi'; id: string }
   | { type: 'showAlibi'; id: string }
-  | { type: 'blackout' };
+  | { type: 'blackout' }
+  | { type: 'fire'; target: string }
+  | { type: 'useVeto' };
 
 export type MasterAction =
   | { type: 'addPlayers'; players: { id: string; name: string; codeHash: string }[] }
@@ -169,7 +177,7 @@ export type MasterAction =
   | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null; report?: string | null }
   | { type: 'refuseReport'; id: string }
   | { type: 'notify'; to: string; text: string }
-  | { type: 'shoot'; target: string }
+  | { type: 'shoot'; target: string; by?: string }
   | { type: 'publish'; title: string; text: string }
   | { type: 'editBulletin'; id: string; patch: { title?: string; text?: string; place?: string; publishNow?: boolean } }
   | { type: 'removeBulletin'; id: string }
@@ -177,6 +185,7 @@ export type MasterAction =
   | { type: 'closeTribunal' }
   | { type: 'clearVotes' }
   | { type: 'veto' }
+  | { type: 'endBlackout' }
   | { type: 'addIntel'; id?: IntelId }
   | { type: 'removeIntel'; id: IntelId }
   | { type: 'answerSpy'; id: string; text: string }
