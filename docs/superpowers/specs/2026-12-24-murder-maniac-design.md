@@ -236,3 +236,4 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 
 - **Home:** copertina, regolamento, ruoli possibili, podio, ultimo aggiornamento. Le sezioni su regole, armi e fantasmi non ci sono più: il contenuto è nella presentazione.
 - **Presentazione:** una sola partita, con gli stessi cinque personaggi, in 16 scene e quattro capitoli (Inizio, Delitti, Indagini, Finale), un colore ciascuno. Ogni scena ha il fatto ("tale") e la regola che insegna ("rule"). È l'unico testo delle regole, uguale nella home e dentro la partita. Si cambia scena solo a mano; la scena si anima una volta quando arriva, si può rivedere, e senza animazioni mostra il finale.
+- **Avatar:** 24 sfondi e tinte facoltative per cappello, capelli, vestiti e viso. Chi non l'ha mai cambiato tiene quello con cui è nato. In classifica compare l'avatar di adesso per chi è in partita, altrimenti l'ultimo salvato con la partita, altrimenti uno nato dal nome.

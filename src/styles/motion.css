@@ -137,7 +137,7 @@
 /* Podio: terzo, secondo, poi il primo con i coriandoli. */
 .podium li { --d: 0.2s; } .podium .step-2 { --d: 0.6s; } .podium .step-1 { --d: 1.05s; }
 .podium .block { transform-origin: bottom; animation: stand 0.55s var(--d) var(--spring) backwards; } @keyframes stand { from { transform: scaleY(0); } }
-.podium .winner .figure { animation: popup 0.55s calc(var(--d) + 0.35s) var(--spring) backwards; }
+.podium .winner .portrait { animation: popup 0.55s calc(var(--d) + 0.35s) var(--spring) backwards; }
 .confetti i { animation: confetti 2.6s calc(1.6s + var(--late) * 0.07s) cubic-bezier(0.3, 0.2, 0.7, 1); } @keyframes confetti { from { opacity: 1; } 85% { opacity: 1; } to { opacity: 0; transform: translateY(620px) rotate(700deg); } }
 .table > li { animation: settle 0.4s calc(var(--i) * 0.06s) var(--ease) backwards; } .bar { animation: grow-part 0.8s calc(0.3s + var(--i) * 0.06s) var(--ease) backwards; } @keyframes grow-part { from { transform: scaleX(0); } }
 

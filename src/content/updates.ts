@@ -6,6 +6,8 @@ export const UPDATES: Update[] = [
     notes: [
       'La presentazione è diventata il regolamento completo: una partita raccontata in 16 scene animate, dal primo giorno ai punti.',
       'Ada, Bruno, Carla, Dino ed Elsa mostrano ogni regola mentre succede: le armi, gli alibi, il Tribunale, chi vince.',
+      'Avatar più tuoi: 24 sfondi, 16 tinte per cappello, capelli e vestiti, e il viso del colore che vuoi.',
+      'In classifica, sul podio e nelle partite giocate ci sono i vostri avatar.',
       'Nella home restano la presentazione e, subito sotto, i ruoli possibili.',
     ],
   },

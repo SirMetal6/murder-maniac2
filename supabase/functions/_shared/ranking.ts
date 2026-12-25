@@ -1,11 +1,12 @@
+import { avatarOf, type Avatar } from './avatar.ts';
 import { nameKey } from './engine.ts';
 import { wonBet } from './film.ts';
 import { FACTION, isManiac, knownRole } from './roles.ts';
-import type { Faction, Game, RoleId, Side } from './types.ts';
+import type { Faction, Game, Player, RoleId, Side } from './types.ts';
 
 export const POINTS = { win: 3, alive: 1, kill: 1, vote: 1, hit: 2, bet: 1 };
 
-export type Card = { name: string; role: RoleId; alive: boolean; won: boolean; kills: number; votes: number; hits: number; bet?: boolean; points: number };
+export type Card = { name: string; role: RoleId; alive: boolean; won: boolean; kills: number; votes: number; hits: number; bet?: boolean; points: number; /** Manca nelle partite più vecchie. */ avatar?: Avatar };
 export type Match = { id: string; start: number; end: number; winner: Side; crimes: number; players: Card[] };
 
 /** Il riassunto di una partita conclusa. */
@@ -16,23 +17,25 @@ export function record(g: Game): Match {
     const kills = g.bulletins.filter((b) => b.kind === 'crime' && b.killer === p.id).length;
     const hits = g.bulletins.filter((b) => b.kind === 'shot' && b.killer === p.id && isManiac(g.players.find((x) => x.id === b.victim))).length;
     const points = (won ? POINTS.win : 0) + (p.alive ? POINTS.alive : 0) + kills * POINTS.kill + p.goodVotes * POINTS.vote + hits * POINTS.hit + (bet ? POINTS.bet : 0);
-    return { name: p.name, role: p.role!, alive: p.alive, won, kills, votes: p.goodVotes, hits, bet, points };
+    return { name: p.name, role: p.role!, alive: p.alive, won, kills, votes: p.goodVotes, hits, bet, points, avatar: avatarOf(p) };
   });
   return { id: g.matchId!, start: g.startedAt!, end: g.endedAt!, winner: g.winner!, crimes: g.kills, players: players.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'it')) };
 }
 
-export type Row = { position: number; name: string; points: number; matches: number; wins: number; survived: number; kills: number; votes: number; role: RoleId };
+export type Row = { position: number; name: string; points: number; matches: number; wins: number; survived: number; kills: number; votes: number; role: RoleId; avatar: Avatar };
 export type Award = { title: string; text: string; name: string };
 export type Ranking = { rows: Row[]; awards: Award[]; matches: Match[] };
 
-/** Somma le partite. Chi gioca con lo stesso nome è la stessa persona; a pari punti contano le vittorie. */
-export function ranking(matches: Match[]): Ranking {
+/** Somma le partite. Chi gioca con lo stesso nome è la stessa persona; a pari punti contano le vittorie. L'avatar è quello di adesso per chi è in partita, altrimenti l'ultimo usato. */
+export function ranking(matches: Match[], players: Pick<Player, 'id' | 'name' | 'avatar'>[] = []): Ranking {
+  const looks = new Map(players.map((p) => [nameKey(p.name), avatarOf(p)]));
   const recent = matches.map((m) => ({ ...m, players: m.players.map((c) => ({ ...c, role: knownRole(c.role) })) })).sort((a, b) => b.end - a.end);
-  const all = new Map<string, Omit<Row, 'position' | 'role'> & { roles: Map<RoleId, number>; sides: Set<Faction> }>();
+  const all = new Map<string, Omit<Row, 'position' | 'role' | 'avatar'> & { roles: Map<RoleId, number>; sides: Set<Faction> }>();
   for (const m of recent) {
     for (const c of m.players) {
       const key = nameKey(c.name);
       const r = all.get(key) ?? { name: c.name, points: 0, matches: 0, wins: 0, survived: 0, kills: 0, votes: 0, roles: new Map(), sides: new Set<Faction>() };
+      if (c.avatar && !looks.has(key)) looks.set(key, c.avatar);
       r.points += c.points;
       r.matches++;
       r.wins += Number(c.won);
@@ -49,7 +52,7 @@ export function ranking(matches: Match[]): Ranking {
   list.forEach(({ roles, sides: _, ...r }, i) => {
     const before = rows[i - 1];
     const position = before && before.points === r.points && before.wins === r.wins ? before.position : i + 1;
-    rows.push({ ...r, position, role: [...roles].sort((a, b) => b[1] - a[1])[0][0] });
+    rows.push({ ...r, position, role: [...roles].sort((a, b) => b[1] - a[1])[0][0], avatar: looks.get(nameKey(r.name)) ?? avatarOf({ id: nameKey(r.name) }) });
   });
 
   // Un titolo va a una persona sola: con un pareggio in testa resta vacante.

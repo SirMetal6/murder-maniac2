@@ -369,6 +369,7 @@ test('l’avatar si valida e resta dopo l’azzeramento', () => {
   const avatar = { hat: 3, hair: 2, eyes: 1, mouth: 0, wear: 19, color: 7 };
   act('sup', { type: 'avatar', avatar });
   expect(() => act('sup', { type: 'avatar', avatar: { ...avatar, hat: 99 } })).toThrow();
+  expect(() => act('sup', { type: 'avatar', avatar: { ...avatar, hairInk: 16 } })).toThrow();
   act('master', { type: 'reset', confirm: g.name });
   expect(p('sup').avatar).toEqual(avatar);
   expect(p('sup').role).toBe(null);

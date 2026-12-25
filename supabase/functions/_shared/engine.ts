@@ -1,4 +1,4 @@
-import { AVATAR, PARTS, type Avatar } from './avatar.ts';
+import { AVATAR, INK, INKS, PARTS, type Avatar } from './avatar.ts';
 import { INTEL } from './intel.ts';
 import { FACTION, isManiac, knownRole, ROLE_IDS } from './roles.ts';
 import { SCARES } from './scares.ts';
@@ -453,6 +453,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   if (a.type === 'avatar') {
     if (!me.alive && g.status === 'running') stop('I fantasmi non si cambiano d’abito.');
     me.avatar = Object.fromEntries(PARTS.map((k) => [k, whole(a.avatar?.[k], 0, AVATAR[k] - 1, 'avatar')])) as Avatar;
+    for (const k of INKS) if (a.avatar[k] !== undefined) me.avatar[k] = whole(a.avatar[k], 0, INK[k] - 1, 'avatar');
     return;
   }
   if (a.type === 'mark') {

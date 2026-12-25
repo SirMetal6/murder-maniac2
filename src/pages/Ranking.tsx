@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { POINTS, type Ranking as Data, type Row } from '../../supabase/functions/_shared/ranking.ts';
 import { ROLES, type RoleId } from '../content/game';
 import { isReady, request } from '../game/client';
+import { avatarOf } from '../../supabase/functions/_shared/avatar.ts';
+import { Avatar } from '../ui/Avatar';
 import { Figure } from '../ui/Figure';
 import { Suspect } from '../ui/Scenes';
 
@@ -23,13 +25,16 @@ export function useRanking() {
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 const roleName = (id: RoleId) => ROLES.find((r) => r.id === id)!.name;
 
+/** Le partite più vecchie non ricordano l'avatar: ne nasce uno dal nome. */
+const face = (p: Pick<Row, 'name'> & Partial<Pick<Row, 'avatar'>>) => p.avatar ?? avatarOf({ id: p.name });
+
 /** Il primo sta al centro e più in alto; per chi ascolta l'ordine resta 1, 2, 3. */
 export function Podium({ rows }: { rows: Row[] }) {
   return (
     <ol className={`podium of-${Math.min(3, rows.length)}`}>
       {rows.slice(0, 3).map((r, i) => (
         <li key={r.name} className={`step-${i + 1}`} style={{ ['--field' as string]: `var(--role-${r.role})` }}>
-          <div className="winner"><Figure id={r.role} /></div>
+          <div className="winner"><Avatar look={face(r)} /></div>
           <div className="block"><span className="place">{r.position}</span><strong>{r.name}</strong><span>{many(r.points, 'punto', 'punti')}</span></div>
         </li>
       ))}
@@ -65,7 +70,7 @@ export function RankingPage() {
                   <details>
                     <summary>
                       <span className="place">{r.position}</span>
-                      <span className="face"><Figure id={r.role} /></span>
+                      <Avatar look={face(r)} />
                       <span className="who"><b>{r.name}</b><small>{many(r.wins, 'vittoria', 'vittorie')} in {many(r.matches, 'partita', 'partite')}</small></span>
                       <span className="points"><b>{r.points}</b><small>{r.points === 1 ? 'punto' : 'punti'}</small></span>
                       <i className="bar" aria-hidden="true" />
@@ -84,7 +89,7 @@ export function RankingPage() {
           {data.awards.length > 0 && (
             <section aria-labelledby="titoli">
               <h2 id="titoli">Titoli conquistati</h2>
-              <ul className="awards">{data.awards.map((a) => <li key={a.title}><h3>{a.title}</h3><p><b>{a.name}</b>{a.text}</p></li>)}</ul>
+              <ul className="awards">{data.awards.map((a) => <li key={a.title}><Avatar look={face(rows.find((r) => r.name === a.name) ?? a)} /><h3>{a.title}</h3><p><b>{a.name}</b>{a.text}</p></li>)}</ul>
             </section>
           )}
           <section aria-labelledby="archivio">
@@ -94,7 +99,7 @@ export function RankingPage() {
                 <li key={m.id}>
                   <details>
                     <summary><time dateTime={new Date(m.end).toISOString()}>{new Intl.DateTimeFormat('it', { dateStyle: 'long' }).format(m.end)}</time><b>{m.winner === 'maniac' ? 'Hanno vinto i Maniac' : 'Hanno vinto i Superstiti'}</b><small>{many(m.crimes, 'delitto', 'delitti')}, {many(m.players.length, 'giocatore', 'giocatori')}</small></summary>
-                    <ul>{m.players.map((p) => <li key={p.name}><span className="face" style={{ ['--field' as string]: `var(--role-${p.role})` }}><Figure id={p.role} dead={!p.alive} /></span><span className="who"><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && ', fantasma'}</small></span><b>+{p.points}</b></li>)}</ul>
+                    <ul>{m.players.map((p) => <li key={p.name}><Avatar look={p.avatar ?? face(rows.find((r) => r.name === p.name) ?? p)} dead={!p.alive} /><span className="who"><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && ', fantasma'}</small></span><b>+{p.points}</b></li>)}</ul>
                   </details>
                 </li>
               ))}

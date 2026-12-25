@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import type { Avatar as Look, AvatarPart } from '../../supabase/functions/_shared/avatar.ts';
+import type { Avatar as Look, AvatarPart, InkPart } from '../../supabase/functions/_shared/avatar.ts';
 
 // Stessa mano dei personaggi: sagoma nera, volto nel colore di fondo, dettagli chiari.
 // Ogni pezzo è una riga: k pieno nero, a pieno chiaro, f colore di fondo, i filo nero, c filo chiaro, n nero e m fondo senza contorno.
@@ -142,7 +142,10 @@ export const WEAR: Named[] = [
 ];
 
 /** Colori di fondo: nessuno è quello di un ruolo. */
-export const COLORS = [['Pesca', '#ffb78a'], ['Menta', '#8fe3b4'], ['Cielo', '#a5cdfd'], ['Lilla', '#cdbcff'], ['Limone', '#f7e08c'], ['Rosa', '#ffb0cf'], ['Sabbia', '#dcc7ab'], ['Ghiaccio', '#bfe9ea']] as const;
+export const COLORS = [['Pesca', '#ffb78a'], ['Menta', '#8fe3b4'], ['Cielo', '#a5cdfd'], ['Lilla', '#cdbcff'], ['Limone', '#f7e08c'], ['Rosa', '#ffb0cf'], ['Sabbia', '#dcc7ab'], ['Ghiaccio', '#bfe9ea'], ['Corallo', '#ff8d7a'], ['Albicocca', '#ffd2a1'], ['Fragola', '#ff86a0'], ['Orchidea', '#f2a3e6'], ['Glicine', '#b39dff'], ['Pervinca', '#aab4ff'], ['Mare', '#62b8e8'], ['Laguna', '#7fe5dc'], ['Smeraldo', '#5fcb85'], ['Pistacchio', '#c4e08f'], ['Senape', '#dcb743'], ['Zucca', '#f29a3d'], ['Terracotta', '#d98a66'], ['Cipria', '#ecc7c0'], ['Nebbia', '#c3c7cf'], ['Panna', '#fff0d6']] as const;
+const TINTS = [['Nero', 'var(--ink)'], ['Castano', '#6b3a22'], ['Rame', '#a8481c'], ['Biondo', '#d9982b'], ['Argento', '#958d88'], ['Rosso', '#b3202e'], ['Arancio', '#d9580f'], ['Verde', '#23703a'], ['Oliva', '#6b7020'], ['Petrolio', '#0f6a70'], ['Azzurro', '#2f7fc4'], ['Blu', '#25429c'], ['Viola', '#5b2a91'], ['Magenta', '#a81f78'], ['Rosa', '#dc4f88'], ['Vinaccia', '#5f1230']] as const;
+const FACES = [['Come lo sfondo', ''], ['Porcellana', '#ffe6d3'], ['Avorio', '#f8d0ae'], ['Miele', '#e8b184'], ['Ambra', '#d0915f'], ['Nocciola', '#b87848'], ['Cannella', '#a0653a'], ['Alieno', '#9adf6a'], ['Marziano', '#74b4ff'], ['Fantasma', '#eceaf2'], ['Zucchero filato', '#ff9fd0'], ['Lava', '#ff7a4d'], ['Sirena', '#5fd9c8'], ['Ametista', '#bb93ff']] as const;
+export const PALETTES: Record<InkPart, readonly (readonly [name: string, color: string])[]> = { hatInk: TINTS, hairInk: TINTS, wearInk: TINTS, face: FACES };
 export const LABELS: Record<AvatarPart, { title: string; names: readonly string[] }> = {
   hat: { title: 'Cappello', names: HATS.map((x) => x.name) },
   hair: { title: 'Capelli', names: HAIR.map((x) => x.name) },
@@ -161,24 +164,27 @@ export function Avatar({ look, dead = false, className = '' }: { look: Look; dea
   const eyes = EYES[look.eyes] ?? EYES[0];
   const [x, y, r, only] = eyes.round ?? [0, 0, 0];
   const clip = useId();
+  // Ogni pezzo può avere la sua tinta: il nero di quel pezzo diventa il colore scelto.
+  const dye = (k: 'hatInk' | 'hairInk' | 'wearInk') => (look[k] ? { ['--ink' as string]: TINTS[look[k]]?.[1] } : undefined);
+  const face = look.face && FACES[look.face] ? { ['--field' as string]: FACES[look.face][1] } : undefined;
   // Sotto un cappello chiuso i capelli escono solo dai lati.
   const cover = (lines?: string[]) => (lines?.length ? <g clipPath={hat.open ? undefined : `url(#${clip})`}>{draw(lines)}</g> : null);
   return (
     <span className={`portrait${dead ? ' is-dead' : ''} ${className}`} style={{ ['--field' as string]: tint(look) }} aria-hidden="true">
       <svg viewBox="-14 1 148 148">
         <defs><clipPath id={clip}><rect x="-20" y="55" width="160" height="200" /></clipPath></defs>
-        {cover(hair.back)}
-        {draw((WEAR[look.wear] ?? WEAR[0]).art)}
-        <ellipse className="f" cx="60" cy="80" rx="24" ry="29" />
-        {cover(hair.art)}
-        {draw((MOUTHS[look.mouth] ?? MOUTHS[0]).art)}
-        {dead ? <path d={[-1, 1].map((s) => `M${60 + s * 11 - 6} 74l12 12m0-12l-12 12`).join('')} {...kinds.i} strokeWidth="5" /> : (
+        <g style={dye('hairInk')}>{cover(hair.back)}</g>
+        <g style={dye('wearInk')}>{draw((WEAR[look.wear] ?? WEAR[0]).art)}</g>
+        <ellipse className="f" cx="60" cy="80" rx="24" ry="29" style={face} />
+        <g style={dye('hairInk')}>{cover(hair.art)}</g>
+        <g style={face}>{draw((MOUTHS[look.mouth] ?? MOUTHS[0]).art)}</g>
+        <g style={face}>{dead ? <path d={[-1, 1].map((s) => `M${60 + s * 11 - 6} 74l12 12m0-12l-12 12`).join('')} {...kinds.i} strokeWidth="5" /> : (
           <>
             {eyes.round && <g>{[-1, 1].filter((s) => !only || only === s).map((s) => <g key={s}><circle className="eye" cx={60 + s * x} cy={y} r={r} /><circle className="pupil" cx={60 + s * x} cy={y} r="3.6" /></g>)}</g>}
             {draw(eyes.art)}
           </>
-        )}
-        {draw(hat.art)}
+        )}</g>
+        <g style={dye('hatInk')}>{draw(hat.art)}</g>
       </svg>
     </span>
   );

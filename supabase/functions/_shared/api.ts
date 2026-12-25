@@ -273,7 +273,7 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
       // Solo foto e copie di sicurezza possono essere grandi.
       if (text.length > (body.type === 'photo' ? 700_000 : body.type === 'restore' ? 8_000_000 : 50_000)) return reply(413, { error: 'File troppo grande.' });
       if (body.type === 'login') return await login(req, body);
-      if (body.type === 'ranking') return reply(200, { ranking: ranking(await store.matches()) });
+      if (body.type === 'ranking') return reply(200, { ranking: ranking(await store.matches(), (await current()).players) });
       // Chiamata ogni minuto dal database: applica le scadenze e fa partire le notifiche.
       if (body.type === 'tick') {
         await current();
