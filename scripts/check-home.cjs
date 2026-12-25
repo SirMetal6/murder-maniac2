@@ -28,20 +28,20 @@ const problems = [];
     }
     if (!hash) {
       if ((await page.locator('.hero').evaluate((e) => getComputedStyle(e).backgroundColor)) !== 'rgb(203, 20, 40)') fail('la copertina non è rossa');
-      if (zoom === 1 && (await page.evaluate(() => document.documentElement.scrollHeight)) > 845) fail('la home non sta in una schermata');
-    }
-    if (hash === '#/ruoli') {
-      const role = await page.locator('.card h2').innerText();
+      const role = await page.locator('.roles-box h3').innerText();
       await page.getByRole('button', { name: 'Pesca un ruolo' }).click();
-      if ((await page.locator('.card').count()) !== 1 || (await page.locator('.card h2').innerText()) === role) fail('pescare un ruolo non funziona');
-      await page.locator('.album button', { hasText: 'Il Notaio' }).click();
-      if ((await page.locator('.card h2').innerText()) !== 'Il Notaio') fail('scegliere un ruolo non funziona');
-      if ((await page.locator('.album button').count()) !== 20) fail('mancano dei ruoli');
-    }
-    // Le tre schede hanno la stessa misura e il disegno della stessa grandezza.
-    if (hash === '#/come-si-gioca' && zoom === 1) {
-      const sizes = await page.locator('.facts li').evaluateAll((l) => l.map((e) => [e, e.querySelector('svg')].map((x) => { const r = x.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }).join(' ')));
-      if (new Set(sizes).size !== 1) fail(`schede diverse: ${sizes.join(' | ')}`);
+      if ((await page.locator('.card').count()) !== 1 || (await page.locator('.roles-box h3').innerText()) === role) fail('pescare un ruolo non funziona');
+      // Il ruolo pescato è in mezzo allo schermo, intero e senza pulsanti sopra.
+      await page.waitForTimeout(150);
+      const r = await page.locator('.card').boundingBox();
+      if (zoom === 1 && (r.y < 0 || r.y + r.height > 844 || Math.abs(r.y + r.height / 2 - 422) > 4 || (width < 860 && Math.abs(r.x + r.width / 2 - width / 2) > 2))) fail(`il ruolo pescato non è al centro: ${JSON.stringify(r)}`);
+      if (zoom === 1 && (await page.locator('.sticky').count())) fail('il pulsante fisso copre il ruolo pescato');
+      if (new Set(await page.locator('.spot').evaluateAll((l) => l.map((e) => e.dataset.role))).size !== 7) fail('sul manifesto non ci sono sette ruoli diversi');
+      // Le tre schede hanno la stessa misura e il disegno della stessa grandezza.
+      if (zoom === 1) {
+        const sizes = await page.locator('.facts li').evaluateAll((l) => l.map((e) => [e, e.querySelector('svg')].map((x) => { const r = x.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}`; }).join(' ')));
+        if (new Set(sizes).size !== 1) fail(`schede diverse: ${sizes.join(' | ')}`);
+      }
     }
     const found = await page.evaluate(() => {
       const out = [];
@@ -67,7 +67,7 @@ const problems = [];
     if (reduced && (await page.evaluate(() => document.getAnimations().length))) fail('animazioni attive con riduci movimento');
     await page.evaluate(axe);
     for (const v of await page.evaluate(async () => (await axe.run()).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target).join(', ')}`))) fail(`axe ${v}`);
-    if (shots && zoom === 1) await page.screenshot({ path: path.join(shots, `${hash.slice(2) || 'home'}-${width}-intera.png`), fullPage: true });
+    if (shots && zoom === 1 && !hash) await page.screenshot({ path: path.join(shots, `home-${width}-intera.png`), fullPage: true });
     await page.close();
   };
 
@@ -75,12 +75,11 @@ const problems = [];
     check(320), check(390), check(1280),
     check(320, { zoom: 2 }), check(390, { zoom: 2 }),
     check(390, { hash: '#/entra' }), check(320, { hash: '#/entra', zoom: 2 }),
-    ...['#/come-si-gioca', '#/ruoli'].flatMap((hash) => [check(320, { hash }), check(390, { hash }), check(1280, { hash }), check(320, { hash, zoom: 2 })]),
     check(390, { hash: '#/novita' }), check(320, { hash: '#/novita', zoom: 2 }),
   ]);
   // Con le animazioni attive: tutto entra in scena.
   const page = await browser.newPage({ viewport: { width: 390, height: 1100 }, hasTouch: true });
-  await page.goto(`${url}#/come-si-gioca`);
+  await page.goto(url);
   // La presentazione è ferma: si muove solo scorrendo, con il dito, la tastiera o i pulsanti.
   const track = page.locator('.story-track');
   await track.evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -89,6 +88,7 @@ const problems = [];
   const still = await track.screenshot();
   await page.waitForTimeout(3000);
   if ((await place()) !== 0 || !still.equals(await track.screenshot())) problems.push('la presentazione si muove da sola');
+  if (await page.locator('.sticky').count()) problems.push('il pulsante fisso copre la presentazione');
   const now = async (n) => { await page.waitForFunction((n) => [...document.querySelectorAll('.story-dots i')].findIndex((x) => x.className) === n, n, { timeout: 3000 }).catch(() => problems.push(`la presentazione non arriva alla scena ${n + 1}`)); await page.waitForTimeout(500); };
   const box = await track.boundingBox();
   await page.mouse.move(box.x + 100, box.y + 100);
@@ -110,6 +110,6 @@ const problems = [];
   if (waiting) problems.push(`${waiting} elementi non entrano mai in scena`);
   await browser.close();
   await server.close();
-  console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 18 controlli superati');
+  console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 10 controlli superati');
   process.exit(problems.length ? 1 : 0);
 })();

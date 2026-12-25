@@ -134,6 +134,29 @@ await Promise.all([
     const guest = await phone(); await guest.goto(url); await see(guest, 'Ciao, Mina.'); await tap(guest, 'Entra in partita'); await see(guest, 'Vuoi saperlo subito?');
   }),
 ]);
+// Spaventi: con l'app aperta un falso avviso da toccare, entrando dalla notifica lo spavento parte subito.
+await step('gli Spaventi arrivano come falsi avvisi', async () => {
+  const names = (await post({ type: 'state' }, master)).view.players.map((p) => p.name);
+  await act({ type: 'assignRoles', counts: { maniac: 2, superstite: names.length - 2 } });
+  await act({ type: 'start', durationMs: 86_400_000 });
+  const { players } = (await post({ type: 'state' }, master)).view;
+  const bad = players.filter((p) => p.role === 'maniac');
+  const victim = players.find((p) => p.role !== 'maniac');
+  const enter = async (p) => { const { codes: [c] } = await act({ type: 'renewCode', id: p.id }); return { ...c, name: p.name }; };
+  const scare = async (p) => { const c = await enter(p); const { token } = await post({ type: 'login', name: c.name, code: c.code }); const r = await post({ type: 'act', opId: crypto.randomUUID(), action: { type: 'scare', target: victim.id, kind: 'porta' } }, token); if (r.error) throw new Error(r.error); };
+  const page = await phone();
+  await page.goto(link(await enter(victim))); await tap(page, 'Entra in partita'); await tap(page, 'Più tardi'); await see(page, 'Scopri chi sei');
+  await page.waitForTimeout(5500);
+  await scare(bad[0]);
+  await page.locator('.false-alarm', { hasText: 'Nuovo bollettino' }).waitFor({ timeout: 14_000 });
+  if (await page.locator('.scare').count()) problems.push('lo spavento non aspetta il tocco');
+  await check(page, 'falso-avviso');
+  await page.locator('.false-alarm button').click(); await page.locator('.scare .btn').click();
+  await page.goto('about:blank'); await scare(bad[1]);
+  await page.goto(`${SITE}#/gioco`); await page.locator('.scare .btn').click();
+  await page.reload(); await see(page, 'Scopri chi sei'); await page.waitForTimeout(300);
+  if (await page.locator('.scare, .false-alarm').count()) problems.push('lo spavento si ripete');
+});
 await browser.close();
 console.log(problems.length ? problems.join('\n') : 'Ingresso a posto');
 process.exit(problems.length ? 1 : 0);

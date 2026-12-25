@@ -274,7 +274,8 @@ describe('Spaventi', () => {
     expect(view('sup').me.scares).toHaveLength(1);
     expect(view('sce').me.scares).toHaveLength(0);
     expect(JSON.stringify(view('sup').me.scares)).not.toMatch(/man/i);
-    expect(g.outbox.at(-1)).toMatchObject({ to: 'sup', title: 'Toc toc.' });
+    // La notifica sembra una di quelle normali.
+    expect(g.outbox.at(-1)).toMatchObject({ to: 'sup', title: 'Nuovo bollettino' });
     expect(() => act('man', { type: 'scare', target: 'sce', kind: 'porta' })).toThrow(/Aspetta/);
     act('ven', { type: 'scare', target: 'sce', kind: 'vetro' });
     now += 11 * MIN;

@@ -3,6 +3,7 @@ import { POINTS, type Ranking as Data, type Row } from '../../supabase/functions
 import { ROLES, type RoleId } from '../content/game';
 import { isReady, request } from '../game/client';
 import { Figure } from '../ui/Figure';
+import { Suspect } from '../ui/Scenes';
 
 let last: Data | null = null;
 
@@ -37,6 +38,12 @@ export function Podium({ rows }: { rows: Row[] }) {
 }
 
 /** Prima della prima partita il podio c'è già, senza nomi. */
+export const EmptyPodium = () => (
+  <ol className="podium" aria-hidden="true">
+    {[1, 2, 3].map((n) => <li key={n} className={`step-${n}`}><div className="winner"><Suspect /></div><div className="block"><span className="place">{n}</span></div></li>)}
+  </ol>
+);
+
 export function RankingPage() {
   const { data, error, load, open } = useRanking();
   const rows = data?.rows ?? [];

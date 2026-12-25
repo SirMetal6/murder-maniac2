@@ -69,15 +69,15 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     if (!keep) await pass();
   };
   const bar = (name) => page.locator('.tabs').getByRole('button', { name }).click();
-  // Nella schermata di chi gioca ogni sezione si raggiunge da Adesso, Io o Gente.
-  const PLACES = { Partita: ['Adesso'], Ruolo: ['Io'], Chat: ['Gente'], Tribunale: ['Adesso', 'Tribunale'], Intelligence: ['Adesso', 'Intelligence'], Sospetti: ['Io', 'Sospetti'], Alibi: ['Io', 'Alibi'], Appunti: ['Io', 'Appunti'], 'Ultime parole': ['Io', 'Ultime parole'], Notifiche: ['Io', 'Notifiche e suoni'] };
+  // Nella schermata di chi gioca ogni sezione si raggiunge da Home, Profilo o Giocatori.
+  const PLACES = { Partita: ['Home'], Ruolo: ['Profilo'], Chat: ['Giocatori'], Tribunale: ['Home', 'Tribunale'], Intelligence: ['Home', 'Intelligence'], Sospetti: ['Profilo', 'Sospetti'], Alibi: ['Profilo', 'Alibi'], Appunti: ['Profilo', 'Appunti'], 'Ultime parole': ['Profilo', 'Ultime parole'], Notifiche: ['Profilo', 'Notifiche e suoni'] };
   const tab = async (name) => {
     if (await page.locator('.master').count()) return bar(name);
     const [first, then] = PLACES[name];
     await bar(first);
     if (then) await page.locator('.contact').filter({ has: page.getByText(then, { exact: true }) }).click();
   };
-  const person = async (name) => { await bar('Gente'); await page.locator('.town button').filter({ has: page.getByText(name, { exact: true }) }).click(); };
+  const person = async (name) => { await bar('Giocatori'); await page.locator('.town button').filter({ has: page.getByText(name, { exact: true }) }).click(); };
   const tap = (name) => page.getByRole('button', { name, exact: true }).click();
   const see = async (text) => { try { await page.locator('main').getByText(text).locator('visible=true').first().waitFor(); } catch { throw new Error(`non trovo: ${text}`); } };
   // I pannelli del Mastermind partono chiusi: si aprono dal titolo.
@@ -120,7 +120,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await check('fascicolo-spia');
 
     // Orientarsi: ruoli in partita, guida e avatar.
-    await tab('Partita'); await check('adesso'); await bar('Io'); await check('io'); await tap('Ruoli in partita'); await page.locator('.page').waitFor(); if ((await page.locator('.role-list li').count()) !== 20) problems.add('non si vedono tutti i ruoli'); if (await page.locator('.page').getByText(new RegExp(`\\b(${Object.keys(roles).join('|')})\\b`)).count()) problems.add('l’elenco dei ruoli fa nomi'); await check('ruoli-in-partita'); await tap('Chiudi');
+    await tab('Partita'); await check('adesso'); await bar('Profilo'); await check('io'); await tap('Ruoli in partita'); await page.locator('.page').waitFor(); if ((await page.locator('.role-list li').count()) !== 20) problems.add('non si vedono tutti i ruoli'); if (await page.locator('.page').getByText(new RegExp(`\\b(${Object.keys(roles).join('|')})\\b`)).count()) problems.add('l’elenco dei ruoli fa nomi'); await check('ruoli-in-partita'); await tap('Chiudi');
     await tap('Come si gioca'); await check('guida'); await tap('Chiudi');
     await tap('Cambia avatar'); for (const part of ['Cappello', 'Capelli', 'Occhi', 'Bocca', 'Vestiti']) { await tap(part); if ((await page.locator('.variants li').count()) < 20) problems.add(`${part}: meno di 20 varianti`); }
     await page.locator('.variants button').nth(6).click(); await check('avatar'); const mine = await face('.mirror'); await tap('Salva'); await page.locator('.page').waitFor({ state: 'detached' });
@@ -131,8 +131,8 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await as(maniac); await file(); await tap('Spaventa qualcuno'); if ((await page.locator('.scare-list li').count()) !== 10) problems.add('gli Spaventi non sono dieci');
     for (const [i, b] of (await page.getByRole('button', { name: /^Prova / }).all()).entries()) { await b.click(); await page.locator('.scare').waitFor(); if (shots) await page.screenshot({ path: path.join(shots, `spavento-${i}.png`) }); if (i === 7) await check('spavento'); await page.locator('.scare .btn').click(); }
     await page.getByLabel('Chi vuoi spaventare').selectOption({ label: judge }); await check('spaventi'); await page.getByRole('button', { name: /^Manda / }).first().click(); await see(/consegnato/); await see(/^Tra /);
-    await as(spy, true); await page.waitForTimeout(150); if (await page.locator('.scare').count()) problems.add('lo spavento arriva alla persona sbagliata');
-    await as(judge, true); await page.locator('.scare').waitFor(); await page.locator('.scare .btn').click(); await as(spy); await as(judge, true); await page.waitForTimeout(150); if (await page.locator('.scare').count()) problems.add('lo spavento si ripete');
+    await as(spy, true); await page.waitForTimeout(150); if (await page.locator('.scare, .false-alarm').count()) problems.add('lo spavento arriva alla persona sbagliata');
+    await as(judge, true); await page.locator('.false-alarm').waitFor(); if (await page.locator('.scare').count()) problems.add('lo spavento non aspetta che si tocchi l’avviso'); await check('falso-avviso'); await page.locator('.false-alarm button').click(); await page.locator('.scare').waitFor(); await page.locator('.scare .btn').click(); await as(spy); await as(judge, true); await page.waitForTimeout(150); if (await page.locator('.scare, .false-alarm').count()) problems.add('lo spavento si ripete');
 
     // I poteri nuovi.
     await as(doctor); await file(); await page.getByLabel('Chi proteggi').selectOption({ label: cat }); await tap(`Proteggi ${cat}`); await sure('Proteggi'); await see(/Stai proteggendo/); await check('fascicolo-medico');

@@ -225,8 +225,9 @@ Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di
 
 Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa da "Il palazzo". Il design precedente resta nel punto `design-2.1`.
 
-- **Tre schede:** Adesso (la cosa da fare, poi righe per messaggi, Tribunale, Intelligence, notizie), Io (personaggio, fascicolo, strumenti privati, impostazioni), Gente (chat di gruppo e tutta la città).
+- **Tre schede:** Home (la cosa da fare, poi righe per messaggi, Tribunale, Intelligence, notizie), Profilo (personaggio, fascicolo, strumenti privati, impostazioni), Giocatori (chat di gruppo e tutta la città).
 - **Pagine:** Tribunale, Intelligence, sospetti, alibi, ultime parole, appunti, impostazioni, persona e conversazione si aprono sopra le schede. Il tasto Indietro del telefono le chiude e ritrova il punto di prima.
-- **Segretezza:** Adesso e la pagina di una persona sono uguali per tutti i ruoli. I poteri si usano solo dal fascicolo aperto; il canale segreto non compare tra i messaggi nuovi.
+- **Segretezza:** la Home e la pagina di una persona sono uguali per tutti i ruoli. I poteri si usano solo dal fascicolo aperto; il canale segreto non compare tra i messaggi nuovi.
 - **Votare contro** una persona dalla sua pagina porta in aula con il nome già scelto: il voto si conferma sempre lì.
-- **Sito:** home in una schermata; `#/come-si-gioca` raccoglie tutte le regole, `#/ruoli` tutti i ruoli.
+- **Sito:** resta la home della 2.1, preferita a quella in una schermata. I sette volti del manifesto sono casuali fra tutti i ruoli; il ruolo pescato arriva al centro dello schermo.
+- **Spaventi:** arrivano come falso avviso, con testi uguali o simili a quelli veri ma senza false notizie sulla partita. Con l'app aperta l'avviso si tocca; entrando dalla notifica del telefono lo spavento parte subito.

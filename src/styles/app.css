@@ -54,10 +54,10 @@ main:focus { outline: none; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .lineup { display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 520px); margin: auto auto 0; padding-inline: 4px; }
 .spot { grid-column: span 2; margin-inline: -7%; margin-bottom: -22%; }
-.spot-giudice, .spot-spia, .spot-sindaco { grid-row: 1; margin-bottom: -82%; }
-.spot-giudice { grid-column: 2 / span 2; } .spot-spia { grid-column: 4 / span 2; } .spot-sindaco { grid-column: 6 / span 2; }
-.spot-sceriffo, .spot-celebrita, .spot-superstite, .spot-maniac { grid-row: 2; z-index: 1; }
-.spot-celebrita { grid-column: 3 / span 2; } .spot-maniac { grid-column: 5 / span 2; } .spot-superstite { grid-column: 7 / span 2; } .spot-sceriffo { grid-column: 1 / span 2; }
+.spot-1, .spot-3, .spot-5 { grid-row: 1; margin-bottom: -82%; }
+.spot-1 { grid-column: 2 / span 2; } .spot-3 { grid-column: 4 / span 2; } .spot-5 { grid-column: 6 / span 2; }
+.spot-0, .spot-2, .spot-6, .spot-4 { grid-row: 2; z-index: 1; }
+.spot-2 { grid-column: 3 / span 2; } .spot-4 { grid-column: 5 / span 2; } .spot-6 { grid-column: 7 / span 2; } .spot-0 { grid-column: 1 / span 2; }
 .lineup .knife { opacity: 0; }
 
 @media (min-width: 860px) {
@@ -117,3 +117,5 @@ main:focus { outline: none; }
 .finale .peek { margin-bottom: max(-46vw, -216px); }
 .enter { min-height: 100svh; justify-content: space-between; padding-top: 104px; }
 
+.sticky { position: fixed; inset: auto 0 0; z-index: 4; display: flex; justify-content: center; padding: 0 20px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
+.sticky .btn { pointer-events: auto; width: min(100%, 360px); box-shadow: 0 8px 28px #000a; }

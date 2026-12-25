@@ -4,9 +4,9 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { App, routeFrom } from '../src/App';
 import { ROLES } from '../src/content/game';
 import { Home } from '../src/pages/Home';
-import { RolesPage } from '../src/pages/Roles';
 import { UPDATES } from '../src/content/updates';
 import { UpdatesPage } from '../src/pages/Updates';
+import { Lineup } from '../src/ui/Lineup';
 import { startSubmit } from '../src/ui/submit';
 
 afterEach(() => {
@@ -21,28 +21,28 @@ test('gli indirizzi sconosciuti portano alla home', () => {
   for (const hash of ['', '#', '#/', '#/boh', '#regole']) expect(routeFrom(hash)).toBe('home');
 });
 
-test('la home è una schermata sola: si entra o si va a leggere', () => {
+test('la home mostra un ruolo solo, e pescando ne esce sempre un altro', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0); // pesca sempre il successivo
   render(<Home />);
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Murder Maniac');
-  expect(screen.getAllByRole('link').map((a) => [a.textContent, routeFrom(a.getAttribute('href')!)])).toEqual([['Entra in partita', 'enter'], ['Come si gioca', 'howto'], ['I ruoli', 'roles'], ['Classifica', 'ranking'], ['Novità', 'updates']]);
-});
-
-test('i ruoli si vedono uno alla volta, e pescando ne esce sempre un altro', () => {
-  const random = vi.spyOn(Math, 'random').mockReturnValue(0); // pesca sempre il successivo
-  render(<RolesPage />);
-  const shown = () => ROLES.filter((r) => screen.queryByText(r.detail));
+  const button = screen.getByRole('button', { name: 'Pesca un ruolo' });
+  // Cercare tra tutti gli elementi venti volte per pescata è troppo lento sui computer carichi.
+  const shown = () => {
+    const text = document.body.textContent!;
+    return ROLES.filter((r) => text.includes(r.detail));
+  };
   const seen = new Set<string>();
   for (let i = 0; i < ROLES.length; i++) {
     const [role, ...others] = shown();
     expect(others).toEqual([]);
     seen.add(role.id);
-    fireEvent.click(screen.getByRole('button', { name: 'Pesca un ruolo' }));
+    fireEvent.click(button);
     expect(shown()[0].id).not.toBe(role.id);
   }
   expect(seen.size).toBe(ROLES.length);
   const last = shown()[0].id;
   random.mockReturnValue(0.9999); // anche al limite non ripete
-  fireEvent.click(screen.getByRole('button', { name: 'Pesca un ruolo' }));
+  fireEvent.click(button);
   expect(shown()[0].id).not.toBe(last);
   random.mockRestore();
   expect(screen.queryByText('Spegni la luce')).toBeNull();
@@ -79,4 +79,16 @@ test('le animazioni si fermano e la scelta resta', () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: 'Riattiva le animazioni' }));
   expect(document.documentElement.dataset.motion).toBe('on');
+});
+
+test('sul manifesto escono ruoli a caso, mai doppi, e prima o poi tutti', () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 100; i++) {
+    const { container, unmount } = render(<Lineup />);
+    const cast = [...container.querySelectorAll<HTMLElement>('.spot')].map((e) => e.dataset.role!);
+    expect(new Set(cast).size).toBe(7);
+    cast.forEach((id) => seen.add(id));
+    unmount();
+  }
+  expect(seen.size).toBe(ROLES.length);
 });

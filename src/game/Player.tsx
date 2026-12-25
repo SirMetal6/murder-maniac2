@@ -11,7 +11,7 @@ import { MomentScene, useMoments } from './Moment';
 import { Notifications } from './Notifications';
 import { Now } from './Now';
 import { People, Person } from './People';
-import { ScareScene } from './Scares';
+import { FalseAlarm, ScareScene } from './Scares';
 import { Senses } from './Senses';
 import { useSeen } from './seen';
 import { Avatar } from '../ui/Avatar';
@@ -69,19 +69,32 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
   const scares = running && me.alive ? me.scares.filter((x) => !seen.has(x.id)) : [];
   const [scare, setScare] = useState<PlayerView['me']['scares'][number] | null>(null);
   const fresh = scares.at(-1);
-  const clue = running && !dying ? view.letters.find((x) => x.photo && !seen.has(x.id)) : undefined;
-  const [photo, setPhoto] = useState<PlayerView['letters'][number] | null>(null);
-  const news = useMoments(view, seen, dying || !!scare || !!fresh || !!photo || !!clue);
+  // Con l'app aperta arriva un falso avviso da toccare. Chi entra dalla notifica del telefono lo ha già toccato: lo spavento parte subito.
+  const shownAt = useRef(Date.now());
   useEffect(() => {
-    if (!fresh || scare || dying) return;
+    const back = () => document.visibilityState === 'visible' && (shownAt.current = Date.now());
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
+  const bait = useRef({ id: '', sudden: false });
+  if (fresh && bait.current.id !== fresh.id) bait.current = { id: fresh.id, sudden: !import.meta.env.VITE_DEMO && (document.hidden || Date.now() - shownAt.current < 5000) };
+  const sudden = !!fresh && bait.current.sudden;
+  const frighten = () => {
+    if (!fresh) return;
     setScare(fresh);
     seen.mark(scares.map((x) => x.id));
+  };
+  const clue = running && !dying ? view.letters.find((x) => x.photo && !seen.has(x.id)) : undefined;
+  const [photo, setPhoto] = useState<PlayerView['letters'][number] | null>(null);
+  const news = useMoments(view, seen, dying || !!scare || sudden || !!photo || !!clue);
+  useEffect(() => {
+    if (sudden && !scare && !dying) frighten();
   }, [fresh?.id, scare, dying]);
   useEffect(() => {
-    if (!clue || photo || scare || fresh || news.next) return;
+    if (!clue || photo || scare || sudden || news.next) return;
     setPhoto(clue);
     seen.mark([clue.id]);
-  }, [clue?.id, photo, scare, fresh?.id, news.next]);
+  }, [clue?.id, photo, scare, sudden, news.next]);
   const now = useNow(view.now, game.pausedAt);
   const { page, open, close, back } = usePage();
   const [kind, id] = page?.split(':') ?? [];
@@ -119,8 +132,8 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
   return (
     <div className="game">
       {page && !chatting ? (
-        <header className="game-top is-page"><button type="button" className="round" aria-label="Indietro" onClick={back}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button><h1>{person ? 'In città' : TITLES[page] ?? ''}</h1></header>
-      ) : tab === 'me' && !chatting ? <header className="game-top"><h1>Io</h1></header> : (
+        <header className="game-top is-page"><button type="button" className="round" aria-label="Indietro" onClick={back}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button><h1>{person ? 'Giocatori' : TITLES[page] ?? ''}</h1></header>
+      ) : tab === 'me' && !chatting ? <header className="game-top"><h1>Profilo</h1></header> : (
         <header className="game-top"><Avatar look={me.avatar} dead={!me.alive} /><h1>{me.name}</h1><span className="state">{me.alive ? 'In vita' : 'Fantasma'}</span></header>
       )}
       <div className="sheet" key={page ?? tab}>
@@ -137,11 +150,12 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
         {page === 'settings' && <><Notifications /><Senses /></>}
       </div>
       <Tabs value={tab} onChange={go} items={[
-        { id: 'now', label: 'Adesso', icon: 'game', alert: canCast(view) || unopened },
-        { id: 'me', label: 'Io', icon: 'me' },
-        { id: 'people', label: 'Gente', icon: 'people', alert: threads.alert },
+        { id: 'now', label: 'Home', icon: 'game', alert: canCast(view) || unopened },
+        { id: 'me', label: 'Profilo', icon: 'me' },
+        { id: 'people', label: 'Giocatori', icon: 'people', alert: threads.alert },
       ]} />
       {dialog}
+      {!scare && fresh && !sudden && <FalseAlarm kind={fresh.kind} onOpen={frighten} />}
       {scare && <ScareScene key={scare.id} kind={scare.kind} name={me.name} onDone={() => setScare(null)} />}
       {!scare && photo && <LetterScene key={photo.id} letter={photo} onDone={() => setPhoto(null)} />}
       {news.next && <MomentScene key={news.next.ids.join()} moment={news.next} canVote={canCast(view)} onDone={news.done} onCourt={() => { news.done(); court(); }} />}

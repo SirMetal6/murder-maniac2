@@ -16,9 +16,11 @@ test('venti ruoli diversi, ognuno con guida e colore, nella fazione che usa il s
   expect(ROLES.filter((r) => r.faction === 'maniac')).toHaveLength(4);
 });
 
-test('dieci spaventi, che nelle notifiche non svelano nulla', () => {
+test('dieci spaventi, che nelle notifiche sembrano avvisi normali', () => {
   expect(SCARE_IDS).toHaveLength(10);
   for (const s of Object.values(SCARES)) expect(s.push.join(' ').length).toBeLessThan(80);
+  // Mai una notizia falsa sulla partita, e niente che tradisca lo scherzo.
+  for (const s of Object.values(SCARES)) expect(s.push.join(' ')).not.toMatch(/ucciso|morto|vince|Tribunale|Maniac|Blackout|spavent/i);
 });
 
 test('tre regole d’oro e tre armi simulate', () => {

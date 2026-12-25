@@ -17,7 +17,7 @@ export function People({ view, act, now, threads, onPerson }: { view: PlayerView
     <>
       {chat}
       <section className="contacts" aria-labelledby="town">
-        <header className="town-head"><h2 id="town">In città</h2><p>{alive} vivi su {view.players.length}</p></header>
+        <header className="town-head"><h2 id="town">Giocatori</h2><p>{alive} vivi su {view.players.length}</p></header>
         <ul className="town">
           {view.players.map((p, i) => {
             const mine = p.id === view.me.id;

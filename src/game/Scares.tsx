@@ -36,6 +36,12 @@ function Art({ kind, name }: { kind: ScareId; name: string }) {
   }
 }
 
+/** Il falso avviso: identico per ogni spavento, finché non lo tocchi. */
+export const FalseAlarm = ({ kind, onOpen }: { kind: ScareId; onOpen: () => void }) => {
+  const [title, body] = SCARES[kind].push;
+  return <div className="false-alarm" role="status"><button type="button" onClick={onOpen}><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1Q31 13 28 31H4Q1 13 17 1Z" fill="var(--ink)" /><path d="M14 20Q9 17 6 14Q6 22 10 22T14 20ZM18 20Q23 17 26 14Q26 22 22 22T18 20Z" fill="var(--cream)" /></svg><small>Murder Maniac, adesso</small><b>{title}</b><span>{body}</span></button></div>;
+};
+
 /** A tutto schermo, all'improvviso. Si chiude quando si vuole. */
 export function ScareScene({ kind, name, onDone }: { kind: ScareId; name: string; onDone: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -70,13 +76,13 @@ export function ScarePanel({ view, act, busy }: { view: PlayerView; act: Act; bu
   const victims = view.players.filter((p) => p.alive && p.id !== me.id && !me.mates.some((m) => m.id === p.id));
   return (
     <Panel title="Spaventi" side={wait > 0 ? `Tra ${left(wait)}` : 'Pronti'}>
-      <p>Stai braccando qualcuno? Fagli tremare il telefono. Non saprà chi è stato, e nemmeno se fa sul serio.</p>
+      <p>Stai braccando qualcuno? Riceve un avviso che sembra normale: quando lo apre, si spaventa. Non saprà chi è stato.</p>
       <p role="status">{sent && <b>{sent}</b>}</p>
       {!open ? <button type="button" className="btn btn-red" onClick={() => setOpen(true)}>Spaventa qualcuno</button> : (
         <>
           <label className="field">Chi vuoi spaventare<select value={target} onChange={(e) => setTarget(e.target.value)}><option value="">Scegli</option>{victims.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           <ul className="scare-list">{SCARE_IDS.map((id) => (
-            <li key={id}><b>{SCARES[id].name}</b><p>{SCARES[id].hint}</p><div className="buttons">
+            <li key={id}><b>{SCARES[id].name}</b><p>{SCARES[id].hint} L’avviso dice: “{SCARES[id].push[0]}”.</p><div className="buttons">
               <button type="button" className="mini" aria-label={`Prova ${SCARES[id].name}`} onClick={() => setTrial(id)}>Prova</button>
               <button type="button" className="mini is-red" aria-label={`Manda ${SCARES[id].name}`} disabled={busy || !target || wait > 0} onClick={async () => { if ((await act({ type: 'scare', target, kind: id })).ok) { setSent(`${SCARES[id].name}: consegnato.`); setOpen(false); } }}>Manda</button>
             </div></li>

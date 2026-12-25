@@ -1,4 +1,4 @@
-/* Adesso, Io e Gente: la cosa da fare in cima, le persone in grande, il resto in righe e riquadri. */
+/* Home, Profilo e Giocatori: la cosa da fare in cima, le persone in grande, il resto in righe e riquadri. */
 .game-top.is-page { gap: 14px; } .game-top.is-page h1 { flex: 1; font-size: min(2rem, 9vw); } .game-top.is-page .round { background: #342b29; }
 .yours { width: fit-content; padding: 6px 16px; border-radius: var(--pill); background: var(--ink); color: var(--cream); font-weight: 800; font-size: 1rem; line-height: 1.3; }
 .stage-text .yours { font-size: 1rem; }
@@ -19,7 +19,7 @@
 .persona-edit { z-index: 2; margin-bottom: 20px; }
 .persona.is-ghost { color: var(--cream); } .persona.is-ghost::before { background: #ffffff14; }
 
-.game .persona ~ .file { min-height: 236px; gap: 18px; margin-top: 34px; padding: 30px 20px 22px; } .game .persona ~ .file .file-stamp { font-size: clamp(2.25rem, 11vw, 3rem); }
+.game .persona ~ .file { min-height: 236px; gap: 18px; margin-top: 34px; padding: 30px 20px 22px; } .file-cta { position: relative; padding: 14px 24px; border-radius: var(--pill); background: var(--cream); color: var(--ink); font-weight: 900; font-size: 1.1875rem; line-height: 1.2; } .game .persona ~ .file .file-stamp { font-size: clamp(2.25rem, 11vw, 3rem); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8em, 34%)), 1fr)); gap: 10px; }
 .tile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: 4px; min-height: 164px; padding: 18px 18px 16px; border-radius: 32px; background: var(--field); color: var(--ink); } .tile.light { color: var(--cream); }
 .tile-art { height: 64px; margin-bottom: 8px; } .tile-art svg { width: auto; height: 64px; } .tile-art .gavel { fill: var(--ink); }
@@ -32,21 +32,23 @@
 .contacts .town .portrait { width: min(100%, 124px); border-radius: 34%; } .town b { max-width: 100%; margin-top: 8px; overflow-wrap: anywhere; } .town small { font-size: 0.9375rem; color: var(--muted); } .town .gone b { color: var(--muted); text-decoration: line-through; } .town .gone .portrait { background: #1e1817; opacity: 0.75; }
 .town em { position: absolute; top: -4px; right: 2px; min-width: 30px; padding: 4px 9px; border-radius: 16px; background: var(--red); box-shadow: 0 0 0 4px var(--night); font-style: normal; font-weight: 800; font-size: 1rem; line-height: 1.3; }
 
-/* Home in una schermata, regole e ruoli nelle loro pagine */
-.hero .btn { min-width: min(100%, 300px); }
-.doors { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 15px; font-size: 1rem; } .doors a, .howto a { display: inline-flex; align-items: center; min-height: 48px; color: var(--cream); font-weight: 800; text-underline-offset: 5px; text-decoration-thickness: 2px; }
+/* Sito */
 .on-night .brand path:first-child { fill: var(--red); } .on-night .round { background: #342b29; }
-.howto { padding-top: 96px; } .howto .story { padding-top: 28px; } .howto .story h2 { font-size: 1.75rem; font-stretch: 80%; letter-spacing: -0.01em; } .howto .story-track { margin-top: 18px; } .howto h1, .roles-page h1 { font-size: clamp(3rem, 14vw, 7rem); font-stretch: 70%; letter-spacing: -0.02em; line-height: 0.88; } .howto h1 { width: min(100% - 40px, 1160px); margin-inline: auto; }
-.roles-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; width: min(100% - 40px, 1160px); margin-inline: auto; padding: 0 0 64px; } .roles-page > .roles-box { padding-top: 96px; } .roles-page > .btn { justify-self: center; } .card h2 { font-size: 3.25rem; font-stretch: 70%; letter-spacing: -0.02em; line-height: 0.9; }
-.album > p { max-width: 34em; margin-top: 10px; color: var(--muted); font-weight: 600; } .album h2 { font-size: clamp(2.25rem, 9vw, 3.500rem); }
-.album ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.25em), 1fr)); gap: 12px; margin-top: 20px; } .album button { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; width: 100%; height: 100%; padding: 18px 16px 0; border: 0; border-radius: 30px; overflow: clip; background: var(--field); color: var(--ink); text-align: left; transition: transform 0.25s var(--spring); } .album button.light { color: var(--cream); } .album button:active { transform: scale(0.95); } .album button b { order: -1; font-size: 1.375rem; font-weight: 900; font-stretch: 76%; line-height: 1; } .album button span { display: block; align-self: center; width: 118px; height: 128px; } .album [aria-pressed='true'] { box-shadow: 0 0 0 5px var(--night), 0 0 0 9px var(--cream); }
+/* Il ruolo pescato sta al centro, della carta e dello schermo. */
+.roles-box .card { justify-self: center; align-items: center; text-align: center; } .roles-box .card .card-side { margin-inline: auto; } .roles-box .card > p:not(.card-side) { max-width: 24em; text-wrap: balance; }
+
+/* Un avviso come gli altri. O quasi. */
+.false-alarm { position: fixed; z-index: 9; inset: calc(10px + env(safe-area-inset-top)) 0 auto; width: min(100% - 20px, 460px); margin-inline: auto; } .false-alarm button { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 2px 14px; width: 100%; padding: 14px 18px 14px 14px; border: 0; border-radius: 28px; background: var(--cream); color: var(--ink); box-shadow: 0 12px 40px #000c; text-align: left; line-height: 1.3; } .false-alarm svg { grid-row: span 3; width: 44px; height: 44px; padding: 8px; border-radius: 12px; background: var(--red); } .false-alarm small { color: var(--ink-soft); font-size: 0.9375rem; font-weight: 600; } .false-alarm b { font-size: 1.125rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   .persona .portrait svg { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; }
   .menu > li, .tiles > * { animation: settle 0.35s var(--ease) backwards; } .menu > li:nth-child(2), .tiles > :nth-child(2) { animation-delay: 0.05s; } .menu > li:nth-child(3), .tiles > :nth-child(3) { animation-delay: 0.1s; } .menu > li:nth-child(n + 4), .tiles > :nth-child(n + 4) { animation-delay: 0.15s; }
   .contacts .town li { animation: none; }
+  .false-alarm { animation: alarm-in 0.5s var(--spring) backwards; }
+  .file-cta { animation: nudge 2.6s 1s ease-in-out infinite; } @keyframes nudge { 0%, 70%, to { transform: none; } 80% { transform: scale(1.07) rotate(-1deg); } 90% { transform: scale(0.98); } }
   .yours { animation: settle 0.45s 0.2s var(--spring) backwards; }
 }
 
 /* Scelto un nome, la conferma resta sempre a portata di pollice. */
 .vote.is-ready > .btn-red { position: sticky; z-index: 4; bottom: calc(var(--bar) - 4px); box-shadow: 0 8px 28px #000a; }
+@keyframes alarm-in { from { transform: translateY(-140%); } }

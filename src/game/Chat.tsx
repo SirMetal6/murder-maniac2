@@ -63,7 +63,7 @@ export const ChatFace = ({ id, view }: { id: string; view: View }) => {
 
 type Props = { view: View; act: Act; now: number; threads: Threads; onRemove?: (seq: number) => void };
 
-/** Rubrica: tutti e canale segreto; le persone stanno in Gente. La riga del canale segreto è identica per tutti. */
+/** Rubrica: tutti e canale segreto; le persone stanno sotto, tra i Giocatori. La riga del canale segreto è identica per tutti. */
 export function Chats(props: Props) {
   const { view, threads } = props;
   const { open, setOpen, unread } = threads;

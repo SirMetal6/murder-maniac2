@@ -21,7 +21,7 @@ const problems = [];
   const bar = (name) => page.locator('.tabs').getByRole('button', { name }).click();
   const tab = async (name) => {
     if (await page.locator('.master').count()) return bar(name);
-    await bar(name === 'Ruolo' ? 'Io' : 'Adesso');
+    await bar(name === 'Ruolo' ? 'Profilo' : 'Home');
     if (name === 'Tribunale') await page.locator('.contact', { hasText: name }).click();
   };
   const tap = (name) => page.getByRole('button', { name, exact: true }).last().click();

@@ -99,7 +99,7 @@ export function Court({ view, act, busy, accused }: { view: PlayerView; act: Act
               </label>
               <button className="btn btn-cream" disabled={busy || !proof}>Mostra l’alibi</button>
             </form>
-          ) : <p>Il tuo diario è vuoto: gli alibi si salvano da Io.</p>)}
+          ) : <p>Il tuo diario è vuoto: gli alibi si salvano dal tuo Profilo.</p>)}
         </Panel>
       )}
       {t.last && !t.open && <Results last={t.last} name={name} />}
