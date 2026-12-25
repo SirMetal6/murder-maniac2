@@ -5,6 +5,7 @@ import { Lineup, useLights } from '../ui/Lineup';
 import { usePop } from '../ui/motion';
 import { RULE_ART, WEAPON_ART } from '../ui/Props';
 import { IntelArt, PodiumArt } from '../ui/Scenes';
+import { Story } from '../ui/Story';
 import { Wordmark } from '../ui/Wordmark';
 import { EmptyPodium, Podium, useRanking } from './Ranking';
 
@@ -85,6 +86,8 @@ export function Home() {
           </ol>
         </div>
       </section>
+
+      <Story />
 
       <section className="weapons" aria-labelledby="armi">
         <div className="wrap">

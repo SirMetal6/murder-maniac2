@@ -49,7 +49,7 @@ export function MasterHero({ view, area, now, onGo }: { view: MasterView; area: 
   const [jump, setJump] = useState(0);
   return (
     <>
-      <section className="hero">
+      <section className="area-hero">
         <h2>{title}</h2>
         <ul>{facts(view, area, now).map(([value, label]) => <li key={label}><b>{value}</b><small>{label}</small></li>)}</ul>
         <button type="button" className="hero-figure" aria-label="Saluta" onClick={() => setJump(jump + 1)}><span key={jump} className={jump ? 'jump' : undefined}><Figure id={who} /></span></button>

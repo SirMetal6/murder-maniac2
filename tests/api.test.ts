@@ -145,6 +145,19 @@ describe.each(stores)('server su %s', (_name, make) => {
     expect((await call({ type: 'state' }, master)).view.log.filter((l: { text: string }) => l.text === 'uno')).toHaveLength(1);
   });
 
+  test('lo Sceriffo spara dal telefono, poi il Mastermind per un altro', async () => {
+    const { master, codes } = await party();
+    await act(master, { type: 'assignRoles', counts: { sceriffo: 2, superstite: 1, maniac: 1 } });
+    await act(master, { type: 'start', durationMs: null });
+    const { players } = (await call({ type: 'state' }, master)).view;
+    const [one, two] = players.filter((p: { role: string }) => p.role === 'sceriffo');
+    const [a, b] = players.filter((p: { role: string }) => p.role !== 'sceriffo');
+    const me = (await login(one.name, codes.find((c: { id: string }) => c.id === one.id)!.code)).token;
+    expect(await act(me, { type: 'fire', target: a.id, place: 'Orto', time: now })).toMatchObject({ status: 200, view: { me: { canShoot: false }, bulletins: [{ kind: 'shot', place: 'Orto' }] } });
+    expect(await act(master, { type: 'shoot', by: two.id, target: b.id, place: 'Molo', time: now })).toMatchObject({ status: 200 });
+    expect((await store.load())!.state.players.filter((p) => !p.alive)).toHaveLength(2);
+  });
+
   test('le scadenze si applicano anche solo guardando', async () => {
     const { master } = await party();
     await act(master, { type: 'assignRoles', counts: { superstite: 3, maniac: 1 } });

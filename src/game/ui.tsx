@@ -23,6 +23,9 @@ export function left(ms: number) {
   return d > 0 ? `${d}g ${two(h)}h ${two(m)}m` : `${two(h)}:${two(m)}:${two(s % 60)}`;
 }
 
+/** Valore per un campo data e ora, nell'ora del telefono. */
+export const local = (at: number) => new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
 export const when = (at: number) => {
   const sameDay = new Date(at).toDateString() === new Date().toDateString();
   return new Intl.DateTimeFormat('it', sameDay ? { timeStyle: 'short' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(at);

@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { romeDay } from '../../supabase/functions/_shared/engine.ts';
 import type { Power } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { ROLES } from '../content/game';
 import { PowerArt, type PowerId } from '../ui/PowerArt';
 import type { Act } from './useGame';
-import type { Ask } from './ui';
+import { ShotForm } from './ShotForm';
+import { useNow, type Ask } from './ui';
 
 export const POWER: Record<Power, { title: string; text: string }> = {
   blackout: { title: 'Blackout', text: 'Per 30 minuti niente chat e niente richieste, e i delitti restano nascosti. Il vostro canale segreto continua a funzionare.' },
@@ -25,7 +26,7 @@ function Card({ art, title, text, state, used = false, children }: { art: PowerI
 /** Il potere, nel colore del personaggio, con quello che resta da usare. */
 export function Powers({ view, act, busy, ask }: { view: PlayerView; act: Act; busy: boolean; ask: Ask }) {
   const { me, game, tribunal: { last } } = view;
-  const [target, setTarget] = useState('');
+  const now = useNow(view.now, game.pausedAt);
   const name = (id: string) => (id === me.id ? 'te' : view.players.find((p) => p.id === id)?.name ?? 'il condannato');
   const role = ROLES.find((r) => r.id === me.role)!;
   if (role.id !== 'maniac') {
@@ -34,15 +35,7 @@ export function Powers({ view, act, busy, ask }: { view: PlayerView; act: Act; b
     const state = { sceriffo: used ? 'Colpo sparato' : 'Un colpo in canna', giudice: used ? 'Veto usato' : me.canVeto ? 'Puoi usarlo ora' : 'Veto disponibile', spia: asked ? 'Domanda di oggi fatta' : 'Una domanda oggi', celebrita: 'Sempre attivo', sindaco: me.reserve === 1 ? '1 voto da parte' : `${me.reserve} voti da parte`, superstite: 'Sempre attivo' }[role.id];
     return <div className="powers"><h2 className="sr">Il tuo potere</h2><Card art={role.id} title={role.power} text={role.detail} state={state} used={used}>
       {me.canShoot && (
-        <form onSubmit={async (e) => {
-          e.preventDefault();
-          if (await ask({ title: `Spari a ${name(target)}?`, text: 'Muore subito e tutti sapranno che lo Sceriffo sei tu. Se è innocente, perdi il diritto di voto.', yes: 'Spara' })) if ((await act({ type: 'fire', target })).ok) setTarget('');
-        }}>
-          <label className="field">Bersaglio
-            <select required value={target} onChange={(e) => setTarget(e.target.value)}><option value="">Scegli</option>{view.players.filter((p) => p.alive && p.id !== me.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          </label>
-          <button className="btn btn-ink" disabled={busy || !target}>{target ? `Spara a ${name(target)}` : 'Scegli a chi sparare'}</button>
-        </form>
+        <ShotForm targets={view.players.filter((p) => p.alive && p.id !== me.id)} warning="Muore subito e tutti sapranno che lo Sceriffo sei tu. Se è innocente, perdi il diritto di voto." busy={busy} ask={ask} now={now} onShot={(shot) => act({ type: 'fire', ...shot })} />
       )}
       {role.id === 'giudice' && !used && (me.canVeto && last?.condemned
         ? <button type="button" className="btn btn-ink" disabled={busy} onClick={async () => { if (await ask({ title: last.condemned === me.id ? 'Salvi te stesso?' : `Salvi ${name(last.condemned!)}?`, text: 'La condanna è annullata per sempre. Il veto è uno solo.', yes: 'Usa il veto' })) void act({ type: 'useVeto' }); }}>{last.condemned === me.id ? 'Salvati' : `Salva ${name(last.condemned)}`}</button>

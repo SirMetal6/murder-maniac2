@@ -103,7 +103,7 @@ Quando metà + 1 dei superstiti vivi la richiede, si attiva a sorte una regola. 
 ### Giocatore
 Barra in basso con quattro sezioni:
 - **Partita:** stato, tempo rimasto, ultimi bollettini, caduti, notifiche, richiesta all'Intelligence.
-- **Ruolo:** fascicolo coperto; si apre al tocco e si richiude da solo dopo 30 secondi o cambiando sezione **(proposta)**. Dentro: obiettivo, potere, consigli, complici per i Maniac, domande per la Spia.
+- **Ruolo:** fascicolo coperto; si apre al tocco e si richiude solo cambiando schermata. Dentro: obiettivo, potere, consigli, complici per i Maniac, domande per la Spia.
 - **Tribunale:** richiesta, voto, risultati.
 - **Appunti:** testo privato salvato da solo.
 
@@ -184,7 +184,8 @@ Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di
 
 ## Aggiunte: poteri dall'app e ingresso con link
 
-- **Colpo e veto:** Sceriffo e Giudice li usano dal proprio fascicolo, con effetto immediato. Il Mastermind riceve un avviso e può ancora registrarli a mano. Se lo Sceriffo mira a chi è già morto in segreto, esce quel bollettino e il colpo resta.
+- **Colpo e veto:** Sceriffo e Giudice li usano dal proprio fascicolo, con effetto immediato. Il Mastermind riceve un avviso e può ancora registrarli a mano. Lo sparo chiede bersaglio, luogo, data e ora, e il bollettino li dice a tutti: è successo in pubblico. Il modulo è lo stesso per entrambi e risponde sempre: se manca qualcosa, dice cosa. Se lo Sceriffo mira a chi è già morto in segreto, esce quel bollettino e il colpo resta.
+- **Presentazione in home:** dopo le regole, sei scene animate che spiegano la partita. Avanza da sola finché è sullo schermo, si ferma con un tocco, e senza animazioni si sfoglia a mano.
 - **Fine del Blackout:** il Mastermind può interromperlo. I delitti fermi per il buio riprendono il loro orario; il potere resta usato.
 - **Link e QR:** nome e codice stanno dopo `#`, quindi non arrivano ai server. Si vedono solo quando il codice viene creato. Si entra con un tocco di conferma e l'indirizzo viene ripulito.
 - **Notifiche:** proposte una volta per telefono, al primo ingresso.

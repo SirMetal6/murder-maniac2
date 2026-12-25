@@ -8,15 +8,11 @@ const STATUS = { waiting: 'In attesa del Mastermind', done: 'Registrato', refuse
 const AGO = [[0, 'Adesso'], [5, '5 minuti fa'], [15, '15 minuti fa'], [30, 'Mezz’ora fa'], [60, 'Un’ora fa'], [180, 'Tre ore fa']] as const;
 
 /** Sta nel fascicolo aperto, dove nessun altro guarda. */
-export function Report({ view, act, busy, onEdit }: { view: PlayerView; act: Act; busy: boolean; onEdit: (draft: string) => void }) {
+export function Report({ view, act, busy }: { view: PlayerView; act: Act; busy: boolean }) {
   const { me, game } = view;
   const now = useNow(view.now, game.pausedAt);
   const [form, setForm] = useState({ victim: '', weapon: WEAPONS[0].title, other: '', place: '', ago: 0, pollute: false });
-  const set = (patch: Partial<typeof form>) => {
-    const next = { ...form, ...patch };
-    setForm(next);
-    onEdit(JSON.stringify(next));
-  };
+  const set = (patch: Partial<typeof form>) => setForm({ ...form, ...patch });
   const name = (id: string) => (id === me.id ? 'Tu' : view.players.find((p) => p.id === id)?.name ?? 'Un giocatore uscito');
   const waiting = me.reports.some((r) => r.by === me.id && r.status === 'waiting');
   return (
@@ -25,7 +21,7 @@ export function Report({ view, act, busy, onEdit }: { view: PlayerView; act: Act
         <form onSubmit={async (e) => {
           e.preventDefault();
           const { ok } = await act({ type: 'reportCrime', victim: form.victim, weapon: form.weapon || form.other, place: form.place, time: Math.round(now) - form.ago * 60_000, pollute: form.pollute });
-          if (ok) { setForm({ ...form, victim: '', place: '', ago: 0, pollute: false }); onEdit(''); }
+          if (ok) { setForm({ ...form, victim: '', place: '', ago: 0, pollute: false }); }
         }}>
           <p>Lo legge solo il Mastermind, che poi lo rende ufficiale.</p>
           <label className="field">Vittima

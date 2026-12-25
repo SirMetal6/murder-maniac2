@@ -27,6 +27,7 @@ const problems = [];
       await page.screenshot({ path: path.join(shots, `${hash ? 'entra' : 'home'}-${width}.png`) });
     }
     if (!hash) {
+      if ((await page.locator('.hero').evaluate((e) => getComputedStyle(e).backgroundColor)) !== 'rgb(203, 20, 40)') fail('la copertina non è rossa');
       await page.getByRole('button', { name: 'Spegni la luce' }).click();
       if (shots && zoom === 1) await page.screenshot({ path: path.join(shots, `home-${width}-buio.png`) });
       await page.waitForFunction(() => document.querySelector('.lineup .dead') && !document.querySelector('.dark'));
@@ -67,6 +68,17 @@ const problems = [];
   // Con le animazioni attive: tutto entra in scena e le carte scorrono solo di lato.
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(url);
+  // La presentazione avanza da sola, si ferma e si sfoglia.
+  await page.locator('.story-box').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await page.locator('.story-text', { hasText: '2 di 6' }).waitFor({ timeout: 9000 }).catch(() => problems.push('la presentazione non avanza da sola'));
+  if (await page.locator('.sticky').count()) problems.push('il pulsante fisso copre la presentazione');
+  await page.getByRole('button', { name: 'Ferma', exact: true }).click();
+  for (let i = 1; i <= 6; i++) {
+    if (i > 2) await page.getByRole('button', { name: 'Avanti', exact: true }).click();
+    if (i === 1) await page.getByRole('button', { name: 'Indietro', exact: true }).click(); else if (i === 2) await page.getByRole('button', { name: 'Avanti', exact: true }).click();
+    if (shots) { await page.waitForTimeout(4200); await page.locator('.story-box').screenshot({ path: path.join(shots, `scena-${i}.png`) }); }
+  }
+  if (!(await page.locator('.story-text', { hasText: '6 di 6' }).count())) problems.push('la presentazione non arriva in fondo');
   for (const id of ['.deck', '.rules ol', '.weapons ul', '.facts ul', '.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     if (id === '.deck') {

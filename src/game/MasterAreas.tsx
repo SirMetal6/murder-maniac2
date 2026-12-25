@@ -7,18 +7,17 @@ import { Chats, type Threads } from './Chat';
 import { Results } from './Court';
 import type { AreaProps } from './MasterPlayers';
 import { Notifications } from './Notifications';
-import { left, Meter, Panel, Switch, useNow, when } from './ui';
+import { ShotForm } from './ShotForm';
+import { left, local, Meter, Panel, Switch, useNow, when } from './ui';
 
-/** Valore per un campo data e ora, nell'ora del telefono. */
-const local = (at: number) => new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 const nameOf = (view: AreaProps['view']) => (id: string | null) => (id === null ? 'Nessun colpevole' : view.players.find((p) => p.id === id)?.name ?? 'Un giocatore uscito');
 
-function Pick({ view, label, value, onChange, skip }: { view: AreaProps['view']; label: string; value: string; onChange: (id: string) => void; skip?: string }) {
+function Pick({ view, label, value, onChange }: { view: AreaProps['view']; label: string; value: string; onChange: (id: string) => void }) {
   return (
     <label className="field">{label}
       <select required value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Scegli</option>
-        {view.players.filter((p) => p.alive && p.id !== skip).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        {view.players.filter((p) => p.alive).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
     </label>
   );
@@ -32,7 +31,6 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   const [time, setTime] = useState(() => local(Date.now()));
   const [delay, setDelay] = useState('30');
   const [pollute, setPollute] = useState(false);
-  const [target, setTarget] = useState('');
   const [killer, setKiller] = useState('');
   const [report, setReport] = useState<string | null>(null);
   const form = useRef<HTMLFormElement>(null);
@@ -97,14 +95,8 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
       {live && sheriff && (
         <Panel title="Colpo dello Sceriffo" role="sceriffo">
           <p>{sheriff.name} può sparare dal suo fascicolo. Se te lo chiede a voce, registralo qui: il suo nome diventerà pubblico.</p>
-          <form onSubmit={async (e) => {
-            e.preventDefault();
-            if (await ask({ title: `${sheriff.name} spara a ${name(target)}?`, text: 'Muore subito, con un bollettino. Se è innocente, lo Sceriffo perde il voto.', yes: 'Spara' })) if ((await act({ type: 'shoot', target, by: sheriff.id })).ok) setTarget('');
-          }}>
-            {armed.length > 1 && <label className="field">Chi spara<select value={sheriff.id} onChange={(e) => setShooter(e.target.value)}>{armed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
-            <Pick view={view} label="Bersaglio" value={target} onChange={setTarget} skip={sheriff.id} />
-            <button className="btn btn-ink" disabled={busy || !target}>Registra il colpo</button>
-          </form>
+          {armed.length > 1 && <label className="field">Chi spara<select value={sheriff.id} onChange={(e) => setShooter(e.target.value)}>{armed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+          <ShotForm targets={view.players.filter((p) => p.alive && p !== sheriff)} warning={`Lo spara ${sheriff.name}. Chi è colpito muore subito, con un bollettino. Se è innocente, lo Sceriffo perde il voto.`} busy={busy} ask={ask} now={now} onShot={(shot) => act({ type: 'shoot', by: sheriff.id, ...shot })} />
         </Panel>
       )}
       {live && !sheriff && sheriffs.length > 0 && <Panel title="Colpo dello Sceriffo"><p>{sheriffs.some((p) => p.alive) ? `${sheriffs.find((p) => p.alive)!.name} ha già sparato. Se è un errore, togli “Colpo già usato” dalla sua scheda in Giocatori.` : 'Lo Sceriffo è un fantasma: il colpo è perso.'}</p></Panel>}
@@ -116,7 +108,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             return (
               <li key={b.id}>
                 <b>{b.title}</b>
-                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ', prove occultate' : ''}`}</small>
+                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ', prove occultate' : ''}`}{b.kind === 'shot' && b.place && ` · ${b.place}, ${when(b.time!)}`}</small>
                 {b.text && <p>{b.text}</p>}
                 <div className="buttons">
                   {waiting && <button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'editBulletin', id: b.id, patch: { publishNow: true } })}>Pubblica ora</button>}

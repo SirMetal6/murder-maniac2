@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { ROLES } from '../content/game';
 import { GUIDE } from '../content/guide';
@@ -10,13 +10,10 @@ import type { Seen } from './seen';
 import type { Act } from './useGame';
 import { Panel, useConfirm, when } from './ui';
 
-const CLOSE_AFTER = 30_000;
-
-/** Il ruolo entra nella pagina solo quando il fascicolo è aperto, e si richiude da solo. */
+/** Il ruolo entra nella pagina solo quando il fascicolo è aperto, e si richiude quando si cambia schermata. */
 export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: PlayerView; act: Act; busy: boolean; seen: Seen; secret: number; onSecret: () => void }) {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
-  const [draft, setDraft] = useState('');
   const { me } = view;
   const mark = `role-${me.role}`;
   const [scene, setScene] = useState(false);
@@ -29,18 +26,6 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
     setOpen(true);
   };
   const role = ROLES.find((r) => r.id === me.role);
-
-  useEffect(() => {
-    if (!open || scene) return;
-    // Chi sta scrivendo non viene interrotto.
-    const timer = setTimeout(() => setOpen(false), question || draft ? CLOSE_AFTER * 4 : CLOSE_AFTER);
-    const hide = () => document.visibilityState === 'hidden' && setOpen(false);
-    document.addEventListener('visibilitychange', hide);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', hide);
-    };
-  }, [open, question, draft, scene]);
 
   if (!role) return <Panel title="Il tuo ruolo"><p>Il Mastermind non ha ancora assegnato i ruoli.</p></Panel>;
   if (!open) {
@@ -70,7 +55,7 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: Pl
           <button type="button" className="btn btn-cream" onClick={onSecret}>Apri il canale segreto{secret > 0 && `: ${secret} da leggere`}</button>
         </Panel>
       )}
-      {me.canReport && view.game.status === 'running' && <Report view={view} act={act} busy={busy} onEdit={setDraft} />}
+      {me.canReport && view.game.status === 'running' && <Report view={view} act={act} busy={busy} />}
       {role.id === 'spia' && (
         <Panel title="Linea con il Mastermind">
           <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'askMaster', text: question })).ok) setQuestion(''); }}>

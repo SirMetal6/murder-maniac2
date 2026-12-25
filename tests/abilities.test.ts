@@ -41,6 +41,16 @@ test('lo Sceriffo spara dal suo telefono, una volta sola', () => {
   expect(() => act('sce', { type: 'fire', target: 'man' })).toThrow();
 });
 
+test('lo sparo dice a tutti luogo, data e ora', () => {
+  const time = now - 20 * MIN;
+  act('sce', { type: 'fire', target: 'man', place: 'Terrazza', time });
+  expect(playerView(g, 'sup', now).bulletins[0]).toMatchObject({ kind: 'shot', place: 'Terrazza', time });
+  act('master', { type: 'editPlayer', id: 'sce', patch: { abilityUsed: false } });
+  expect(() => act('master', { type: 'shoot', target: 'bob', place: ' ', time })).toThrow(/luogo/);
+  expect(() => act('master', { type: 'shoot', target: 'bob', place: 'Orto', time: now + HOUR })).toThrow();
+  expect(p('bob').alive).toBe(true);
+});
+
 test('uno Sceriffo morto non spara, e in pausa nemmeno', () => {
   act('master', { type: 'pause' });
   expect(() => act('sce', { type: 'fire', target: 'man' })).toThrow(/pausa/);

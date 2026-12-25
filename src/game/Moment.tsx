@@ -20,11 +20,13 @@ export function moments(view: PlayerView, seen: Seen['has']): Moment[] {
   const fresh = view.bulletins.filter((b) => !seen(b.id));
   const gone = (id: string) => view.players.some((p) => p.id === id && !p.alive);
   // Chi muore ha già la sua scena; chi è stato salvato dal Giudice non è una notizia.
-  const dead = fresh.filter((b) => b.victim && b.victim.id !== view.me.id && gone(b.victim.id));
+  const all = fresh.filter((b) => b.victim && b.victim.id !== view.me.id && gone(b.victim.id));
+  // Chi è tornato in vita ed è morto di nuovo conta una volta: vale la notizia più recente.
+  const dead = all.filter((b, i) => all.findIndex((x) => x.victim!.id === b.victim!.id) === i);
   if (dead.length) {
     const [last] = dead;
     const one = dead.length === 1;
-    out.push({ kind: last.kind as 'crime', ids: dead.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one ? last.text : '', words: one ? last.victim!.words : null, weapon: one ? last.weapon : null, time: one ? last.time : null, place: one ? last.place : null });
+    out.push({ kind: last.kind as 'crime', ids: all.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one ? last.text : '', words: one ? last.victim!.words : null, weapon: one ? last.weapon : null, time: one ? last.time : null, place: one ? last.place : null });
   }
   const { blackout } = view;
   if (blackout && !seen(`dark${blackout.at}`)) out.push({ kind: 'blackout', ids: [`dark${blackout.at}`] });

@@ -378,7 +378,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
 
   if (a.type === 'fire') {
     if (!canShoot(g, me)) stop('Non hai un colpo da sparare.');
-    shoot(g, me, find(g, a.target), ctx);
+    shoot(g, me, a, ctx);
     tell(g, 'master', 'Uno sparo in città', 'Lo Sceriffo ha premuto il grilletto.');
     return;
   }
@@ -491,7 +491,11 @@ function addIntel(g: Game, ctx: Ctx, wanted?: IntelId) {
   note(g, ctx, `Intelligence: ${INTEL[id].name}.`);
 }
 
-function shoot(g: Game, sheriff: Player, target: Player, ctx: Ctx) {
+function shoot(g: Game, sheriff: Player, a: { target: string; place?: string; time?: number }, ctx: Ctx) {
+  const target = find(g, a.target);
+  // Le app non ancora aggiornate mandano solo il nome.
+  const place = a.place === undefined ? '' : clean(a.place, 120, 'il luogo');
+  const time = a.time === undefined ? ctx.now : whole(a.time, 0, ctx.now + 5 * MIN, 'ora dello sparo');
   if (target === sheriff) stop('Lo Sceriffo non può colpire sé stesso.');
   if (!target.alive) {
     const hidden = g.bulletins.find((b) => b.victim === target.id && b.kind === 'crime' && b.publishAt > ctx.now) ?? stop(`${target.name} è già un fantasma.`);
@@ -503,8 +507,8 @@ function shoot(g: Game, sheriff: Player, target: Player, ctx: Ctx) {
   sheriff.abilityUsed = true;
   target.alive = false;
   if (target.role !== 'maniac') sheriff.canVote = false;
-  bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id, killer: sheriff.id });
-  note(g, ctx, `${sheriff.name} spara a ${target.name}${target.role === 'maniac' ? '.' : ' e perde il diritto di voto.'}`);
+  bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id, killer: sheriff.id, place, time, showPlace: !!place, showTime: true });
+  note(g, ctx, `${sheriff.name} spara a ${target.name}${place && `, ${place}`}${target.role === 'maniac' ? '.' : ' e perde il diritto di voto.'}`);
 }
 
 function veto(g: Game, judge: Player, ctx: Ctx) {
@@ -722,7 +726,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
     case 'shoot': {
       running();
       const sheriff = g.players.find((p) => canShoot(g, p) && (!a.by || p.id === a.by)) ?? stop('Nessuno Sceriffo vivo con il colpo in canna.');
-      shoot(g, sheriff, find(g, a.target), ctx);
+      shoot(g, sheriff, a, ctx);
       return;
     }
     case 'publish':

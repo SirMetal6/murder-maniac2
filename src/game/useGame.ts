@@ -12,7 +12,7 @@ const FAST = 3_000;
 
 export type SiteAction = Exclude<Action, { type: 'addPlayers' | 'setCode' }> | { type: 'addPlayers'; names: string[] } | { type: 'renewCode'; id: string };
 /** quiet: in sottofondo, senza bloccare i pulsanti né mostrare errori. */
-export type Act = (action: SiteAction, quiet?: boolean) => Promise<{ ok: boolean; codes?: NewCode[] }>;
+export type Act = (action: SiteAction, quiet?: boolean) => Promise<{ ok: boolean; codes?: NewCode[]; error?: string }>;
 
 export function useGame(onExit: () => void) {
   const [view, setView] = useState<View | null>(null);
@@ -20,6 +20,8 @@ export function useGame(onExit: () => void) {
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef(new Set<string>());
+  /** Solo le azioni di chi tocca: quelle in sottofondo non devono spegnere i pulsanti. */
+  const loud = useRef(0);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const started = useRef(0);
   const shown = useRef(0);
@@ -69,6 +71,7 @@ export function useGame(onExit: () => void) {
     if (pending.current.has(same)) return { ok: false };
     pending.current.add(same);
     if (!quiet) {
+      loud.current++;
       setBusy(true);
       setError('');
     }
@@ -78,10 +81,10 @@ export function useGame(onExit: () => void) {
         return { ok: true, codes };
       } catch (e) {
         if (!quiet) setError((e as Error).message);
-        return { ok: false };
+        return { ok: false, error: (e as Error).message };
       } finally {
         pending.current.delete(same);
-        if (!quiet) setBusy(pending.current.size > 0);
+        if (!quiet) setBusy(--loud.current > 0);
       }
     });
     queue.current = turn;

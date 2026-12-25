@@ -158,7 +158,7 @@ export type PlayerAction =
   | { type: 'removeAlibi'; id: string }
   | { type: 'showAlibi'; id: string }
   | { type: 'blackout' }
-  | { type: 'fire'; target: string }
+  | { type: 'fire'; target: string; place?: string; time?: number }
   | { type: 'useVeto' };
 
 export type MasterAction =
@@ -177,7 +177,7 @@ export type MasterAction =
   | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null; report?: string | null }
   | { type: 'refuseReport'; id: string }
   | { type: 'notify'; to: string; text: string }
-  | { type: 'shoot'; target: string; by?: string }
+  | { type: 'shoot'; target: string; by?: string; place?: string; time?: number }
   | { type: 'publish'; title: string; text: string }
   | { type: 'editBulletin'; id: string; patch: { title?: string; text?: string; place?: string; publishNow?: boolean } }
   | { type: 'removeBulletin'; id: string }
