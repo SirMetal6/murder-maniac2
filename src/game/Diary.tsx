@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Mark } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { Avatar } from '../ui/Avatar';
@@ -82,6 +82,35 @@ export function LastWords({ view, act, busy }: Props) {
         <label className="field">La tua frase, {140 - text.length} caratteri rimasti<textarea rows={2} maxLength={140} value={text} onChange={(e) => setText(e.target.value)} /></label>
         <button className="btn btn-cream" disabled={busy || saved}>{saved && text ? 'Salvate' : 'Salva'}</button>
       </form>
+    </Panel>
+  );
+}
+
+export function Notes({ view, act }: Props) {
+  const [text, setText] = useState(view.me.notes);
+  const [state, setState] = useState<'saved' | 'typing' | 'failed'>('saved');
+  const latest = useRef(text);
+  const saved = useRef(text);
+  const save = useRef<() => Promise<void>>(async () => {});
+  save.current = async () => {
+    const value = latest.current;
+    if (value === saved.current) return;
+    const { ok } = await act({ type: 'notes', text: value });
+    if (ok) saved.current = value;
+    setState(!ok ? 'failed' : latest.current === value ? 'saved' : 'typing');
+  };
+  useEffect(() => {
+    if (text === saved.current) return;
+    const t = setTimeout(() => void save.current(), 1200);
+    return () => clearTimeout(t);
+  }, [text]);
+  useEffect(() => () => void save.current(), []);
+  return (
+    <Panel title="Appunti liberi" side={<span role="status">{state === 'saved' ? 'Salvati' : state === 'typing' ? 'Sto salvando…' : 'Non salvati'}</span>}>
+      <label className="field">Alibi, orari, sospetti. Li vedi solo tu.
+        <textarea className="notes" rows={8} maxLength={10_000} value={text} onChange={(e) => { latest.current = e.target.value; setText(e.target.value); setState('typing'); }} />
+      </label>
+      {state === 'failed' && <button type="button" className="btn btn-cream" onClick={() => void save.current()}>Riprova a salvare</button>}
     </Panel>
   );
 }

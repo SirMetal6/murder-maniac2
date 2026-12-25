@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { App, routeFrom } from '../src/App';
 import { ROLES } from '../src/content/game';
 import { Home } from '../src/pages/Home';
+import { RolesPage } from '../src/pages/Roles';
 import { UPDATES } from '../src/content/updates';
 import { UpdatesPage } from '../src/pages/Updates';
 import { startSubmit } from '../src/ui/submit';
@@ -20,10 +21,15 @@ test('gli indirizzi sconosciuti portano alla home', () => {
   for (const hash of ['', '#', '#/', '#/boh', '#regole']) expect(routeFrom(hash)).toBe('home');
 });
 
-test('la home mostra un ruolo solo, e pescando ne esce sempre un altro', () => {
-  const random = vi.spyOn(Math, 'random').mockReturnValue(0); // pesca sempre il successivo
+test('la home è una schermata sola: si entra o si va a leggere', () => {
   render(<Home />);
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Murder Maniac');
+  expect(screen.getAllByRole('link').map((a) => [a.textContent, routeFrom(a.getAttribute('href')!)])).toEqual([['Entra in partita', 'enter'], ['Come si gioca', 'howto'], ['I ruoli', 'roles'], ['Classifica', 'ranking'], ['Novità', 'updates']]);
+});
+
+test('i ruoli si vedono uno alla volta, e pescando ne esce sempre un altro', () => {
+  const random = vi.spyOn(Math, 'random').mockReturnValue(0); // pesca sempre il successivo
+  render(<RolesPage />);
   const shown = () => ROLES.filter((r) => screen.queryByText(r.detail));
   const seen = new Set<string>();
   for (let i = 0; i < ROLES.length; i++) {

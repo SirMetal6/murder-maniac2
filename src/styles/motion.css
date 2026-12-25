@@ -47,7 +47,6 @@ li:not(.wait) > .prop-lipstick path:first-child { animation: twist 0.5s 0.4s var
 li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5s 0.4s ease-in-out 2; }
 @keyframes slosh { 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
 
-.sticky { animation: popup 0.35s var(--spring); }
 .finale.enter .peek { animation: popup 0.5s 0.3s var(--spring) backwards; }
 
 /* Schermate di gioco */

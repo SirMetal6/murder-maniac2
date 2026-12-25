@@ -8,7 +8,7 @@ import type { RoleId } from './content/game';
 import { read, write } from './storage';
 
 // Prova senza server: la partita vive su questo telefono e si può guardare con gli occhi di chiunque.
-const KEY = 'mm-demo-4';
+const KEY = 'mm-demo-5';
 const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hugo', 'Irma', 'Leo', 'Mina', 'Nico', 'Olga', 'Pino', 'Rita', 'Siro', 'Tina', 'Ugo', 'Vera', 'Zeno', 'Alba'];
 // Un personaggio per ruolo e due Maniac, così si prova tutto.
 const COUNTS = Object.fromEntries(ROLE_IDS.map((id) => [id, id === 'maniac' ? 2 : 1]));
@@ -30,10 +30,13 @@ const past = (): Match[] => {
 };
 
 async function open(): Promise<Person[]> {
-  const saved = JSON.parse(read(KEY) ?? 'null');
+  // Una preparazione interrotta a metà ricomincia da capo.
+  const found = JSON.parse(read(KEY) ?? 'null');
+  const saved = found?.ready ? found : null;
+  let ready = !!saved;
   const people: Person[] = saved?.people ?? [];
   const memory = saved?.memory ?? { game: null, sessions: {}, attempts: {}, matches: past(), devices: {}, settings: {} };
-  const store = memoryStore(memory, (memory) => write(KEY, JSON.stringify({ memory, people })));
+  const store = memoryStore(memory, (memory) => write(KEY, JSON.stringify({ memory, people, ready })));
   const api = createApi({ store, masterPassword: 'mastermind-demo', pepper: 'demo' });
   const send = (body: string, token: string | null) => api(new Request('https://demo.invalid/', { method: 'POST', body, headers: token ? { authorization: `Bearer ${token}` } : {} }));
   useLocalServer(send);
@@ -48,6 +51,7 @@ async function open(): Promise<Person[]> {
   const { codes } = await act({ type: 'addPlayers', names: NAMES });
   await act({ type: 'assignRoles', counts: COUNTS });
   for (const c of codes) people.push({ name: c.name, token: (await post({ type: 'login', name: c.name, code: c.code })).token });
+  ready = true;
   await act({ type: 'start', durationMs: 7 * DAY });
   return people;
 }

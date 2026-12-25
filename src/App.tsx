@@ -6,13 +6,16 @@ import { Play } from './game/Play';
 import { Enter } from './pages/Enter';
 import { RankingPage } from './pages/Ranking';
 import { Home } from './pages/Home';
+import { HowTo } from './pages/HowTo';
+import { RolesPage } from './pages/Roles';
 import { UpdatesPage } from './pages/Updates';
 import { useMotion } from './ui/motion';
 import { NewVersion } from './ui/version';
 
-export type Route = 'home' | 'enter' | 'play' | 'ranking' | 'updates';
+export type Route = 'home' | 'enter' | 'play' | 'ranking' | 'updates' | 'howto' | 'roles';
 
-export const routeFrom = (hash: string): Route => (hash === '#/entra' || hash.startsWith('#/entra/') ? 'enter' : hash === '#/gioco' ? 'play' : hash === '#/classifica' ? 'ranking' : hash === '#/novita' ? 'updates' : 'home');
+const PAGES: Record<string, Route> = { '#/entra': 'enter', '#/gioco': 'play', '#/classifica': 'ranking', '#/novita': 'updates', '#/come-si-gioca': 'howto', '#/ruoli': 'roles' };
+export const routeFrom = (hash: string): Route => (hash.startsWith('#/entra/') ? 'enter' : Object.hasOwn(PAGES, hash) ? PAGES[hash] : 'home');
 
 export function App() {
   const [route, setRoute] = useState<Route>(() => routeFrom(location.hash));
@@ -55,6 +58,8 @@ export function App() {
     if (route === 'home') return <Home />;
     if (route === 'ranking') return <RankingPage />;
     if (route === 'updates') return <UpdatesPage />;
+    if (route === 'howto') return <HowTo />;
+    if (route === 'roles') return <RolesPage />;
     if (!isReady()) return <Enter />;
     if (invite) return <Login key={`${invite.name}/${invite.code}`} invite={invite} onEnter={enter} onRefuse={enter} />;
     if (!getToken()) return <Login onEnter={enter} />;
@@ -63,7 +68,7 @@ export function App() {
 
   return (
     <>
-      {(route === 'home' || route === 'ranking' || route === 'updates' || !isReady() || invite || !getToken()) && <header className="top">
+      {((route !== 'play' && route !== 'enter') || !isReady() || invite || !getToken()) && <header className={`top${route === 'howto' || route === 'roles' || route === 'updates' ? ' on-night' : ''}`}>
         <a className="brand" href="#/" aria-label="Murder Maniac, home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1Q31 13 28 31H4Q1 13 17 1Z" fill="var(--ink)" /><path d="M14 20Q9 17 6 14Q6 22 10 22T14 20ZM18 20Q23 17 26 14Q26 22 22 22T18 20Z" fill="var(--cream)" /></svg>
         </a>

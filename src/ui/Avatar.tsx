@@ -153,6 +153,8 @@ export const LABELS: Record<AvatarPart, { title: string; names: readonly string[
 };
 
 /** Il volto che ogni giocatore si è costruito. */
+export const tint = (look: Look) => (COLORS[look.color] ?? COLORS[0])[1];
+
 export function Avatar({ look, dead = false, className = '' }: { look: Look; dead?: boolean; className?: string }) {
   const hat = HATS[look.hat] ?? HATS[0];
   const hair = HAIR[look.hair] ?? HAIR[0];
@@ -162,7 +164,7 @@ export function Avatar({ look, dead = false, className = '' }: { look: Look; dea
   // Sotto un cappello chiuso i capelli escono solo dai lati.
   const cover = (lines?: string[]) => (lines?.length ? <g clipPath={hat.open ? undefined : `url(#${clip})`}>{draw(lines)}</g> : null);
   return (
-    <span className={`portrait${dead ? ' is-dead' : ''} ${className}`} style={{ ['--field' as string]: (COLORS[look.color] ?? COLORS[0])[1] }} aria-hidden="true">
+    <span className={`portrait${dead ? ' is-dead' : ''} ${className}`} style={{ ['--field' as string]: tint(look) }} aria-hidden="true">
       <svg viewBox="-14 1 148 148">
         <defs><clipPath id={clip}><rect x="-20" y="55" width="160" height="200" /></clipPath></defs>
         {cover(hair.back)}

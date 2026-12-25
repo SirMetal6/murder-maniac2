@@ -29,10 +29,11 @@ const load = (key: string, before: string): Record<string, number> => {
 export type Threads = { open: string | null; setOpen: (id: string | null) => void; unread: Record<string, number>; alert: boolean };
 
 /** Quale conversazione è aperta e cosa resta da leggere su questo telefono. */
-export function useThreads(view: View, watching: boolean): Threads {
+export function useThreads(view: View, watching: boolean, control?: [string | null, (id: string | null) => void]): Threads {
   const me = mine(view);
   const key = `mm-threads-${me}`;
-  const [open, setOpen] = useState<string | null>(null);
+  const own = useState<string | null>(null);
+  const [open, setOpen] = control ?? own;
   const [seen, setSeen] = useState(() => load(key, `mm-chat-${me}`));
   const { messages } = view.chat;
   const last = open === null ? 0 : (messages.filter((m) => threadOf(m, me) === open).at(-1)?.seq ?? 0);
@@ -51,7 +52,7 @@ export function useThreads(view: View, watching: boolean): Threads {
   return { open, setOpen, unread, alert: Object.keys(unread).some((id) => id !== 'maniac' || view.kind === 'master') };
 }
 
-const Avatar = ({ id, view }: { id: string; view: View }) => {
+export const ChatFace = ({ id, view }: { id: string; view: View }) => {
   const person = view.players.find((p) => p.id === id);
   return person ? <Portrait look={person.avatar} dead={!person.alive} className="avatar" /> : <span className={`avatar${id === 'all' ? ' is-all' : id === 'maniac' ? ' is-secret' : ' is-boss'}`} aria-hidden="true">
     {id === 'all' ? <svg viewBox="0 0 24 24"><path d="M8 5a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7M1.500 19q0-6 6.500-6t6.500 6zM17 7a2.800 2.800 0 1 0 0 5.600A2.800 2.800 0 0 0 17 7M16.500 19q0-3-1.500-5 7.500-1.500 7.500 5z" /></svg>
@@ -62,7 +63,7 @@ const Avatar = ({ id, view }: { id: string; view: View }) => {
 
 type Props = { view: View; act: Act; now: number; threads: Threads; onRemove?: (seq: number) => void };
 
-/** Rubrica: tutti, canale segreto, poi le persone. La riga del canale segreto è identica per tutti. */
+/** Rubrica: tutti e canale segreto; le persone stanno in Gente. La riga del canale segreto è identica per tutti. */
 export function Chats(props: Props) {
   const { view, threads } = props;
   const { open, setOpen, unread } = threads;
@@ -83,20 +84,19 @@ export function Chats(props: Props) {
   }
 
   const lastOf = (id: string) => view.chat.messages.filter((m) => threadOf(m, me) === id).at(-1);
-  const row = (id: string, name: string, empty: string, ghost = false) => {
+  const row = (id: string, name: string, empty: string) => {
     const last = id === 'maniac' && view.kind === 'player' ? undefined : lastOf(id);
     const count = id === 'maniac' && view.kind === 'player' ? 0 : unread[id] ?? 0;
     return (
       <li key={id}>
-        <button type="button" className={`contact${ghost ? ' gone' : ''}${count ? ' fresh' : ''}`} onClick={() => setOpen(id)}>
-          <Avatar id={id} view={view} />
+        <button type="button" className={`contact${count ? ' fresh' : ''}`} onClick={() => setOpen(id)}>
+          <ChatFace id={id} view={view} />
           <span className="contact-text"><b>{name}</b><span className="contact-last">{last ? `${last.by === me ? 'Tu: ' : id === 'all' || id === 'maniac' ? `${last.name}: ` : ''}${last.text}` : empty}</span></span>
           <span className="contact-side">{last && <time dateTime={new Date(last.at).toISOString()}>{when(last.at)}</time>}{count > 0 && <em>{count}<span className="sr"> da leggere</span></em>}</span>
         </button>
       </li>
     );
   };
-  const sorted = [...people].sort((a, b) => (lastOf(b.id)?.seq ?? 0) - (lastOf(a.id)?.seq ?? 0) || a.name.localeCompare(b.name, 'it'));
   return (
     <section className="contacts" aria-labelledby="chat-title">
       <h2 id="chat-title">Chat</h2>
@@ -104,7 +104,6 @@ export function Chats(props: Props) {
         {row('all', 'Generale', 'Tutti, Mastermind compreso')}
         {row('maniac', 'Canale segreto', view.kind === 'master' ? 'Solo i Maniac e tu' : 'Aprilo quando nessuno guarda')}
       </ul>
-      {people.length > 0 && <><h3>Persone</h3><ul>{sorted.map((p) => row(p.id, p.name, p.alive ? 'Scrivi in privato' : 'Fantasma', !p.alive))}</ul></>}
     </section>
   );
 }
@@ -145,7 +144,7 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
     <section className={`chat${dark ? ' is-dark' : ''}`} aria-labelledby="chat-title">
       <header className="chat-top">
         <button type="button" className="round" aria-label="Torna ai contatti" onClick={() => threads.setOpen(null)}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>
-        <Avatar id={id} view={view} />
+        <ChatFace id={id} view={view} />
         <div><h2 id="chat-title">{name}</h2><p>{denied ? 'Linea protetta' : id === 'all' ? 'Tutti, Mastermind compreso' : id === 'maniac' ? 'Solo i Maniac e il Mastermind' : ghost ? 'Fantasma' : 'Solo voi due'}</p></div>
       </header>
       {denied ? (
@@ -158,7 +157,7 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
               const follows = messages[i - 1]?.by === m.by && m.at - messages[i - 1].at < 300_000;
               return (
                 <li key={m.seq} className={`${m.by === me ? 'mine' : m.by === 'master' ? 'boss' : 'other'}${follows ? ' follows' : ''}`}>
-                  {!follows && <small>{id === 'all' || id === 'maniac' ? m.by !== me && <Avatar id={m.by} view={view} /> : null}<b>{m.by === me ? 'Tu' : m.name}</b> <time dateTime={new Date(m.at).toISOString()}>{when(m.at)}</time></small>}
+                  {!follows && <small>{id === 'all' || id === 'maniac' ? m.by !== me && <ChatFace id={m.by} view={view} /> : null}<b>{m.by === me ? 'Tu' : m.name}</b> <time dateTime={new Date(m.at).toISOString()}>{when(m.at)}</time></small>}
                   <p>{m.text}</p>
                   {m.fake && <small className="fake">Scritto da {view.players.find((p) => p.id === m.fake)?.name ?? 'un giocatore uscito'}, con il potere del Ventriloquo</small>}
                   {onRemove && <button type="button" className="link" aria-label={`Cancella il messaggio di ${m.name}`} onClick={() => onRemove(m.seq)}>Cancella</button>}

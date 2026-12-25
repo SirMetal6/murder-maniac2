@@ -25,11 +25,10 @@
 .gavel { width: min(86vw, 460px); overflow: visible; fill: var(--ink); } .gavel .band { fill: var(--red); } .gavel .burst { fill: none; stroke: var(--red); stroke-width: 8; stroke-linecap: round; } .gavel .arm { transform-origin: 185px 67px; transform: rotate(-14deg) translateY(14px); }
 .bang { width: min(84vw, 560px); overflow: visible; fill: var(--cream); } .bang text { fill: var(--red); font: 900 44px/1 var(--sans); font-stretch: 72%; }
 
-.rank-hero, .rank-teaser { --field: #ffc533; position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 96px 20px 0; overflow: clip; background: #ffc533; color: var(--ink); text-align: center; }
+.rank-hero { --field: #ffc533; position: relative; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 96px 20px 0; overflow: clip; background: #ffc533; color: var(--ink); text-align: center; }
 .rank-hero:last-child { min-height: 100svh; } .rank-hero:last-child .peek { margin-top: auto; }
-.rank-hero h1, .rank-teaser h2 { font-size: clamp(3rem, 14vw, 7.500rem); font-stretch: 70%; letter-spacing: -0.02em; line-height: 0.88; } .rank-hero p { max-width: 24em; font-weight: 700; font-size: 1.1875rem; }
-.rank-hero :focus-visible, .rank-teaser :focus-visible { outline-color: var(--ink); } .rank-hero .peek { margin-top: 24px; margin-bottom: max(-46vw, -216px); }
-.rank-teaser { padding-top: 80px; } .rank-teaser .podium { margin-top: 12px; } .rank-teaser .suspect { width: 78%; margin-bottom: -20%; } .rank-teaser .step-1 .suspect { width: 92%; }
+.rank-hero h1 { font-size: clamp(3rem, 14vw, 7.500rem); font-stretch: 70%; letter-spacing: -0.02em; line-height: 0.88; } .rank-hero p { max-width: 24em; font-weight: 700; font-size: 1.1875rem; }
+.rank-hero :focus-visible { outline-color: var(--ink); } .rank-hero .peek { margin-top: 24px; margin-bottom: max(-46vw, -216px); }
 .podium { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; width: min(100%, 720px); } .podium.of-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 480px; } .podium.of-1 { grid-template-columns: minmax(0, 1fr); max-width: 240px; }
 .podium .step-1 { order: 2; } .podium .step-2 { order: 1; } .podium .step-3 { order: 3; }
 .winner { display: grid; justify-items: center; overflow: clip; overflow-clip-margin: 40px; } .winner .figure { width: 78%; margin-bottom: -52%; } .step-1 .winner .figure { width: 96%; margin-bottom: -58%; }

@@ -20,8 +20,8 @@ export function Letters({ view }: { view: PlayerView }) {
   if (!letters.length) return null;
   return (
     <Panel title="Dal Mastermind" side={letters.length > 1 ? String(letters.length) : undefined}>
-      <ul className="letters">{(all ? letters : letters.slice(0, 2)).map((x) => <li key={x.id}><small>{when(x.at)}{x.to !== 'players' && ', solo per te'}</small><p>{x.text}</p>{x.photo && <Photo id={x.photo} />}</li>)}</ul>
-      {letters.length > 2 && <button type="button" className="btn btn-quiet" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Mostra solo gli ultimi' : `Vedi tutti (${letters.length})`}</button>}
+      <ul className="letters">{(all ? letters : letters.slice(0, 1)).map((x) => <li key={x.id}><small>{when(x.at)}{x.to !== 'players' && ', solo per te'}</small><p>{x.text}</p>{x.photo && <Photo id={x.photo} />}</li>)}</ul>
+      {letters.length > 1 && <button type="button" className="btn btn-quiet" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Mostra solo l’ultimo' : `Vedi tutti (${letters.length})`}</button>}
     </Panel>
   );
 }

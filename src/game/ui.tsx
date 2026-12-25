@@ -64,6 +64,7 @@ export const Face = ({ role, dead }: { role: RoleId; dead?: boolean }) => (
 
 const icons = {
   game: 'M12 3 2 11h3v9h5v-6h4v6h5v-9h3z',
+  me: 'M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10M3 21q0-7 9-7t9 7z',
   role: 'M5 3h9l5 5v13H5zM8 12h8v2H8zm0 4h6v2H8z',
   court: 'm14 3 7 7-2 2-7-7zM9 8l7 7-2 2-7-7zM10 12l2 2-8 8-2-2zM13 20h9v2h-9z',
   notes: 'M4 3h16v18H4zM8 7h8v2H8zm0 4h8v2H8zm0 4h5v2H8z',
@@ -155,4 +156,16 @@ export const Switch = ({ label, hint, on, onChange, disabled }: { label: string;
   <button type="button" role="switch" aria-checked={on} className="switch" disabled={disabled} onClick={() => onChange(!on)}>
     <span><b>{label}</b>{hint && <small>{hint}</small>}</span><i aria-hidden="true" />
   </button>
+);
+
+/** Riga da toccare: un disegno, un titolo e a che punto siamo. */
+export const Row = ({ title, text, field, art, onClick, href, fresh }: { title: string; text?: string; field?: string; art: ReactNode; onClick?: () => void; href?: string; fresh?: boolean }) => {
+  const inside = <><span className="row-art" style={{ ['--field' as string]: field }} aria-hidden="true">{art}</span><span className="row-text"><b>{title}</b>{text && <small>{text}</small>}</span><svg className="row-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></>;
+  const looks = `row contact${fresh ? ' fresh' : ''}`;
+  return <li>{href ? <a className={looks} href={href}>{inside}</a> : <button type="button" className={looks} onClick={onClick}>{inside}</button>}</li>;
+};
+
+/** Riquadro colorato, come le azioni sulla pagina di una persona. */
+export const Tile = ({ title, text, field, art, onClick, light }: { title: string; text?: string; field: string; art: ReactNode; onClick: () => void; light?: boolean }) => (
+  <button type="button" className={`tile contact${light ? ' light' : ''}`} style={{ ['--field' as string]: field }} onClick={onClick}><span className="tile-art" aria-hidden="true">{art}</span><b>{title}</b>{text && <small>{text}</small>}</button>
 );

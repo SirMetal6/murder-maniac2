@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { Avatar } from '../ui/Avatar';
 import { Hall, Suspect } from '../ui/Scenes';
@@ -33,10 +33,15 @@ export function Results({ last, name }: { last: Last; name: (id: string | null) 
   );
 }
 
-export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: boolean }) {
+export function Court({ view, act, busy, accused }: { view: PlayerView; act: Act; busy: boolean; accused?: string }) {
   const { me, tribunal: t, game } = view;
   const now = useNow(view.now, game.pausedAt);
-  const [choice, setChoice] = useState<string | null | undefined>(undefined);
+  const [choice, setChoice] = useState<string | null | undefined>(accused);
+  const form = useRef<HTMLFormElement>(null);
+  // Chi arriva dalla pagina di una persona trova subito il suo nome.
+  useEffect(() => {
+    if (accused) form.current?.querySelector('input:checked')?.closest('label')?.scrollIntoView?.({ block: 'center' });
+  }, []);
   const [use, setUse] = useState(0);
   const [proof, setProof] = useState('');
   const name = (id: string | null) => (id === null ? 'Nessun colpevole' : view.players.find((p) => p.id === id)?.name ?? 'Un giocatore uscito');
@@ -66,7 +71,7 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
       )}
       {t.open && !me.vote && !me.canVote && <Panel title="Non puoi votare"><p>{me.alive ? 'Hai perso il diritto di voto.' : 'I fantasmi restano a guardare.'}</p></Panel>}
       {canCast(view) && (
-        <form className="vote" onSubmit={(e) => { e.preventDefault(); if (choice !== undefined) void act({ type: 'vote', target: choice, use }); }}>
+        <form ref={form} className={`vote${choice !== undefined ? ' is-ready' : ''}`} onSubmit={(e) => { e.preventDefault(); if (choice !== undefined) void act({ type: 'vote', target: choice, use }); }}>
           <fieldset>
             <legend>Chi è il Maniac?</legend>
             {[...view.players.filter((p) => p.alive && p.id !== me.id).map((p) => p.id), null].map((id) => (
@@ -94,7 +99,7 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
               </label>
               <button className="btn btn-cream" disabled={busy || !proof}>Mostra l’alibi</button>
             </form>
-          ) : <p>Il tuo diario è vuoto: gli alibi si salvano da Appunti.</p>)}
+          ) : <p>Il tuo diario è vuoto: gli alibi si salvano da Io.</p>)}
         </Panel>
       )}
       {t.last && !t.open && <Results last={t.last} name={name} />}

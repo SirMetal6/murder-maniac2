@@ -117,5 +117,3 @@ main:focus { outline: none; }
 .finale .peek { margin-bottom: max(-46vw, -216px); }
 .enter { min-height: 100svh; justify-content: space-between; padding-top: 104px; }
 
-.sticky { position: fixed; inset: auto 0 0; z-index: 4; display: flex; justify-content: center; padding: 0 20px calc(16px + env(safe-area-inset-bottom)); pointer-events: none; }
-.sticky .btn { pointer-events: auto; width: min(100%, 360px); box-shadow: 0 8px 28px #000a; }

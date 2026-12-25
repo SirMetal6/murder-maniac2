@@ -2,6 +2,17 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
+    version: '2.2', date: '2026-12-25', title: 'Adesso tocca a te',
+    notes: [
+      'Tre schede al posto di cinque: Adesso, Io e Gente.',
+      'Adesso mette in cima la cosa da fare: scoprire il ruolo, votare, leggere un messaggio.',
+      'Io mostra il tuo personaggio in grande, con sotto il fascicolo, i sospetti, gli alibi e gli appunti.',
+      'In Gente tocchi una persona e fai tutto da lì: scrivere, votare contro, segnare quanto la sospetti.',
+      'Il tasto Indietro del telefono chiude la pagina, invece di uscire dal gioco.',
+      'La home sta in una schermata. Regole e ruoli hanno la loro pagina.',
+    ],
+  },
+  {
     version: '2.1', date: '2026-12-25', title: 'Il condominio si riempie',
     notes: [
       'Sei ruoli nuovi: Avvocato, Barista, Portinaia e Notaio per i Superstiti, il Falsario tra gli Special Maniac, il Cacciatore di taglie che gioca da solo.',

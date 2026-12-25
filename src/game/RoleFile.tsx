@@ -15,8 +15,9 @@ import type { Act } from './useGame';
 import { Panel, useConfirm, when } from './ui';
 
 /** Il ruolo entra nella pagina solo quando il fascicolo è aperto, e si richiude quando si cambia schermata. */
-export function RoleFile({ view, act, busy, seen, secret, onSecret }: { view: PlayerView; act: Act; busy: boolean; seen: Seen; secret: number; onSecret: () => void }) {
+export function RoleFile({ view, act, busy, seen, secret, onSecret, onOpen }: { view: PlayerView; act: Act; busy: boolean; seen: Seen; secret: number; onSecret: () => void; onOpen: (open: boolean) => void }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => onOpen(open), [open]);
   const [question, setQuestion] = useState('');
   const { me } = view;
   const mark = `role-${me.role}`;

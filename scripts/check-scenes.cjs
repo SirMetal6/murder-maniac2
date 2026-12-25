@@ -18,7 +18,12 @@ const problems = [];
   const roles = await page.locator('.people > li').evaluateAll((l) => l.map((x) => [x.querySelector('b').textContent, x.querySelector('small').textContent.trim()]));
   const who = (role) => roles.filter(([, r]) => r.includes(role)).map(([n]) => n);
   const as = async (name) => { await page.locator('.demo-bar select').selectOption({ label: name }); await page.waitForTimeout(150); };
-  const tab = (name) => page.locator('.tabs').getByRole('button', { name }).click();
+  const bar = (name) => page.locator('.tabs').getByRole('button', { name }).click();
+  const tab = async (name) => {
+    if (await page.locator('.master').count()) return bar(name);
+    await bar(name === 'Ruolo' ? 'Io' : 'Adesso');
+    if (name === 'Tribunale') await page.locator('.contact', { hasText: name }).click();
+  };
   const tap = (name) => page.getByRole('button', { name, exact: true }).last().click();
   const pick = (label, name) => page.getByLabel(label).selectOption({ label: name });
   const act = page.locator('dialog.act');
