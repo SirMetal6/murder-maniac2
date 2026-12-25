@@ -249,3 +249,8 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Chat con il Mastermind:** una per giocatore (`to: 'master'`), fuori dal gioco. Funziona sempre: da fantasmi, in pausa, durante il Blackout, a chat chiusa. La leggono solo loro due.
 - **Reazioni:** tre pronte più una sola emoji a scelta; il server rifiuta qualsiasi testo.
 - **Ruoli:** ovunque si elencano è scritto che li sceglie il Mastermind d'accordo con i giocatori.
+- **Suoni:** tutto sintetizzato, nessun file. Tema in La minore (`src/ui/music.ts`): intero sul sito, a pezzi in partita, uguale per ogni ruolo perché chi ascolta non capisca niente. I pezzi delle scene suonano quando parte la loro animazione (`SCENE` in `sound.ts`). Tace con l'app nascosta.
+- **Copertina:** scenette casuali (dialogo, delitto, accusa, cambio) solo se si vede e con le animazioni accese.
+- **Film:** `story()` sul server racconta la partita finita; `FilmArt.tsx` la disegna.
+- **Ricomincia:** stessi giocatori, ruoli rimescolati, stessa durata; a partita in corso si riscrive il nome per conferma.
+- **Intelligence:** dodici regole. Silenzio Radio dura 6 ore, Cessate il Fuoco 12, Rinascita dello Spettro 24; le altre fino alla successiva.

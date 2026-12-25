@@ -243,7 +243,7 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
       next.ops = [...next.ops, op].slice(-200);
       return next;
     }, SILENT.includes(String(raw.type)));
-    if (action.type === 'reset' && !repeated) await store.dropPhotos();
+    if ((action.type === 'reset' || action.type === 'restart') && !repeated) await store.dropPhotos();
     if (closes) await store.dropSessionsOf(`player:${closes}`);
     if (codes && !repeated) for (const c of codes) c.name = g.players.find((p) => p.id === c.id)!.name;
     return reply(200, { view: await view(g, actor, body.chat), ...(codes && !repeated ? { codes } : {}) });

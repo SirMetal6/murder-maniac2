@@ -11,6 +11,7 @@ import { ShotForm } from './ShotForm';
 import { PhotoField } from './PhotoField';
 import { Photo } from './Letters';
 import { Senses } from './Senses';
+import { Restart } from './Restart';
 import { Backups } from './Backups';
 import { IntelArt, Radar } from '../ui/Scenes';
 import { isManiac } from '../../supabase/functions/_shared/roles.ts';
@@ -318,6 +319,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
       </Panel>
       <Panel fold="closed" title="Chiudere">
         {game.status === 'running' && <><button type="button" className="btn btn-cream" disabled={busy} onClick={() => end('superstiti')}>Vincono i Superstiti</button><button type="button" className="btn btn-cream" disabled={busy} onClick={() => end('maniac')}>Vincono i Maniac</button></>}
+        <Restart game={game} act={act} busy={busy} ask={ask} />
         <button type="button" className="btn btn-quiet danger" disabled={busy} onClick={async () => { if (await ask({ title: 'Azzerare la partita?', text: 'Si cancellano ruoli, delitti, voti, appunti e registro. Restano i giocatori con i loro codici. Non si può annullare.', yes: 'Azzera tutto', match: game.name })) void act({ type: 'reset', confirm: game.name }); }}>Azzera la partita</button>
         <button type="button" className="btn btn-quiet" onClick={onLogout}>Esci</button>
       </Panel>

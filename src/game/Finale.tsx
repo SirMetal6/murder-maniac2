@@ -1,24 +1,25 @@
 import { useState } from 'react';
-import type { FilmScene } from '../../supabase/functions/_shared/film.ts';
 import type { PlayerView, View } from '../../supabase/functions/_shared/views.ts';
 import { ROLES } from '../content/game';
 import { Avatar } from '../ui/Avatar';
-import { Bang, Chalk, Gavel } from '../ui/Scenes';
+import { Figure } from '../ui/Figure';
+import { filmSteps } from '../ui/FilmArt';
+import { Cinema } from '../ui/Videos';
 import type { Act } from './useGame';
-import { Face, Panel, when, type Ask } from './ui';
+import { Face, Panel, type Ask } from './ui';
 
 const roleName = (id: string | null) => ROLES.find((r) => r.id === id)?.name ?? 'Senza ruolo';
 const list = (names: string[]) => new Intl.ListFormat('it').format(names);
-const line = (s: FilmScene) => s.kind === 'verdict' ? (s.vetoed ? 'Condannato dal Tribunale, salvato dal Giudice.' : 'Condannato dal Tribunale.') : s.kind === 'shot' ? `Sparo di ${s.by ?? 'uno Sceriffo'}.` : s.by ? `L’ha ucciso ${s.by}.` : 'Il colpevole non è stato indicato.';
 
-/** Solo a partita finita: premi, film dei delitti e ruoli svelati. */
+/** Solo a partita finita: premi, film della partita e ruoli svelati. */
 export function Finale({ view }: { view: View }) {
   const { finale } = view;
-  const [at, setAt] = useState(0);
+  const [open, setOpen] = useState(false);
   if (!finale) return null;
-  const { film, prizes, cast, jesters, hunters } = finale;
-  const s = film[Math.min(at, film.length - 1)];
+  const { prizes, cast, jesters, hunters } = finale;
+  const story = finale.story ?? [];
   const look = (name: string) => (view.kind === 'player' || view.kind === 'master' ? view.players.find((p) => p.name === name)?.avatar : undefined);
+  const steps = filmSteps(story, look, cast.map((p) => p.name));
   return (
     <>
       {jesters.length > 0 && <Panel title="E poi c’è chi rideva" role="giullare"><p>{list(jesters)} {jesters.length > 1 ? 'erano Giullari: volevano' : 'era il Giullare: voleva'} essere condannat{jesters.length > 1 ? 'i' : 'o'}, e ce l’{jesters.length > 1 ? 'hanno' : 'ha'} fatta.</p></Panel>}
@@ -28,18 +29,15 @@ export function Finale({ view }: { view: View }) {
           <ul>{prizes.map((p) => <li key={p.id} className={`prize-${p.id}`}><div className="prize-who">{p.names.slice(0, 3).map((n) => { const l = look(n); return l && <Avatar key={n} look={l} />; })}</div><h3>{p.title}</h3><p><b>{list(p.names)}</b>{p.text}</p></li>)}</ul>
         </section>
       )}
-      {s && (
-        <section className="film" aria-labelledby="film"><h2 id="film">Il film della partita</h2>
-          <div className="film-frame" key={s.id} aria-live="polite">
-            <div className={`film-art is-${s.kind}`} aria-hidden="true">{s.kind === 'crime' ? <Chalk /> : s.kind === 'shot' ? <Bang /> : <Gavel />}</div>
-            <small>Scena {Math.min(at, film.length - 1) + 1} di {film.length}, {when(s.at)}</small>
-            <h3>{s.victim}</h3>
-            <p className="film-role">{roleName(s.role)}</p>
-            <p className="film-by">{line(s)}</p>
-            {s.fake && <p className="film-by">Il bollettino mentiva: diceva {s.fake.weapon}, {when(s.fake.time)}.</p>}
-            {(s.weapon || s.place) && <p>{[s.weapon, s.place].filter(Boolean).join(', ')}{s.polluted && '. Le prove erano state occultate'}.</p>}
-          </div>
-          {film.length > 1 && <div className="film-buttons"><button type="button" className="btn btn-quiet" disabled={at <= 0} onClick={() => setAt(at - 1)}>Indietro</button><button type="button" className="btn btn-red" onClick={() => setAt(at >= film.length - 1 ? 0 : at + 1)}>{at >= film.length - 1 ? 'Rivedi da capo' : 'Avanti'}</button></div>}
+      {story.length > 0 && (
+        <section className="film" aria-labelledby="film">
+          <h2 id="film">Il film della partita</h2>
+          <button type="button" className="film-poster" onClick={() => setOpen(true)}>
+            <span className="film-frame" aria-hidden="true"><Figure id={view.game.winner === 'maniac' ? 'maniac' : 'sceriffo'} /><i><svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><path d="M7 4l13 8-13 8z" /></svg></i></span>
+            <span className="film-title">Guarda il film</span><span className="film-note">Il sorteggio, i delitti, i momenti migliori: {steps.length} scene</span>
+          </button>
+          <details><summary>Leggi la trama</summary><ol>{steps.map((x, n) => <li key={n}>{x.text}</li>)}</ol></details>
+          {open && <Cinema id="film" title="Il film della partita" steps={steps} next={{ label: 'Rivedi dall’inizio', go: () => {} }} onClose={() => setOpen(false)} />}
         </section>
       )}
       <Panel title="Chi era chi"><ul className="cast">{cast.map((p) => <li key={p.id} className={p.alive ? undefined : 'gone'}><Face role={p.role} dead={!p.alive} /><b>{p.name}</b><small>{roleName(p.role)}</small></li>)}</ul></Panel>

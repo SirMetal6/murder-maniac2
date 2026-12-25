@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { FACTIONS, ROLES } from '../content/game';
 import { Brief } from '../ui/Brief';
 import { Figure } from '../ui/Figure';
@@ -14,13 +14,28 @@ import { EmptyPodium, Podium, useRanking } from './Ranking';
 export function Home() {
   const [drawn, setDrawn] = useState(() => Math.floor(Math.random() * ROLES.length));
   const [draws, setDraws] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const [held, setHeld] = useState(false);
   const [video, setVideo] = useState<string | null>(null);
   const role = ROLES[drawn];
   const card = useRef<HTMLDivElement>(null);
-  // Il ruolo pescato arriva in mezzo allo schermo. Si misura il posto, perché la carta è ancora in volo.
-  useEffect(() => {
-    if (draws) card.current?.scrollIntoView?.({ behavior: isStill() ? 'auto' : 'smooth', block: 'center' });
+  // Il posto della carta cresce e non cala più: cambiando ruolo la pagina sotto non balla.
+  useLayoutEffect(() => {
+    const box = card.current!;
+    box.style.minHeight = `${Math.max(parseFloat(box.style.minHeight) || 0, box.offsetHeight)}px`;
   }, [draws]);
+  // Ogni tanto cambia da sola, ma solo se la si vede e nessuno la sta usando.
+  useEffect(() => {
+    if (!('IntersectionObserver' in window)) return;
+    const watch = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.6 });
+    watch.observe(card.current!);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!visible || held || video) return;
+    const timer = setTimeout(() => !isStill() && document.visibilityState === 'visible' && draw(), 6000);
+    return () => clearTimeout(timer);
+  }, [visible, held, video, draws]);
   const { data } = useRanking();
   const hero = useRef<HTMLElement>(null);
   const [sticky, setSticky] = useState(false);
@@ -69,8 +84,8 @@ export function Home() {
 
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">
-          <div className="roles-head"><h2 id="ruoli">Chi sarai?</h2><p>I ruoli possibili sono {ROLES.length}, ma non ci sono sempre tutti: il Mastermind sceglie quali usare, d’accordo con i giocatori.</p><button type="button" className="btn btn-red" onClick={draw}>Pesca un ruolo</button></div>
-          <div ref={card} className="card-slot"><article key={draws} data-quiet className={`card card-${role.id}${role.faction === 'maniac' ? ' light' : ''}${draws ? ' is-drawn' : ''}`} style={{ ['--field' as string]: `var(--role-${role.id})` }} aria-live="polite">
+          <div className="roles-head"><h2 id="ruoli">Chi sarai?</h2><p>I ruoli possibili sono {ROLES.length}, ma non ci sono sempre tutti: il Mastermind sceglie quali usare, d’accordo con i giocatori.</p><p className="roles-hint">Tocca la carta per vederne un altro.</p></div>
+          <div ref={card} className="card-slot" onPointerEnter={(e) => e.pointerType === 'mouse' && setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={(e) => e.target.matches(':focus-visible') && setHeld(true)} onBlur={() => setHeld(false)}><button type="button" className="card-tap" aria-label="Mostra un altro ruolo" onClick={draw} /><article key={draws} data-quiet className={`card card-${role.id}${role.faction === 'maniac' ? ' light' : ''}${draws ? ' is-drawn' : ''}`} style={{ ['--field' as string]: `var(--role-${role.id})` }}>
             <p className="card-side">{FACTIONS[role.faction].name}</p><h3>{role.name}</h3><p>{role.detail}</p><button type="button" className="mini" onClick={() => setVideo(role.id)}>Guarda il video</button><Figure id={role.id} />
           </article></div>
         </div>

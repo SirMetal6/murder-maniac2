@@ -25,7 +25,7 @@ test('la home mostra un ruolo solo, e pescando ne esce sempre un altro', () => {
   const random = vi.spyOn(Math, 'random').mockReturnValue(0); // pesca sempre il successivo
   render(<Home />);
   expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Murder Maniac');
-  const button = screen.getByRole('button', { name: 'Pesca un ruolo' });
+  const button = screen.getByRole('button', { name: 'Mostra un altro ruolo' });
   // Cercare tra tutti gli elementi venti volte per pescata è troppo lento sui computer carichi.
   const shown = () => {
     const text = document.body.textContent!;

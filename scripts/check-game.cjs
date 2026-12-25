@@ -32,6 +32,8 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const found = await page.evaluate(async () => {
         const out = [];
+        const video = document.querySelector('.video[open]');
+        if (video && Math.round(video.getBoundingClientRect().width) !== innerWidth) out.push(`il video è largo ${video.getBoundingClientRect().width}`);
         if (document.documentElement.scrollWidth > innerWidth) out.push(`scorrimento orizzontale ${document.documentElement.scrollWidth}`);
         for (const e of document.querySelectorAll('a,button,select,input:not([type=radio],[type=range]),summary')) {
           const r = (e.type === 'checkbox' ? e.closest('label') : e).getBoundingClientRect();
@@ -269,7 +271,11 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
       await page.getByRole('switch', { name: 'In vita' }).click(); await sure('Elimina'); await page.locator('.people > .gone').filter({ has: page.getByText(n, { exact: true }) }).waitFor(); await page.locator('.people > li > button').filter({ has: page.getByText(n, { exact: true }) }).click();
     }
     await see('Nessun Maniac è vivo'); await check('fine-proposta'); await tap('Concludi: vincono i Superstiti'); await see('Hanno vinto i Superstiti');
-    await as(other); await see('Vincono i Superstiti'); await see('Premi finali'); await see('Chi era chi'); for (let i = 0; i < 3 && !(await page.locator('.film-by').innerText()).includes(maniac); i++) await tap('Avanti'); await check('fine');
+    await as(other); await see('Vincono i Superstiti'); await see('Premi finali'); await see('Chi era chi'); await check('fine');
+    await page.locator('.film-poster').click(); const film = page.getByRole('dialog', { name: 'Video: Il film della partita' }); await film.waitFor(); let told = '';
+    for (let i = 0; i < 60; i++) { const text = await film.locator('.video-text').innerText(); told += text; await check(`film-${text.split(/[\s,:]/).slice(0, 2).join('-').toLowerCase()}`); const more = film.getByRole('button', { name: 'Scena successiva' }); if (await more.isDisabled()) break; await more.click(); }
+    for (const t of ['sorteggio', maniac, 'Blackout', 'Momenti migliori', 'Vincono i Superstiti']) if (!told.includes(t)) problems.add(`nel film manca: ${t}`);
+    await page.keyboard.press('Escape'); await film.waitFor({ state: 'detached' });
     await page.getByRole('link', { name: 'Guarda la classifica' }).click(); await see('Tutti i punti'); await page.locator('.table summary').first().click(); await page.locator('.archive summary').first().click(); await check('classifica');
     if ((await page.locator('.archive > li').count()) !== 4) problems.add('la partita finita non è in archivio');
     await page.goto(`file://${demo}#/gioco`);
@@ -279,7 +285,8 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await see('Codici da consegnare'); await page.getByRole('button', { name: /^Mostra il QR di/ }).click(); await page.locator('.qr svg').waitFor(); await check('codici');
     const code = await page.locator('.codes code').first().innerText();
     const name = await page.locator('.codes b').first().innerText();
-    await tab('Regole'); await unfold('Chiudere'); await tap('Azzera la partita');
+    await tab('Giocatori'); await tap('Gioca di nuovo'); await sure('Ricomincia'); await page.waitForFunction(() => !document.querySelector('.people > .gone') && !document.querySelector('.film')); await tab('Regole'); await unfold('Chiudere'); await page.getByRole('button', { name: 'Ricomincia la partita' }).waitFor(); await check('ricominciata');
+    await tap('Azzera la partita');
     await page.getByLabel(/Scrivi “/).fill('murder maniac'); await tap('Azzera tutto'); await see('In preparazione');
     await tab('Giocatori'); await see('2. I ruoli'); await tap('Proponi altri ruoli'); await page.getByRole('button', { name: 'Mescola e assegna' }).waitFor(); await check('preparazione');
     await tab('Regole'); await unfold('Chiudere'); await tap('Esci'); await see('Chi va là?'); await check('login');

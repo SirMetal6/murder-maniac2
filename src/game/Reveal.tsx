@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { FACTIONS, ROLES, type RoleId } from '../content/game';
 import { GUIDE } from '../content/guide';
 import { Figure } from '../ui/Figure';
+import { play } from '../ui/sound';
 
 /** Lunghezza della parola più lunga: i titoli si stringono quanto basta per farla stare. */
 export const longest = (text: string) => Math.max(...text.split(' ').map((w) => w.length));
@@ -20,6 +21,7 @@ export function Reveal({ role: id, onDone }: { role: RoleId; onDone: () => void 
   const role = ROLES.find((r) => r.id === id)!;
   useEffect(() => {
     box.current!.showModal();
+    play('reveal');
     // Chi cambia app non lascia il ruolo in vista.
     const hide = () => document.visibilityState === 'hidden' && onDone();
     document.addEventListener('visibilitychange', hide);

@@ -1,15 +1,16 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { GAME_VIDEOS, lasts, ROLE_VIDEOS, seconds, VIDEOS, type Video } from '../content/videos';
 import { isStill } from './motion';
+import { play, type Effect } from './sound';
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d={d} /></svg>;
 const PLAY = 'M7 4l13 8-13 8z', PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z', AGAIN = 'M12 5V1L6 6.500 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z';
 
+/** Una scena: disegno, frase e, se serve, un colore suo. */
+export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; sound?: Effect };
+
 /** Un video a tutto schermo. Il tempo lo tiene la barra in alto: se si ferma lei, si ferma tutto. Con le animazioni spente si va avanti a mano. */
-export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (id: string) => void; onClose: () => void }) {
-  const video = VIDEOS.find((v) => v.id === id)!;
-  const list = GAME_VIDEOS.includes(video) ? GAME_VIDEOS : ROLE_VIDEOS;
-  const next = list[(list.indexOf(video) + 1) % list.length];
+export function Cinema({ id, title, steps, field, light, next, onClose }: { id: string; title: string; steps: Step[]; field?: string; light?: boolean; /** Il pulsante in fondo. */ next: { label: string; go: () => void }; onClose: () => void }) {
   const [at, setAt] = useState(0);
   const [take, setTake] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -17,7 +18,7 @@ export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (
   const box = useRef<HTMLDialogElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const still = isStill();
-  const last = at === video.steps.length - 1;
+  const last = at === steps.length - 1;
   const go = (n: number) => { setAt(n); setTake(take + 1); setDone(false); setPaused(false); };
 
   useLayoutEffect(() => {
@@ -34,14 +35,18 @@ export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (
     return () => removeEventListener('resize', fit);
   }, []);
 
-  const step = video.steps[at];
+  const step = steps[at];
+  useEffect(() => {
+    if (step.sound) play(step.sound);
+  }, [take]);
+  const pale = step.light ?? (step.field ? false : light);
   return (
-    <dialog ref={box} tabIndex={-1} className={`video${video.light ? ' light' : ''}${paused ? ' is-paused' : ''}`} style={{ ['--field' as string]: video.field }} aria-label={`Video: ${video.title}`}
+    <dialog ref={box} tabIndex={-1} className={`video${pale ? ' light' : ''}${paused ? ' is-paused' : ''}`} style={{ ['--field' as string]: step.field ?? field }} aria-label={`Video: ${title}`}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onKeyDown={(e) => { if (e.key === 'ArrowRight' && !last) go(at + 1); if (e.key === 'ArrowLeft' && at) go(at - 1); }}>
       <div className="video-in">
-        <div className="video-time" aria-hidden="true">{video.steps.map((s, i) => <span key={i} className={i < at || done || (still && i === at) ? 'is-done' : ''}>{i === at && !done && <i key={take} style={{ animationDuration: `${lasts(s)}ms` }} onAnimationEnd={() => (last ? setDone(true) : go(at + 1))} />}</span>)}</div>
-        <header><h2>{video.title}</h2><button type="button" className="round" aria-label="Chiudi il video" onClick={onClose}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></header>
+        <div className="video-time" aria-hidden="true">{steps.map((s, i) => <span key={i} className={i < at || done || (still && i === at) ? 'is-done' : ''}>{i === at && !done && <i key={take} style={{ animationDuration: `${lasts(s)}ms` }} onAnimationEnd={() => (last ? setDone(true) : go(at + 1))} />}</span>)}</div>
+        <header><h2>{title}</h2><button type="button" className="round" aria-label="Chiudi il video" onClick={onClose}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></header>
         <div ref={screen} className="video-art" aria-hidden="true"><div key={`${id}-${take}`} className="tale-set">{step.art}</div></div>
         <p className="video-text" aria-live="polite">{step.text}</p>
         <div className="video-keys">
@@ -50,10 +55,17 @@ export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (
             : !still && <button type="button" className="round is-big" aria-label={paused ? 'Riprendi' : 'Pausa'} onClick={() => setPaused(!paused)}><Icon d={paused ? PLAY : PAUSE} /></button>}
           <button type="button" className="round" aria-label="Scena successiva" disabled={last} onClick={() => go(at + 1)}><Icon d="M5 4l11 8-11 8zM17 4h3v16h-3z" /></button>
         </div>
-        <button type="button" className="btn btn-ink" onClick={() => { onChange(next.id); go(0); }}>Prossimo: {next.title}</button>
+        <button type="button" className="btn btn-ink" onClick={() => { next.go(); go(0); }}>{next.label}</button>
       </div>
     </dialog>
   );
+}
+
+export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (id: string) => void; onClose: () => void }) {
+  const video = VIDEOS.find((v) => v.id === id)!;
+  const list = GAME_VIDEOS.includes(video) ? GAME_VIDEOS : ROLE_VIDEOS;
+  const next = list[(list.indexOf(video) + 1) % list.length];
+  return <Cinema id={id} title={video.title} steps={video.steps} field={video.field} light={video.light} next={{ label: `Prossimo: ${next.title}`, go: () => onChange(next.id) }} onClose={onClose} />;
 }
 
 const Row = ({ title, list, onOpen }: { title: string; list: Video[]; onOpen: (id: string) => void }) => (

@@ -2,6 +2,17 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
+    version: '1.1', date: '2026-12-25', title: 'Musica, maestro',
+    notes: [
+      'Una colonna sonora, e un suono per pulsanti, scene e delitti. Si spegne con un tocco.',
+      'I personaggi della copertina parlano, si accusano e ogni tanto si uccidono. Toccali.',
+      'Il film della partita: sorteggio, delitti, Tribunale, momenti migliori e finale, con i vostri avatar.',
+      'Sei regole nuove per l’Intelligence: Silenzio Radio, Cessate il Fuoco, Giustizia Lampo, Autopsia, Intercettazioni e Taglia sui Maniac.',
+      'Il Mastermind può ricominciare la partita con gli stessi giocatori e i ruoli rimescolati.',
+      'La carta dei ruoli cambia da sola: toccala per vederne un altro.',
+    ],
+  },
+  {
     version: '1.0', date: '2026-12-25', title: 'Il nuovo Murder Maniac',
     notes: [
       'Grafica tutta nuova: colori pieni, personaggi disegnati e animazioni in ogni schermata.',

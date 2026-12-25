@@ -70,6 +70,12 @@ const intel: Record<IntelId, ReactNode> = {
   satellite: <><g transform="rotate(-35 60 50)"><path className="i" d="M2 34H42V66H2ZM78 34H118V66H78Z" /><path className="a" d="M8 40H19V60H8ZM25 40H36V60H25ZM84 40H95V60H84ZM101 40H112V60H101Z" /><path className="i" d="M40 46H80V54H40Z" /><path className="r" d="M46 26H74V74H46Z" /></g><path className="s" d="M66 86Q80 84 84 70M70 104Q100 100 104 72" /></>,
   assedio: <><path className="r" d="M28 88V62Q28 34 60 34T92 62V88Z" /><path className="a" d="M44 78V62Q46 50 58 48V78Z" /><path className="i" d="M14 86H106V108H14Z" /><path className="s" d="M60 6V22M18 22L30 34M102 22L90 34" /></>,
   palese: <><path className="a" d="M34 8H86V62H34Z" /><path className="r" d="M46 32L56 42L76 18L82 24L56 54L40 38Z" /><path className="i" d="M8 54H28V64H92V54H112V112H8Z" /></>,
+  silenzio: <><path className="i" d="M12 14H108V82H66L40 106V82H12Z" /><path className="a" d="M30 34H90V44H30ZM30 54H70V64H30Z" /><path d="M14 104 106 8" fill="none" stroke="var(--red)" strokeWidth="13" strokeLinecap="round" /></>,
+  tregua: <><path className="i" d="M22 6H33V114H22Z" /><path className="a" d="M33 12Q52 2 70 14T108 14V66Q88 76 70 66T33 66Z" /><path className="r" d="M70 54Q48 38 58 28 66 22 70 32 74 22 82 28 92 38 70 54Z" /></>,
+  lampo: <><circle className="i" cx="60" cy="60" r="54" /><circle className="a" cx="60" cy="60" r="42" /><path className="r" d="M68 18 36 66H56L48 104 86 50H64Z" /></>,
+  autopsia: <><path className="i" d="M20 12H100V112H20Z" /><path className="a" d="M30 24H90V102H30Z" /><path className="i" d="M42 4H78V22H42Z" /><circle className="i" cx="60" cy="48" r="13" /><path className="i" d="M36 88Q38 66 60 66T84 88Z" /><path className="r" d="M66 76H96V96H66Z" /></>,
+  intercettazioni: <><path d="M20 66V56A40 40 0 0 1 100 56V66" fill="none" stroke="var(--ink)" strokeWidth="11" /><path className="i" d="M8 60H34V104H8ZM86 60H112V104H86Z" /><path className="r" d="M34 66H42V98H34ZM78 66H86V98H78Z" /><path className="a" d="M50 74H54V90H50ZM58 64H62V100H58ZM66 74H70V90H66Z" /></>,
+  taglia: <><path className="i" d="M14 4H106V116H14Z" /><path className="a" d="M24 14H96V106H24Z" /><path className="r" d="M32 20H88V34H32Z" /><path className="i" d="M60 38Q84 52 78 84H42Q36 52 60 38Z" /><path className="a" d="M57 66 45 58Q45 70 57 66M63 66 75 58Q75 70 63 66" /><path className="i" d="M40 92H80V99H40Z" /></>,
 };
 export const IntelArt = ({ id }: { id: IntelId }) => <svg viewBox="0 0 120 120" className={`intel-art art-${id}`} aria-hidden="true">{intel[id]}</svg>;
 

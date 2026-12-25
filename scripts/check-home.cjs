@@ -29,12 +29,14 @@ const problems = [];
     if (!hash) {
       if ((await page.locator('.hero').evaluate((e) => getComputedStyle(e).backgroundColor)) !== 'rgb(203, 20, 40)') fail('la copertina non è rossa');
       const role = await page.locator('.roles-box h3').innerText();
-      await page.getByRole('button', { name: 'Pesca un ruolo' }).click();
-      if ((await page.locator('.card').count()) !== 1 || (await page.locator('.roles-box h3').innerText()) === role) fail('pescare un ruolo non funziona');
-      // Il ruolo pescato è in mezzo allo schermo, intero e senza pulsanti sopra.
+      await page.locator('.card-slot').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      const { width: w, height: h } = await page.locator('.card').boundingBox();
+      await page.locator('.card').click({ position: { x: w / 2, y: h - 30 }, force: true });
+      if ((await page.locator('.card').count()) !== 1 || (await page.locator('.roles-box h3').innerText()) === role) fail('toccando la carta il ruolo non cambia');
+      // La carta resta dov'è, intera e senza pulsanti sopra.
       await page.waitForTimeout(150);
       const r = await page.locator('.card').boundingBox();
-      if (zoom === 1 && (r.y < 0 || r.y + r.height > 844 || Math.abs(r.y + r.height / 2 - 422) > 4 || (width < 860 && Math.abs(r.x + r.width / 2 - width / 2) > 2))) fail(`il ruolo pescato non è al centro: ${JSON.stringify(r)}`);
+      if (zoom === 1 && (r.y < 0 || r.y + r.height > 844 || (width < 860 && Math.abs(r.x + r.width / 2 - width / 2) > 2))) fail(`il ruolo pescato non è al centro: ${JSON.stringify(r)}`);
       if (zoom === 1 && (await page.locator('.sticky').count())) fail('il pulsante fisso copre il ruolo pescato');
       if (new Set(await page.locator('.spot').evaluateAll((l) => l.map((e) => e.dataset.role))).size !== 7) fail('sul manifesto non ci sono sette ruoli diversi');
       if ((await page.locator('.rules, .weapons, .facts').count()) || !(await page.evaluate(() => document.querySelector('.story').getBoundingClientRect().bottom <= document.querySelector('.roles').getBoundingClientRect().top + 1))) fail('sotto il regolamento devono esserci solo i ruoli');
@@ -44,7 +46,7 @@ const problems = [];
         for (const q of ['.story', '.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
         // Le descrizioni dei ruoli sono lunghe diverse: si guardano tutte.
         const tall = new Map();
-        for (let i = 0; i < 400 && tall.size < 20; i++) { const [n, h] = await page.evaluate(async () => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Pesca un ruolo').click(); await new Promise(requestAnimationFrame); return [document.querySelector('.roles-box h3').textContent, document.querySelector('.roles').offsetHeight]; }); tall.set(n, h); }
+        for (let i = 0; i < 400 && tall.size < 20; i++) { const [n, h] = await page.evaluate(async () => { document.querySelector('.card-tap').click(); await new Promise(requestAnimationFrame); return [document.querySelector('.roles-box h3').textContent, document.querySelector('.roles').offsetHeight]; }); tall.set(n, h); }
         if (tall.size < 20) fail('non escono tutti i ruoli');
         for (const [n, h] of tall) if (h > 844) fail(`con ${n} la sezione ruoli è alta ${h}`);
       }
@@ -135,19 +137,24 @@ const problems = [];
   await page.waitForTimeout(500);
   const waiting = await page.locator('.wait').count();
   if (waiting) problems.push(`${waiting} elementi non entrano mai in scena`);
-  // Con le animazioni accese il ruolo pescato deve fermarsi comunque al centro, anche ripescando in fretta.
-  for (const [width, height] of [[390, 664], [390, 844], [1280, 800]]) {
+  // La carta dei ruoli cambia toccandola e anche da sola, senza spostare la pagina; la copertina si anima.
+  await Promise.all([[390, 664], [390, 844], [1280, 800]].map(async ([width, height]) => {
     const moving = await browser.newPage({ viewport: { width, height } });
+    const fail = (m) => problems.push(`animato ${width}x${height}: ${m}`);
     await moving.goto(url);
-    for (const taps of [1, 2, 3]) {
-      for (let i = 0; i < taps; i++) { await moving.getByRole('button', { name: 'Pesca un ruolo' }).evaluate((b) => b.click()); await moving.waitForTimeout(120); }
-      await moving.waitForTimeout(1500);
-      const r = await moving.locator('.roles-box .card').boundingBox();
-      const off = Math.round(r.y + r.height / 2 - height / 2);
-      if (Math.abs(off) > 4) problems.push(`animato ${width}x${height}: ruolo pescato fuori centro di ${off}`);
-    }
+    await moving.locator('.spot-say').first().waitFor({ timeout: 6000 }).catch(() => fail('sulla copertina non parla nessuno'));
+    await moving.waitForFunction(() => document.querySelector('.spot-ghost, .spot-jail'), null, { timeout: 15000 }).catch(() => fail('sulla copertina non succede niente'));
+    if (shots) await moving.screenshot({ path: path.join(shots, `copertina-${width}-${height}.png`) });
+    await moving.locator('.card-slot').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const role = () => moving.locator('.roles-box h3').innerText();
+    const [y, before] = [await moving.evaluate(() => scrollY), await role()];
+    await moving.locator('.card-tap').evaluate((b) => b.click());
+    const after = await role();
+    if (after === before) fail('toccando la carta il ruolo non cambia');
+    await moving.waitForFunction((r) => document.querySelector('.roles-box h3').textContent !== r, after, { timeout: 9000 }).catch(() => fail('la carta non cambia da sola'));
+    if ((await moving.evaluate(() => scrollY)) !== y) fail('la carta sposta la pagina');
     await moving.close();
-  }
+  }));
   await browser.close();
   await server.close();
   console.log(problems.length ? problems.join('\n') : 'Tutto a posto: 10 controlli superati');

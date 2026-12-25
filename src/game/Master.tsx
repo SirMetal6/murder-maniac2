@@ -6,6 +6,7 @@ import { AREAS, MasterHero, type Area } from './MasterHero';
 import { MasterCourt, MasterCrimes, MasterMessages, MasterSettings } from './MasterAreas';
 import { Codes, MasterPlayers } from './MasterPlayers';
 import { Finale } from './Finale';
+import { Restart } from './Restart';
 import { GuideSheet, RolesSheet } from './Handbook';
 import { left, Panel, Tabs, useConfirm, useNow } from './ui';
 import type { Act } from './useGame';
@@ -37,6 +38,7 @@ export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRes
       <div className="sheet" key={area}>
         <MasterHero view={view} area={area} now={now} onGo={go} />
         {view.undo && now - view.undo.at < 12 * 3_600_000 && <div className="undo"><span>{view.undo.label[0].toUpperCase() + view.undo.label.slice(1)}</span><button type="button" className="mini" disabled={busy} onClick={async () => { if (await ask({ title: 'Annullare l’ultima mossa?', text: `Torna indietro: ${view.undo!.label}. Le notifiche già arrivate sui telefoni restano, il resto torna com’era.`, yes: 'Annulla la mossa' })) void act({ type: 'undo' }); }}>Annulla</button></div>}
+        {area === 'people' && game.status === 'ended' && <Restart game={game} act={act} busy={busy} ask={ask} />}
         {area === 'people' && <Finale view={view} />}
         {codes.length > 0 && <Codes codes={codes} onClose={() => setCodes([])} />}
         {view.blackout && view.blackout.until > now && <section className="dark-panel"><h2>Blackout</h2><strong role="timer">{left(view.blackout.until - now)}</strong><button type="button" className="btn btn-cream" disabled={busy} onClick={async () => { if (await ask({ title: 'Riaccendere la città?', text: 'Il Blackout finisce per tutti, adesso. I Maniac non potranno usarlo di nuovo.', yes: 'Riaccendi la luce' })) void act({ type: 'endBlackout' }); }}>Termina il Blackout</button></section>}

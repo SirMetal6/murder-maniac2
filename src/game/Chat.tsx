@@ -127,11 +127,13 @@ function Thread({ view, act, now, threads, onRemove, id, name, ghost }: Props & 
   const dark = blackout !== null && blackout.until > now && id !== 'maniac' && id !== 'master' && view.kind === 'player';
   const running = game.status === 'running';
   const offGame = view.kind === 'master' ? id !== 'all' && id !== 'maniac' : id === 'master';
+  const hush = id !== 'maniac' ? view.intel.active.find((x) => x.id === 'silenzio') : undefined;
   const closed = view.kind === 'master' || offGame ? null
     : !chat.open ? 'Il Mastermind ha chiuso la chat.'
     : !running ? null
     : !view.me.alive ? 'I fantasmi leggono soltanto.'
     : ghost ? `${name} è un fantasma e non risponde più.`
+    : hush ? `Silenzio Radio: si parla di persona${hush.until && hush.until > now ? ` per altre ${left(hush.until - now)}` : ''}.`
     : dark ? `Blackout: la linea torna tra ${left(blackout.until - now)}.` : null;
 
   // Chi sta rileggendo più su non viene riportato in fondo.

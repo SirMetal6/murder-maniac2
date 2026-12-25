@@ -5,7 +5,7 @@ import type { Change } from './undo.ts';
 export type RoleId = 'sceriffo' | 'giudice' | 'spia' | 'celebrita' | 'sindaco' | 'medico' | 'becchino' | 'giornalista' | 'sensitiva' | 'notaio' | 'avvocato' | 'barista' | 'portinaia' | 'superstite' | 'maniac' | 'ventriloquo' | 'sabotatore' | 'falsario' | 'giullare' | 'cacciatore';
 export type Faction = 'superstiti' | 'maniac' | 'neutrale';
 export type Side = 'superstiti' | 'maniac';
-export type IntelId = 'marziale' | 'spettro' | 'seduta' | 'satellite' | 'assedio' | 'palese';
+export type IntelId = 'marziale' | 'spettro' | 'seduta' | 'satellite' | 'assedio' | 'palese' | 'silenzio' | 'tregua' | 'lampo' | 'autopsia' | 'intercettazioni' | 'taglia';
 
 export type Mark = 'sospetto' | 'innocente' | 'dubbio';
 /** L'ora la mette il server: per questo vale come prova. */
@@ -144,6 +144,8 @@ export type Game = {
   /** Cambia a ogni partita: lega archivio e animazioni già viste. */
   matchId: string | null;
   startedAt: number | null;
+  /** Durata scelta all'inizio, per ricominciare uguale. Manca nelle partite più vecchie. */
+  lengthMs?: number | null;
   endedAt: number | null;
   outbox: Notice[];
   name: string;
@@ -236,6 +238,8 @@ export type MasterAction =
   | { type: 'setTimer'; durationMs: number | null }
   | { type: 'end'; winner: Side }
   | { type: 'reset'; confirm: string }
+  /** Stessi giocatori e stessi ruoli, rimescolati: si riparte subito. */
+  | { type: 'restart'; confirm: string }
   | { type: 'setRules'; rules: Partial<Rules> }
   | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null; report?: string | null }
   | { type: 'refuseReport'; id: string }

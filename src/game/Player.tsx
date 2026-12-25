@@ -13,6 +13,7 @@ import { Now } from './Now';
 import { People, Person } from './People';
 import { FalseAlarm, ScareScene } from './Scares';
 import { Senses } from './Senses';
+import { SoundButton } from '../ui/SoundButton';
 import { useSeen } from './seen';
 import { Avatar } from '../ui/Avatar';
 import { Tabs, useConfirm, useNow } from './ui';
@@ -136,7 +137,7 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
       {page && !chatting ? (
         <header className="game-top is-page"><button type="button" className="round" aria-label="Indietro" onClick={back}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button><h1>{person ? 'Giocatori' : TITLES[page] ?? ''}</h1></header>
       ) : tab === 'me' && !chatting ? <header className="game-top"><h1>Profilo</h1></header> : (
-        <header className="game-top"><Avatar look={me.avatar} dead={!me.alive} /><h1>{me.name}</h1><span className="state">{me.alive ? 'In vita' : 'Fantasma'}</span></header>
+        <header className="game-top"><Avatar look={me.avatar} dead={!me.alive} /><h1>{me.name}</h1><span className="state">{me.alive ? 'In vita' : 'Fantasma'}</span>{!chatting && <SoundButton />}</header>
       )}
       <div className="sheet" key={page ?? tab}>
         {page === null && tab === 'now' && <Now view={view} act={act} busy={busy} ask={ask} now={now} unread={threads.unread} fresh={unopened} onVote={() => court()} onRole={() => go('me')} go={open} />}

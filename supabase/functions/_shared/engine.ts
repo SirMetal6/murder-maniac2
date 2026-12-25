@@ -1,5 +1,5 @@
 import { AVATAR, INK, INKS, PARTS, type Avatar } from './avatar.ts';
-import { INTEL } from './intel.ts';
+import { INTEL, LASTS } from './intel.ts';
 import { FACTION, isManiac, knownRole, ROLE_IDS } from './roles.ts';
 import { SCARES } from './scares.ts';
 import type { Action, Actor, Ballot, Bulletin, ChatAction, Ctx, Effect, Fake, Game, IntelId, MasterAction, Message, Notice, Player, PlayerAction, Power, RoleId, Rules } from './types.ts';
@@ -108,6 +108,19 @@ export function inCurfew(rules: Rules, at: number) {
 }
 
 export const hasIntel = (g: Game, id: IntelId, now: number) => g.intel.some((x) => x.id === id && (x.until === null || x.until > now));
+/** Con il Cessate il Fuoco conta quando si è colpito, non quando lo si racconta. */
+const checkTruce = (g: Game, time: number) => {
+  if (hasIntel(g, 'tregua', time) && time >= (g.intelAt ?? 0)) stop('Cessate il Fuoco: adesso nessuno può uccidere.');
+};
+/** Cosa aggiunge l'Autopsia a un bollettino. */
+const autopsy = (g: Game, p: Player, now: number) => (!hasIntel(g, 'autopsia', now) || !p.role ? '' : `Autopsia: ${{ superstiti: 'era dei Superstiti', maniac: 'era dei Maniac', neutrale: 'giocava per conto suo' }[FACTION[p.role]]}.`);
+/** Quanto si scrivono i Maniac, senza dire cosa. */
+const wiretap = (g: Game, now: number) => {
+  if (!hasIntel(g, 'intercettazioni', now)) return '';
+  const n = (g.chat?.messages ?? []).filter((m) => m.to === 'maniac' && m.by !== 'master' && m.at > now - DAY).length;
+  return `Intercettazioni: ${n === 0 ? 'nessun messaggio' : n === 1 ? 'un messaggio' : `${n} messaggi`} tra i Maniac in 24 ore.`;
+};
+const join = (...parts: string[]) => parts.filter(Boolean).join(' ');
 export const isOpenVote = (g: Game, now: number) => g.rules.openVote || hasIntel(g, 'palese', now);
 export const threshold = (g: Game, now: number) => (hasIntel(g, 'assedio', now) ? 1 : g.rules.threshold);
 
@@ -228,7 +241,7 @@ function closeTribunal(g: Game, ctx: Ctx, at: number) {
   for (const [id, b] of entries) {
     const voter = g.players.find((p) => p.id === id);
     const accused = g.players.find((p) => p.id === b.target);
-    if (voter && !isManiac(voter) && !b.ghost && isManiac(accused)) voter.goodVotes++;
+    if (voter && !isManiac(voter) && !b.ghost && isManiac(accused)) voter.goodVotes += hasIntel(g, 'taglia', at) ? 2 : 1;
     if (accused) accused.against = (accused.against ?? 0) + b.weight;
   }
 
@@ -261,7 +274,7 @@ function closeTribunal(g: Game, ctx: Ctx, at: number) {
     publishAt: at,
     victim: condemned,
     title: condemned ? `Il Tribunale condanna ${target!.name}` : 'Nessuna condanna',
-    text: (condemned ? 'Il Tribunale ha deciso.' : target ? `Il Tribunale aveva scelto ${target.name}, ma era già tardi.` : 'Il Tribunale si chiude senza una condanna.') + (defended.length ? ` Un Avvocato ha dimezzato i voti contro ${defended.join(' e ')}.` : ''),
+    text: (condemned ? join('Il Tribunale ha deciso.', autopsy(g, target!, at)) : target ? `Il Tribunale aveva scelto ${target.name}, ma era già tardi.` : 'Il Tribunale si chiude senza una condanna.') + (defended.length ? ` Un Avvocato ha dimezzato i voti contro ${defended.join(' e ')}.` : ''),
   });
   note(g, ctx, condemned ? `Il Tribunale condanna ${target!.name}.` : 'Il Tribunale si chiude senza condanna.', at);
 }
@@ -374,6 +387,7 @@ function chat(g: Game, actor: Actor, a: ChatAction, ctx: Ctx) {
       if (!me.alive) stop('I fantasmi tacciono.');
       if (g.pausedAt !== null) stop('La partita è in pausa.');
       if (friend && !seemsAlive(g, friend, ctx.now)) stop(`${friend.name} è un fantasma.`);
+      if (!secret && hasIntel(g, 'silenzio', ctx.now)) stop('Silenzio Radio: per ora si parla solo di persona.');
       if (!secret && darkness(g, ctx.now)) stop('C’è un blackout: la chat non funziona.');
     }
   }
@@ -412,7 +426,7 @@ export function apply(game: Game, actor: Actor, action: Action, ctx: Ctx): Game 
   givePrey(g, ctx.now, ctx.random);
   const label = moveName(before, action);
   const list = label ? changes(before, g) : [];
-  if (action.type === 'reset' || action.type === 'start' || action.type === 'assignRoles') g.undo = [];
+  if (action.type === 'reset' || action.type === 'restart' || action.type === 'start' || action.type === 'assignRoles') g.undo = [];
   else if (list.length) g.undo = [...(g.undo ?? []), { label, at: ctx.now, list }].slice(-10);
   return g;
 }
@@ -537,6 +551,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (a.pollute && g.polluted) stop('L’Occultamento è già stato usato.');
     if (a.pollute && powers(g).conceal !== me.id) stop('L’Occultamento spetta a un complice.');
     const time = whole(a.time, 0, ctx.now + 5 * MIN, 'ora del delitto');
+    checkTruce(g, time);
     let fake: Fake | undefined;
     if (a.fake) {
       if (me.role !== 'falsario') stop('Solo il Falsario può cambiare il bollettino.');
@@ -800,7 +815,7 @@ function addIntel(g: Game, ctx: Ctx, wanted?: IntelId) {
   const draw = unseen.length ? unseen : others;
   const id = wanted ?? draw[Math.floor(ctx.random() * draw.length)];
   if (!others.includes(id)) stop('Questa regola è già attiva o non esiste.');
-  g.intel = [{ id, until: id === 'spettro' ? ctx.now + DAY : null }];
+  g.intel = [{ id, until: LASTS[id] ? ctx.now + LASTS[id] : null }];
   g.intelAt = ctx.now;
   g.intelUsed = unseen.length ? [...used, id] : [id];
   for (const p of g.players) p.askedIntel = false;
@@ -814,6 +829,7 @@ function shoot(g: Game, sheriff: Player, a: { target: string; place?: string; ti
   const place = a.place === undefined ? '' : clean(a.place, 120, 'il luogo');
   const time = a.time === undefined ? ctx.now : whole(a.time, 0, ctx.now + 5 * MIN, 'ora dello sparo');
   if (target === sheriff) stop('Lo Sceriffo non può colpire sé stesso.');
+  checkTruce(g, time);
   if (!target.alive) {
     const hidden = g.bulletins.find((b) => b.victim === target.id && b.kind === 'crime' && b.publishAt > ctx.now) ?? stop(`${target.name} è già un fantasma.`);
     // Era morto in segreto: si scopre ora, e il colpo resta in canna.
@@ -824,7 +840,7 @@ function shoot(g: Game, sheriff: Player, a: { target: string; place?: string; ti
   sheriff.abilityUsed = true;
   target.alive = false;
   if (!isManiac(target)) sheriff.canVote = false;
-  bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: `Sotto la stella c’era ${sheriff.name}.`, victim: target.id, killer: sheriff.id, place, time, showPlace: !!place, showTime: true });
+  bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: join(`Sotto la stella c’era ${sheriff.name}.`, autopsy(g, target, ctx.now)), victim: target.id, killer: sheriff.id, place, time, showPlace: !!place, showTime: true });
   note(g, ctx, `${sheriff.name} spara a ${target.name}${place && `, ${place}`}${isManiac(target) ? '.' : ' e perde il diritto di voto.'}`);
 }
 
@@ -937,6 +953,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       g.status = 'running';
       g.endsAt = ms === null ? null : ctx.now + ms;
       g.startedAt = ctx.now;
+      g.lengthMs = ms;
       g.matchId ??= ctx.id();
       tell(g, 'players', 'Si comincia.', 'Il tuo fascicolo ti aspetta. Aprilo quando nessuno guarda.');
       note(g, ctx, 'La partita comincia.');
@@ -992,11 +1009,23 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (a.winner !== 'maniac' && a.winner !== 'superstiti') stop('Scegli chi vince.');
       finish(g, ctx, a.winner, clock(g, ctx.now));
       return;
-    case 'reset': {
+    case 'reset':
+    case 'restart': {
       if (typeof a.confirm !== 'string' || nameKey(a.confirm) !== nameKey(g.name)) stop('Il nome della partita non corrisponde.');
+      const again = a.type === 'restart';
+      if (again && g.status === 'setup') stop('La partita non è ancora iniziata.');
+      // Chi è entrato dopo e non ha un ruolo gioca da Superstite semplice.
+      const counts: Partial<Record<RoleId, number>> = {};
+      for (const p of g.players) counts[p.role ?? 'superstite'] = (counts[p.role ?? 'superstite'] ?? 0) + 1;
+      const length = g.lengthMs !== undefined ? g.lengthMs : g.endsAt === null || g.startedAt === null ? null : Math.max(DAY, Math.min(365 * DAY, g.endsAt - g.startedAt));
       const players = g.players.map(({ id, name, codeHash, avatar }): Player => ({ id, name, codeHash, ...(avatar ? { avatar } : {}), role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0, marks: {}, lastWords: null, alibis: [], seen: [] }));
-      Object.assign(g, newGame(), { chat: { rev: (g.chat?.rev ?? 0) + 1, seq: g.chat?.seq ?? 0, messages: [] }, players, rules: g.rules, ops: g.ops });
-      note(g, ctx, 'Partita azzerata.');
+      const clean = newGame();
+      for (const key of Object.keys(g) as (keyof Game)[]) if (!(key in clean)) delete g[key];
+      Object.assign(g, clean, { chat: { rev: (g.chat?.rev ?? 0) + 1, seq: g.chat?.seq ?? 0, messages: [] }, players, rules: g.rules, ops: g.ops });
+      if (again) {
+        asMaster(g, { type: 'assignRoles', counts }, ctx);
+        asMaster(g, { type: 'start', durationMs: length }, ctx);
+      } else note(g, ctx, 'Partita azzerata.');
       return;
     }
     case 'setRules': {
@@ -1017,6 +1046,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       const weapon = clean(a.weapon, 80, 'l’arma');
       const place = clean(a.place, 120, 'il luogo');
       const time = whole(a.time, 0, ctx.now + 5 * MIN, 'ora del delitto');
+      checkTruce(g, time);
       const delay = whole(a.delayMin, 0, 24 * 60, 'ritardo');
       if (a.pollute && g.polluted) stop('L’Occultamento è già stato usato.');
       if (g.rules.cooldown && !hasIntel(g, 'marziale', ctx.now) && g.lastKillAt !== null && ctx.now < g.lastKillAt + DAY) stop('Devono passare 24 ore dal delitto precedente.');
@@ -1057,7 +1087,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
         place,
         time,
         polluted: !!a.pollute,
-        text: will,
+        text: join(will, a.pollute ? '' : autopsy(g, victim, ctx.now), wiretap(g, ctx.now)),
         ...(fake ? { fake } : {}),
         curfew: inCurfew(g.rules, fake?.time ?? time),
         // Il luogo resta segreto, a meno che un potere non lo riveli.
@@ -1101,7 +1131,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       running();
       if (g.tribunal.open) stop('Il Tribunale è già aperto.');
       if (g.tribunal.last) g.tribunal.last.final = true;
-      g.tribunal = { ...g.tribunal, open: true, openedAt: ctx.now, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {}, alibis: [], defenses: [], called: false };
+      g.tribunal = { ...g.tribunal, open: true, openedAt: ctx.now, endsAt: ctx.now + Math.min(whole(a.minutes, 1, 7 * 24 * 60, 'durata'), hasIntel(g, 'lampo', ctx.now) ? 15 : Infinity) * MIN, votes: {}, alibis: [], defenses: [], called: false };
       for (const p of g.players) p.askedTribunal = false;
       tell(g, 'players', 'Il Tribunale è aperto', 'Entra e vota: chi è il Maniac?');
       note(g, ctx, 'Il Tribunale si apre.');

@@ -8,6 +8,8 @@ import { RankingPage } from './pages/Ranking';
 import { Home } from './pages/Home';
 import { UpdatesPage } from './pages/Updates';
 import { useMotion } from './ui/motion';
+import { setMood } from './ui/sound';
+import { SoundButton } from './ui/SoundButton';
 import { NewVersion } from './ui/version';
 
 export type Route = 'home' | 'enter' | 'play' | 'ranking' | 'updates';
@@ -45,6 +47,9 @@ export function App() {
     };
   }, []);
 
+  const playing = route === 'play' && isReady() && !invite && !!getToken();
+  useEffect(() => setMood(playing ? 'game' : 'home'), [playing]);
+
   const enter = () => {
     setInvite(null);
     if (location.hash === '#/gioco') setRound((n) => n + 1);
@@ -68,9 +73,9 @@ export function App() {
         <a className="brand" href="#/" aria-label="Murder Maniac, home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1Q31 13 28 31H4Q1 13 17 1Z" fill="var(--ink)" /><path d="M14 20Q9 17 6 14Q6 22 10 22T14 20ZM18 20Q23 17 26 14Q26 22 22 22T18 20Z" fill="var(--cream)" /></svg>
         </a>
-        <button type="button" className="round" aria-label={motion.on ? 'Ferma le animazioni' : 'Riattiva le animazioni'} onClick={motion.toggle}>
+        <div className="top-keys"><SoundButton /><button type="button" className="round" aria-label={motion.on ? 'Ferma le animazioni' : 'Riattiva le animazioni'} onClick={motion.toggle}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d={motion.on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'} /></svg>
-        </button>
+        </button></div>
       </header>}
       <main ref={main} tabIndex={-1}>{page()}</main>
       <NewVersion />

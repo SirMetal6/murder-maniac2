@@ -1,5 +1,5 @@
 import { avatarOf } from './avatar.ts';
-import { film, prizes } from './film.ts';
+import { film, prizes, story } from './film.ts';
 import { isManiac, ROLE_IDS } from './roles.ts';
 import { articleAt, canBlackout, canReport, canShoot, canVeto, clock, darkness, hasIntel, intelFreeAt, isBlocked, isOpenVote, mayRead, powers, powersOf, quorum, readyAt, scareAt, seemsAlive, threshold } from './engine.ts';
 import type { Bulletin, Game, Message, Player, Reaction, RoleId } from './types.ts';
@@ -61,7 +61,7 @@ const base = (g: Game, now: number, me?: Player) => ({
   roles: ROLE_IDS.map((id) => ({ id, count: g.players.filter((p) => p.role === id).length })).filter((r) => r.count > 0),
   letters: (g.letters ?? []).filter((x) => !me || x.to === 'players' || x.to === me.id).reverse(),
   /** Il film, i premi e i ruoli escono solo a partita finita. */
-  finale: g.status !== 'ended' ? null : { film: film(g), prizes: prizes(g), cast: g.players.filter((p) => p.role).map((p) => ({ id: p.id, name: p.name, role: p.role as RoleId, alive: p.alive })), jesters: winners(g, 'giullare'), hunters: winners(g, 'cacciatore') },
+  finale: g.status !== 'ended' ? null : { film: film(g), story: story(g), prizes: prizes(g), cast: g.players.filter((p) => p.role).map((p) => ({ id: p.id, name: p.name, role: p.role as RoleId, alive: p.alive })), jesters: winners(g, 'giullare'), hunters: winners(g, 'cacciatore') },
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
     needed: quorum(g, now),

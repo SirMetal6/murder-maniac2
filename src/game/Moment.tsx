@@ -87,7 +87,7 @@ const note = (m: Exclude<Moment, Dead>): [string, string, string] => {
     case 'court': return ['In piedi!', 'Il Tribunale è aperto', m.openVote ? 'Il voto è palese: tutti vedranno la tua scelta.' : 'Il voto è segreto. Chi è il Maniac?'];
   }
 };
-const SOUND: Record<Moment['kind'], Effect | null> = { crime: 'thunder', shot: 'shot', verdict: 'gavel', court: 'gavel', defense: 'gavel', saved: 'beat', blackout: 'thunder', jam: 'zap', will: 'whisper', intel: null };
+const SOUND: Record<Moment['kind'], Effect | null> = { crime: 'thunder', shot: 'shot', verdict: 'gavel', court: 'gavel', defense: 'gavel', saved: 'beat', blackout: 'thunder', jam: 'zap', will: 'whisper', intel: 'signal' };
 const KICKER = { crime: 'Hanno ucciso', shot: 'Lo Sceriffo ha colpito', verdict: 'Il Tribunale condanna' };
 const AFTER = { crime: 'Uno di voi sa già com’è andata.', shot: 'Un solo sparo, davanti a tutti.', verdict: 'Era davvero il Maniac?' };
 

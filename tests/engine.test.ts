@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { apply, newGame, settle, suggestRoles } from '../supabase/functions/_shared/engine.ts';
-import type { Action, Actor, Game, RoleId } from '../supabase/functions/_shared/types.ts';
+import { playerView } from '../supabase/functions/_shared/views.ts';
+import type { Action, Actor, Game, IntelId, RoleId } from '../supabase/functions/_shared/types.ts';
 
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const master: Actor = { kind: 'master' };
@@ -331,4 +332,91 @@ test('ogni seduta ha il suo momento di apertura', () => {
   now += HOUR;
   act('master', { type: 'resume' });
   expect(g.tribunal.openedAt).toBe(T0);
+});
+
+test('ricominciare tiene giocatori e ruoli, li rimescola e riparte subito', () => {
+  crime('sup');
+  act('sup', { type: 'notes', text: 'segreto' });
+  const roles = g.players.map((x) => x.role).sort();
+  const { matchId } = g;
+  expect(() => act('master', { type: 'restart', confirm: 'boh' })).toThrow();
+  expect(() => act('man', { type: 'restart', confirm: g.name } as Action)).toThrow();
+  g.outbox = [];
+  now += DAY;
+  act('master', { type: 'restart', confirm: g.name });
+  expect(g).toMatchObject({ status: 'running', startedAt: now, kills: 0, winner: null, bulletins: [] });
+  expect(g.matchId).not.toBe(matchId);
+  expect(g.players.map((x) => x.role).sort()).toEqual(roles);
+  expect(g.players.every((x) => x.alive && !x.notes)).toBe(true);
+  expect(g.outbox).toHaveLength(1);
+  // Anche da finita, e con la stessa durata.
+  const left = g.endsAt === null ? null : g.endsAt - now;
+  act('master', { type: 'end', winner: 'maniac' });
+  now += DAY;
+  act('master', { type: 'restart', confirm: g.name });
+  expect(g.status).toBe('running');
+  expect(g.endsAt === null ? null : g.endsAt - now).toBe(left);
+  act('master', { type: 'reset', confirm: g.name });
+  expect(() => act('master', { type: 'restart', confirm: g.name })).toThrow();
+});
+
+test('le regole nuove dell’Intelligence', () => {
+  const rule = (id: IntelId) => { now += DAY; g.intel = []; g.intelAt = null; act('master', { type: 'addIntel', id }); };
+  rule('silenzio');
+  expect(() => act('sup', { type: 'chat', text: 'ciao' })).toThrow(/Silenzio/);
+  act('sup', { type: 'chat', text: 'aiuto', to: 'master' });
+  act('man', { type: 'chat', text: 'ora', to: 'maniac' });
+  now += 6 * 60 * MIN;
+  act('sup', { type: 'chat', text: 'ciao' });
+  rule('intercettazioni');
+  act('man', { type: 'chat', text: 'uno', to: 'maniac' });
+  act('master', { type: 'chat', text: 'non conta', to: 'maniac' });
+  crime('bob');
+  expect(g.bulletins.at(-1)!.text).toBe('Intercettazioni: un messaggio tra i Maniac in 24 ore.');
+  rule('tregua');
+  const before = now - MIN;
+  expect(() => crime('sup')).toThrow(/Cessate/);
+  expect(() => report('man', 'sup')).toThrow(/Cessate/);
+  expect(() => act('sce', { type: 'fire', target: 'man', place: 'qui', time: now })).toThrow(/Cessate/);
+  report('man', 'sup', { time: before }); // era già successo
+  act('master', { type: 'refuseReport', id: g.reports!.at(-1)!.id });
+  rule('lampo');
+  act('master', { type: 'openTribunal', minutes: 600 });
+  expect(g.tribunal.endsAt).toBe(now + 15 * MIN);
+  act('master', { type: 'closeTribunal' });
+  rule('taglia');
+  act('master', { type: 'openTribunal', minutes: 60 });
+  const good = p('sup').goodVotes;
+  act('sup', { type: 'vote', target: 'mad', use: 0 });
+  act('master', { type: 'closeTribunal' });
+  expect(p('sup').goodVotes).toBe(good + 2);
+  rule('autopsia');
+  crime('cel');
+  expect(g.bulletins.at(-1)!.text).toBe('Autopsia: era dei Superstiti.');
+});
+
+test('il film racconta tutto, dal sorteggio al vincitore, e solo alla fine', () => {
+  act('master', { type: 'addIntel', id: 'palese' });
+  now += MIN;
+  crime('sup');
+  now += 5 * 60 * MIN;
+  act('master', { type: 'openTribunal', minutes: 60 });
+  act('master', { type: 'closeTribunal' });
+  now += MIN;
+  crime('bob');
+  expect(playerView(g, 'giu', now).finale).toBeNull();
+  act('master', { type: 'end', winner: 'maniac' });
+  const { story } = playerView(g, 'giu', now).finale!;
+  expect(story.map((s) => s.kind)).toEqual(['draw', 'cast', 'intel', 'crime', 'acquit', 'crime', ...story.filter((s) => s.kind === 'best').map(() => 'best'), 'numbers', 'end']);
+  expect(story[0]).toMatchObject({ count: g.players.length });
+  expect(story.at(-1)).toMatchObject({ winner: 'maniac', names: g.players.filter((x) => x.role === 'maniac' || x.role === 'ventriloquo').map((x) => x.name) });
+});
+
+test('nel film chi è salvato dal Giudice resta salvato, anche se poi muore', () => {
+  trial({ sup: 'mad' });
+  act('giu', { type: 'useVeto' });
+  now += MIN;
+  crime('mad');
+  act('master', { type: 'end', winner: 'superstiti' });
+  expect(playerView(g, 'sup', now).finale!.story.find((s) => s.kind === 'verdict')).toMatchObject({ victim: 'mad', vetoed: true });
 });
