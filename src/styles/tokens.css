@@ -25,4 +25,6 @@
   --pill: 999px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  /* Spazio occupato dalla barra in basso */
+  --bar: calc(100px + env(safe-area-inset-bottom));
 }

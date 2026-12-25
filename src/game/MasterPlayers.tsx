@@ -32,12 +32,14 @@ export function Codes({ codes, onClose }: { codes: NewCode[]; onClose: () => voi
   );
 }
 
-function Edit({ p, act, busy, ask, onCodes }: { p: MPlayer; act: Act; busy: boolean; ask: Ask; onCodes: (c: NewCode[]) => void }) {
+function Edit({ p, powers, act, busy, ask, onCodes }: { p: MPlayer; powers: MasterView['powers']; act: Act; busy: boolean; ask: Ask; onCodes: (c: NewCode[]) => void }) {
   const [name, setName] = useState(p.name);
   const edit = (patch: Record<string, unknown>) => act({ type: 'editPlayer', id: p.id, patch });
   const power = p.role === 'sceriffo' ? 'Colpo già usato' : p.role === 'giudice' ? 'Veto già usato' : null;
+  const held = (['blackout', 'conceal'] as const).filter((k) => powers[k] === p.id).map((k) => (k === 'blackout' ? 'Blackout' : 'Occultamento'));
   return (
     <div className="edit">
+      {p.role === 'maniac' && <p><b>Poteri:</b> {held.join(' e ') || 'nessuno, li hanno i complici'}</p>}
       <form className="inline" onSubmit={(e) => { e.preventDefault(); void edit({ name }); }}>
         <label className="field">Nome<input value={name} maxLength={24} required onChange={(e) => setName(e.target.value)} /></label>
         <button className="btn btn-quiet" disabled={busy || name.trim() === p.name}>Salva</button>
@@ -129,7 +131,7 @@ export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { o
                 {p.role ? <Face role={p.role} dead={!p.alive} /> : <span className="face" />}
                 <span><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && (p.pending ? ', fantasma in segreto' : ', fantasma')}{!p.canVote && ', senza voto'}</small></span>
               </button>
-              {open === p.id && <Edit p={p} act={act} busy={busy} ask={ask} onCodes={onCodes} />}
+              {open === p.id && <Edit powers={view.powers} p={p} act={act} busy={busy} ask={ask} onCodes={onCodes} />}
             </li>
           ))}
         </ul>

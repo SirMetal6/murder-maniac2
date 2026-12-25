@@ -1,13 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { RoleId } from '../content/game';
-import { read, write } from '../storage';
 import { Figure } from '../ui/Figure';
 import { Bang, Gavel } from '../ui/Scenes';
 import { Letters, longest } from './Reveal';
-
-const KEY = 'mm-death-seen';
-export const deathSeen = (mark: string) => read(KEY) === mark;
-export const forgetDeath = () => read(KEY) && write(KEY, null);
 
 export type Cause = 'crime' | 'verdict' | 'shot' | 'other';
 const LAST_WORDS: Record<Cause, string> = {
@@ -18,9 +13,8 @@ const LAST_WORDS: Record<Cause, string> = {
 };
 
 /** Tre finali diversi: la lama al buio, il martello del Tribunale, lo sparo. */
-export function Death({ name, role, cause, mark, onWatch }: { name: string; role: RoleId; cause: Cause; mark: string; onWatch: () => void }) {
-  const [play, setPlay] = useState(() => !deathSeen(mark));
-  useEffect(() => write(KEY, mark), [mark]);
+export function Death({ name, role, cause, onWatch }: { name: string; role: RoleId; cause: Cause; onWatch: () => void }) {
+  const [play, setPlay] = useState(true);
   return (
     <section className={`moment dead-screen by-${cause}${play ? ' play' : ''}`}>
       <div className="show-text">

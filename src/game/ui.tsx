@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { RoleId } from '../content/game';
 import { Figure } from '../ui/Figure';
 
@@ -68,8 +68,22 @@ export function Tabs<T extends string>({ items, value, onChange }: { items: { id
   useEffect(() => {
     nav.current?.querySelector('[aria-current]')?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
   }, [value]);
+  // La pillola rossa scivola sotto la voce scelta.
+  useLayoutEffect(() => {
+    const place = () => {
+      const on = nav.current?.querySelector<HTMLElement>('[aria-current]');
+      if (on) for (const [k, v] of Object.entries({ x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight })) nav.current!.style.setProperty(`--${k}`, `${v}px`);
+    };
+    place();
+    if (!('ResizeObserver' in window)) return;
+    const watch = new ResizeObserver(place);
+    watch.observe(nav.current!);
+    for (const el of nav.current!.querySelectorAll('button')) watch.observe(el);
+    return () => watch.disconnect();
+  }, [value]);
   return (
     <nav ref={nav} className="tabs" aria-label="Sezioni">
+      <span className="tab-pill" aria-hidden="true" />
       {items.map((x) => (
         <button key={x.id} type="button" aria-current={x.id === value ? 'page' : undefined} onClick={() => onChange(x.id)}>
           <svg viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={icons[x.icon]} /></svg>

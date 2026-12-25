@@ -1,63 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { IntelId } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
-import { read, write } from '../storage';
 import { Bang, Chalk, Gavel, Hall, IntelArt, Radar, Skyline, Suspect, Tape } from '../ui/Scenes';
 import { Letters, longest } from './Reveal';
+import type { Seen } from './seen';
 import { when } from './ui';
 
 export type Moment =
-  | { kind: 'crime' | 'shot' | 'verdict'; ids: string[]; names: string[]; text: string; words: string | null; weapon: string | null; time: number | null }
+  | { kind: 'crime' | 'shot' | 'verdict'; ids: string[]; names: string[]; text: string; words: string | null; weapon: string | null; time: number | null; place: string | null }
   | { kind: 'blackout'; ids: string[] }
   | { kind: 'intel'; ids: string[]; id: IntelId }
   | { kind: 'court'; ids: string[]; openVote: boolean };
 
 /** Cosa è successo che questo telefono non ha ancora mostrato, in ordine di scena. */
-export function moments(view: PlayerView, seen: string[]): Moment[] {
+export function moments(view: PlayerView, seen: Seen['has']): Moment[] {
   if (view.game.status !== 'running' || view.game.pausedAt !== null) return [];
   const out: Moment[] = [];
-  const fresh = view.bulletins.filter((b) => !seen.includes(b.id));
+  const fresh = view.bulletins.filter((b) => !seen(b.id));
   const gone = (id: string) => view.players.some((p) => p.id === id && !p.alive);
   // Chi muore ha già la sua scena; chi è stato salvato dal Giudice non è una notizia.
   const dead = fresh.filter((b) => b.victim && b.victim.id !== view.me.id && gone(b.victim.id));
   if (dead.length) {
     const [last] = dead;
     const one = dead.length === 1;
-    out.push({ kind: last.kind as 'crime', ids: dead.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one ? last.text : '', words: one ? last.victim!.words : null, weapon: one ? last.weapon : null, time: one ? last.time : null });
+    out.push({ kind: last.kind as 'crime', ids: dead.map((b) => b.id), names: dead.map((b) => b.victim!.name).reverse(), text: one ? last.text : '', words: one ? last.victim!.words : null, weapon: one ? last.weapon : null, time: one ? last.time : null, place: one ? last.place : null });
   }
   const { blackout } = view;
-  if (blackout && !seen.includes(`dark${blackout.at}`)) out.push({ kind: 'blackout', ids: [`dark${blackout.at}`] });
+  if (blackout && !seen(`dark${blackout.at}`)) out.push({ kind: 'blackout', ids: [`dark${blackout.at}`] });
   const rules = fresh.filter((b) => b.kind === 'intel');
   const id = (Object.keys(INTEL) as IntelId[]).find((k) => INTEL[k].name === rules[0]?.title);
   if (id && view.intel.active.some((x) => x.id === id)) out.push({ kind: 'intel', ids: rules.map((b) => b.id), id });
   const { open, openedAt, openVote } = view.tribunal;
-  if (open && openedAt !== null && !view.me.vote && !seen.includes(`court${openedAt}`)) out.push({ kind: 'court', ids: [`court${openedAt}`], openVote });
+  if (open && openedAt !== null && !view.me.vote && !seen(`court${openedAt}`)) out.push({ kind: 'court', ids: [`court${openedAt}`], openVote });
   return out;
 }
 
-const KEY = 'mm-news-seen';
-type Memory = [who: string, ids: string[]][];
-const load = (): Memory => {
-  try {
-    const saved = JSON.parse(read(KEY) ?? '[]');
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-};
-
-/** Ogni scena si vede una volta per giocatore e per partita. */
-export function useMoments(view: PlayerView) {
-  const who = `${view.me.id}:${view.game.id}`;
-  const [seen, setSeen] = useState<string[]>(() => load().find(([w]) => w === who)?.[1] ?? []);
-  const [next] = moments(view, seen);
-  const done = () => {
-    const ids = [...seen, ...next.ids];
-    write(KEY, JSON.stringify([[who, ids], ...load().filter(([w]) => w !== who)].slice(0, 12)));
-    setSeen(ids);
-  };
-  return { next: next as Moment | undefined, done };
+/** Ogni scena si vede una volta sola: è già vista appena parte, anche se si chiude l'app a metà. */
+export function useMoments(view: PlayerView, seen: Seen, busy: boolean) {
+  const [current, setCurrent] = useState<Moment>();
+  const [next] = current || busy ? [] : moments(view, seen.has);
+  useLayoutEffect(() => {
+    if (!next) return;
+    setCurrent(next);
+    seen.mark(next.ids);
+  }, [next?.ids.join()]);
+  return { next: current, done: () => setCurrent(undefined) };
 }
 
 const list = (names: string[]) => new Intl.ListFormat('it').format(names);
@@ -82,7 +70,7 @@ export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: M
         <p className="kicker">{kicker}</p>
         <h2 id="event-title" style={{ ['--len' as string]: longest(title) }}><Letters text={title} /></h2>
         {death && m.words ? <blockquote className="quote after">{m.words}</blockquote> : <p className="after">{after}</p>}
-        {death && (m.weapon || m.time) && <p className="after clue">{[m.weapon, m.time && `ore ${when(m.time)}`].filter(Boolean).join(', ')}</p>}
+        {death && (m.weapon || m.time || m.place) && <p className="after clue">{[m.weapon, m.time && `ore ${when(m.time)}`, m.place].filter(Boolean).join(', ')}</p>}
         {m.kind === 'court' ? (
           <><button type="button" className="btn btn-ink" onClick={onCourt}>{canVote ? 'Vai al voto' : 'Entra in aula'}</button><button type="button" className="btn btn-line dark-line" onClick={onDone}>Più tardi</button></>
         ) : <button type="button" className={`btn ${m.kind === 'crime' || m.kind === 'blackout' ? 'btn-red' : 'btn-ink'}`} onClick={onDone}>{m.kind === 'intel' ? 'Ricevuto' : 'Continua'}</button>}

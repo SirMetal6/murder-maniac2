@@ -54,9 +54,9 @@ export function Court({ view, act, busy }: { view: PlayerView; act: Act; busy: b
       ) : (
         <section className="hall">
           <h2>Il Tribunale è chiuso</h2>
-          <p>Se bastano le richieste, il Mastermind può aprire una seduta.</p>
+          <p>Se bastano le richieste, il Mastermind può aprire una seduta.{me.askedTribunal && ' La tua è già arrivata.'}</p>
           <Meter value={t.asked} max={t.needed} label="Richieste" />
-          <button type="button" className="btn btn-cream" disabled={busy || me.askedTribunal || !me.alive || game.status !== 'running'} onClick={() => act({ type: 'askTribunal' })}>{me.askedTribunal ? 'Richiesta inviata' : 'Chiedi il Tribunale'}</button>
+          <button type="button" className={`btn ${me.askedTribunal ? 'btn-line' : 'btn-cream'}`} disabled={busy || !me.alive || game.status !== 'running'} onClick={() => act({ type: me.askedTribunal ? 'withdrawTribunal' : 'askTribunal' })}>{me.askedTribunal ? 'Ritira la richiesta' : 'Chiedi il Tribunale'}</button>
           <Hall asleep />
         </section>
       )}

@@ -15,7 +15,10 @@ main:focus { outline: none; }
 .brand { display: grid; place-items: center; width: 48px; height: 48px; }
 .brand svg { width: 38px; }
 .round { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #150f0e; color: var(--cream); transition: transform 0.25s var(--spring); }
-.round:active, .btn:active { transform: scale(0.94); }
+.round:active, .btn:active { transform: scale(0.95, 0.88); transition-duration: 0.08s; }
+/* L'onda parte dal punto toccato: la disegna press.ts */
+.btn, .mini, .chip, .contact, .file { position: relative; }
+:is(.btn, .mini, .chip, .contact, .file)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 12px 30px; border: 0; border-radius: var(--pill); font-weight: 800; font-size: 1.1875rem; line-height: 1.15; text-align: center; text-decoration: none; transition: transform 0.25s var(--spring), background-color 0.2s, color 0.2s; }
 @media (max-width: 480px) { .actions .btn { min-height: 56px; padding-inline: 20px; font-size: 1.0625rem; } }

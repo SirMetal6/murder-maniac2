@@ -1,5 +1,5 @@
-import { canBlackout, canReport, clock, darkness, hasIntel, isOpenVote, quorum, seemsAlive, threshold } from './engine.ts';
-import type { Bulletin, Game, Message } from './types.ts';
+import { canBlackout, canReport, clock, darkness, hasIntel, isOpenVote, mayRead, powers, powersOf, quorum, seemsAlive, threshold } from './engine.ts';
+import type { Bulletin, Game, Message, Player } from './types.ts';
 
 export type PublicBulletin = {
   id: string;
@@ -12,6 +12,7 @@ export type PublicBulletin = {
   polluted: boolean;
   weapon: string | null;
   time: number | null;
+  place: string | null;
   curfew: boolean;
 };
 
@@ -25,7 +26,9 @@ const publish = (g: Game) => (b: Bulletin): PublicBulletin => ({
   polluted: b.polluted,
   weapon: b.showWeapon && !b.polluted ? b.weapon : null,
   time: b.showTime && !b.polluted ? b.time : null,
-  curfew: b.curfew,
+  place: b.showPlace && !b.polluted ? b.place : null,
+  // Con le prove occultate nemmeno questo deve suggerire l'ora.
+  curfew: b.curfew && !b.polluted,
 });
 
 export type ChatView = { open: boolean; rev: number; full: boolean; messages: Message[] };
@@ -35,12 +38,12 @@ export const chatSince = (c: ChatView, known: unknown): ChatView => {
   return rev === c.rev && typeof seq === 'number' ? { ...c, full: false, messages: c.messages.filter((m) => m.seq > seq) } : c;
 };
 
-const base = (g: Game, now: number) => ({
+const base = (g: Game, now: number, me?: Player) => ({
   now,
   game: { id: g.matchId, name: g.name, status: g.status, winner: g.winner, pausedAt: g.pausedAt, endsAt: g.endsAt },
   bulletins: g.bulletins.filter((b) => b.publishAt <= clock(g, now)).map(publish(g)).sort((a, b) => b.at - a.at),
   blackout: darkness(g, now),
-  chat: { open: g.rules.chat !== false, rev: g.chat?.rev ?? 0, full: true, messages: g.chat?.messages ?? [] } as ChatView,
+  chat: { open: g.rules.chat !== false, rev: g.chat?.rev ?? 0, full: true, messages: (g.chat?.messages ?? []).filter((m) => mayRead(m, me)) } as ChatView,
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
     needed: quorum(g, now),
@@ -55,7 +58,7 @@ export function playerView(g: Game, id: string, now: number) {
   const { last } = g.tribunal;
   return {
     kind: 'player' as const,
-    ...base(g, now),
+    ...base(g, now, me),
     players: g.players.map((p) => ({ id: p.id, name: p.name, alive: seemsAlive(g, p, now) })),
     tribunal: {
       open: g.tribunal.open,
@@ -75,8 +78,13 @@ export function playerView(g: Game, id: string, now: number) {
       alive: me.alive,
       /** Come è finita: decide quale scena mostrare. */
       death: me.alive ? null : (g.bulletins.filter((b) => b.victim === me.id).pop()?.kind ?? null),
+      /** Una scena per ogni morte, anche se il Giudice ti salva e poi muori di nuovo. */
+      deathId: me.alive ? null : `death-${g.bulletins.filter((b) => b.victim === me.id).pop()?.id ?? 'other'}`,
+      seen: me.seen ?? [],
       canVote: me.canVote && (me.alive || hasIntel(g, 'seduta', now)),
-      abilityUsed: me.role === 'maniac' ? g.polluted : me.abilityUsed,
+      abilityUsed: me.abilityUsed,
+      powers: powersOf(g, me),
+      concealed: me.role === 'maniac' && g.polluted,
       reserve: me.reserve,
       notes: me.notes,
       marks: me.marks ?? {},
@@ -86,7 +94,7 @@ export function playerView(g: Game, id: string, now: number) {
       askedTribunal: me.askedTribunal,
       askedIntel: me.askedIntel,
       vote: vote ? { target: vote.target, weight: vote.weight, stored: vote.stored } : null,
-      mates: me.role === 'maniac' ? g.players.filter((p) => p.role === 'maniac' && p !== me).map((p) => ({ id: p.id, name: p.name, alive: seemsAlive(g, p, now) })) : [],
+      mates: me.role === 'maniac' ? g.players.filter((p) => p.role === 'maniac' && p !== me).map((p) => ({ id: p.id, name: p.name, alive: seemsAlive(g, p, now), powers: powersOf(g, p) })) : [],
       spy: me.role === 'spia' ? g.spy : [],
       canReport: canReport(g, me, now),
       /** Le proprie segnalazioni; i Maniac vedono anche quelle dei complici. */
@@ -103,7 +111,7 @@ export function masterView(g: Game, now: number, reachable: string[] = []) {
     kind: 'master' as const,
     ...base(g, now),
     players: g.players.map((p) => {
-      const { codeHash: _code, notes: _notes, marks: _marks, alibis: _alibis, ...rest } = p;
+      const { codeHash: _code, notes: _notes, marks: _marks, alibis: _alibis, seen: _seen, ...rest } = p;
       return { ...rest, pending: !p.alive && seemsAlive(g, p, now) };
     }),
     allBulletins: [...g.bulletins].sort((a, b) => b.publishAt - a.publishAt),
@@ -111,6 +119,7 @@ export function masterView(g: Game, now: number, reachable: string[] = []) {
     kills: g.kills,
     lastKillAt: g.lastKillAt,
     polluted: g.polluted,
+    powers: powers(g),
     tribunal: { ...g.tribunal, asked: g.players.filter((p) => p.askedTribunal).length, needed: threshold(g, now) },
     spy: g.spy,
     reports: g.reports ?? [],

@@ -140,6 +140,20 @@ li:not(.wait) > .prop-cocktail { transform-origin: 50% 90%; animation: slosh 0.5
 .orders li { animation: deliver 0.45s var(--spring) backwards; }
 .facts li:not(.wait) .intel-art { animation: slosh 0.7s 0.3s ease-in-out 2; } .facts li:not(.wait) .podium-art path:nth-child(3) { transform-box: fill-box; transform-origin: center; animation: tick 0.8s 0.4s var(--ease); }
 
+/* Scena della Partita: spunta, respira, e se lo tocchi si nasconde e rispunta. */
+.stage-figure > span { animation: popup 0.6s 0.15s var(--spring) backwards; } .stage-figure .figure, .role-stage .figure { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite; } @keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
+.stage-figure > .jump { animation: duck 0.75s var(--ease); } @keyframes duck { 30% { transform: translateY(105%); } 45% { transform: translateY(105%); } 78% { transform: translateY(-9%) scale(0.96, 1.06); } }
+.stage.is-calm .knife { transform-box: fill-box; transform-origin: 50% 100%; animation: threaten 5.5s 2s ease-in-out infinite; } @keyframes threaten { 0%, 76%, to { transform: none; } 82%, 92% { transform: translateY(-9px) rotate(9deg); } 87% { transform: translateY(-9px) rotate(-7deg); } }
+.bubble span { animation: speak 2.6s var(--ease) both; } @keyframes speak { from { opacity: 0; transform: translateY(14px) scale(0.6); } 12%, 82% { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-6px); } }
+.town svg { animation: ascend 0.5s calc(var(--i) * 0.05s) var(--ease) backwards; } .town li:nth-child(3n) .eyes { animation-duration: 6.2s; animation-delay: -2s; } .town li:nth-child(3n + 1) .eyes { animation-duration: 5.1s; animation-delay: -3.4s; }
+/* Fascicolo: raggi e poteri */
+.rays { animation: sweep 60s linear infinite; } .power-card { animation: unfold 0.5s 0.12s var(--ease) backwards; }
+.power-art * { transform-box: fill-box; transform-origin: center; } .power-card:not(.is-used) .spin { animation: reload 5s 1s var(--spring) infinite; } @keyframes reload { 0%, 70% { transform: rotate(0); } 88%, to { transform: rotate(360deg); } }
+.power-card:not(.is-used) .swing { transform-origin: 100% 40%; animation: knock 4s 0.8s infinite; } @keyframes knock { 0%, 70%, to { transform: none; } 78% { transform: rotate(24deg); } 84% { transform: rotate(-9deg) translateY(8px); } }
+.power-art .look { animation: peer 1.8s ease-in-out infinite alternate; } .power-art .glint { animation: glint 2.2s ease-in-out infinite; } @keyframes glint { 50% { transform: scale(1.18) rotate(8deg); } } .power-art .slip { animation: slip 3s ease-in-out infinite; } @keyframes slip { 50% { transform: translateY(18px); } } .power-art .wipe { animation: wipe 4s ease-in-out infinite; } @keyframes wipe { 0%, to { transform: translateY(-26px); } 50% { transform: translateY(26px); } }
+.power-card:not(.is-used) .art-blackout .a { animation: bulb 4s steps(1) infinite; } @keyframes bulb { 0%, 80%, 88%, to { opacity: 1; } 76%, 84% { opacity: 0.35; } }
+.contacts li { animation: settle 0.35s var(--ease) backwards; } .contacts li:nth-child(2) { animation-delay: 0.04s; } .contacts li:nth-child(3) { animation-delay: 0.08s; } .contacts li:nth-child(n + 4) { animation-delay: 0.12s; } .denied .eyes { animation: wake 0.35s 0.5s var(--spring) backwards, blink 5s 2s infinite; } .denied .grin { animation: hidden 1.1s step-end; }
+
 /* Podio: terzo, secondo, poi il primo con i coriandoli. */
 .podium li { --d: 0.2s; } .podium .step-2 { --d: 0.6s; } .podium .step-1 { --d: 1.05s; }
 .podium .block { transform-origin: bottom; animation: stand 0.55s var(--d) var(--spring) backwards; } @keyframes stand { from { transform: scaleY(0); } }

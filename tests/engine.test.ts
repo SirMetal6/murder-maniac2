@@ -57,13 +57,13 @@ test('un delitto uccide subito e si annuncia dopo', () => {
   crime('sup');
   expect(p('sup').alive).toBe(false);
   expect(g.kills).toBe(1);
-  expect(g.bulletins.at(-1)).toMatchObject({ victim: 'sup', publishAt: now + 30 * MIN, showWeapon: false, showTime: false });
+  expect(g.bulletins.at(-1)).toMatchObject({ victim: 'sup', publishAt: now + 30 * MIN, showWeapon: true, showTime: true, showPlace: false });
   expect(() => crime('sup')).toThrow();
 });
 
-test('la Celebrità fa notizia: subito, con arma e ora', () => {
+test('la Celebrità fa notizia: subito, e con il luogo', () => {
   crime('cel');
-  expect(g.bulletins.at(-1)).toMatchObject({ publishAt: now, showWeapon: true, showTime: true });
+  expect(g.bulletins.at(-1)).toMatchObject({ publishAt: now, showPlace: true });
 });
 
 test('le prove si inquinano una volta sola', () => {
@@ -247,10 +247,10 @@ test('Seduta Spiritica: i fantasmi votano, ma non chiedono convocazioni', () => 
   expect(p('man').alive).toBe(false);
 });
 
-test('Sorveglianza Satellitare mostra l’ora nei bollettini futuri', () => {
+test('Sorveglianza Satellitare rivela il luogo nei bollettini futuri', () => {
   act('master', { type: 'addIntel', id: 'satellite' });
   crime('sup');
-  expect(g.bulletins.at(-1)).toMatchObject({ showTime: true, showWeapon: false });
+  expect(g.bulletins.at(-1)).toMatchObject({ showPlace: true });
 });
 
 test('la Spia ha una domanda al giorno, secondo l’ora di Roma', () => {

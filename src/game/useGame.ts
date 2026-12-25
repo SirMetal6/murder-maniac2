@@ -11,7 +11,8 @@ const EVERY = 10_000;
 const FAST = 3_000;
 
 export type SiteAction = Exclude<Action, { type: 'addPlayers' | 'setCode' }> | { type: 'addPlayers'; names: string[] } | { type: 'renewCode'; id: string };
-export type Act = (action: SiteAction) => Promise<{ ok: boolean; codes?: NewCode[] }>;
+/** quiet: in sottofondo, senza bloccare i pulsanti né mostrare errori. */
+export type Act = (action: SiteAction, quiet?: boolean) => Promise<{ ok: boolean; codes?: NewCode[] }>;
 
 export function useGame(onExit: () => void) {
   const [view, setView] = useState<View | null>(null);
@@ -62,23 +63,25 @@ export function useGame(onExit: () => void) {
   }, [run, fast]);
   useEffect(() => void refreshPush(), []);
 
-  const act: Act = useCallback(async (action) => {
+  const act: Act = useCallback(async (action, quiet = false) => {
     // Lo stesso tocco ripetuto non conta; azioni diverse si mettono in fila.
     const same = JSON.stringify(action);
     if (pending.current.has(same)) return { ok: false };
     pending.current.add(same);
-    setBusy(true);
-    setError('');
+    if (!quiet) {
+      setBusy(true);
+      setError('');
+    }
     const turn = queue.current.then(async () => {
       try {
         const { codes } = await run({ type: 'act', action, opId: crypto.randomUUID() });
         return { ok: true, codes };
       } catch (e) {
-        setError((e as Error).message);
+        if (!quiet) setError((e as Error).message);
         return { ok: false };
       } finally {
         pending.current.delete(same);
-        setBusy(pending.current.size > 0);
+        if (!quiet) setBusy(pending.current.size > 0);
       }
     });
     queue.current = turn;

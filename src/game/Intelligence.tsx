@@ -16,8 +16,8 @@ export function Intelligence({ view, act, busy, now }: { view: PlayerView; act: 
           <p className="count"><b>{intel.asked}</b> su {intel.needed} richieste</p>
         </div>
       </div>
-      <p>{missing === 1 ? 'Ne manca una sola' : `Ne mancano ${missing}`} per far scattare una regola a sorpresa.</p>
-      <button type="button" className="btn btn-signal" disabled={busy || me.askedIntel || !me.alive || game.status !== 'running'} onClick={() => act({ type: 'askIntel' })}>{me.askedIntel ? 'Richiesta inviata' : 'Chiedi l’intervento'}</button>
+      <p>{missing === 1 ? 'Ne manca una sola' : `Ne mancano ${missing}`} per far scattare una regola a sorpresa.{me.askedIntel && ' La tua richiesta è già partita.'}</p>
+      <button type="button" className={`btn btn-signal${me.askedIntel ? ' is-sent' : ''}`} disabled={busy || !me.alive || game.status !== 'running'} onClick={() => act({ type: me.askedIntel ? 'withdrawIntel' : 'askIntel' })}>{me.askedIntel ? 'Ritira la richiesta' : 'Chiedi l’intervento'}</button>
       {intel.active.length > 0 && (
         <ul className="orders" aria-label="Regole attive">
           {intel.active.map((x) => (

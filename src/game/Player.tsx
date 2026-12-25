@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerView, PublicBulletin } from '../../supabase/functions/_shared/views.ts';
-import { Chat, useUnread } from './Chat';
+import { Chats, useThreads } from './Chat';
 import { canCast, Court } from './Court';
-import { Death, forgetDeath } from './Death';
+import { Death } from './Death';
 import { Alibis, LastWords, Suspects } from './Diary';
 import { Intelligence } from './Intelligence';
 import { MomentScene, useMoments } from './Moment';
 import { Notifications } from './Notifications';
 import { RoleFile } from './RoleFile';
-import { left, Panel, Tabs, useConfirm, useNow, when } from './ui';
+import { useSeen } from './seen';
+import { Stage, Town } from './Stage';
+import { Panel, Tabs, useConfirm, useNow, when } from './ui';
 import type { Act } from './useGame';
 
 type Tab = 'game' | 'role' | 'court' | 'chat' | 'notes';
@@ -24,14 +26,15 @@ export function Bulletins({ list }: { list: PublicBulletin[] }) {
             <time dateTime={new Date(b.at).toISOString()}>{when(b.at)}</time>
             <h3>{b.title}</h3>
             {b.text && <p>{b.text}</p>}
-            {(b.weapon || b.time) && (
+            {(b.weapon || b.time || b.place) && (
               <dl>
                 {b.weapon && <div><dt>Arma</dt><dd>{b.weapon}</dd></div>}
                 {b.time && <div><dt>Ora</dt><dd>{when(b.time)}</dd></div>}
+                {b.place && <div><dt>Luogo</dt><dd>{b.place}</dd></div>}
               </dl>
             )}
             {b.victim?.words && <blockquote className="quote">{b.victim.words}</blockquote>}
-            {b.polluted && <p className="flag">Prove inquinate</p>}
+            {b.polluted && <p className="flag">Prove occultate</p>}
             {b.curfew && <p className="flag">Delitto durante il coprifuoco</p>}
           </li>
         ))}
@@ -70,26 +73,12 @@ function Notes({ view, act }: { view: PlayerView; act: Act }) {
 }
 
 function Overview({ view, act, busy, onVote }: { view: PlayerView; act: Act; busy: boolean; onVote: () => void }) {
-  const { game, me } = view;
-  const now = useNow(view.now, game.pausedAt);
-  const alive = view.players.filter((p) => p.alive).length;
+  const now = useNow(view.now, view.game.pausedAt);
   return (
     <>
-      {view.blackout && view.blackout.until > now && (
-        <section className="dark-panel"><h2>Blackout</h2><strong role="timer">{left(view.blackout.until - now)}</strong><p>Niente chat e niente richieste. I delitti si scoprono quando torna la luce.</p></section>
-      )}
-      {canCast(view) && (
-        <Panel title="Si vota!" tone="red"><p>Il Tribunale aspetta la tua scelta.</p><button type="button" className="btn btn-ink" onClick={onVote}>Vai al voto</button></Panel>
-      )}
-      {game.status === 'setup' && <Panel title="Manca poco"><p>La partita non è ancora iniziata. Intanto, se il Mastermind li ha assegnati, puoi leggere il tuo ruolo.</p></Panel>}
-      {game.status === 'ended' && <Panel title={game.winner === 'maniac' ? 'Vincono i Maniac' : 'Vincono i Superstiti'} tone="red"><p>La partita è finita. Ora potete raccontarvi tutto.</p><a className="btn btn-ink" href="#/classifica">Guarda la classifica</a></Panel>}
-      {game.status === 'running' && (
-        <div className="clock"><span>{game.endsAt === null ? 'Senza limite di tempo' : 'Tempo rimasto'}</span>{game.endsAt !== null && <strong role="timer">{left(game.endsAt - now)}</strong>}</div>
-      )}
+      <Stage view={view} now={now} onVote={onVote} />
       <Bulletins list={view.bulletins} />
-      <Panel title="In città" side={`${alive} vivi su ${view.players.length}`}>
-        <ul className="names">{view.players.map((p) => <li key={p.id} className={p.alive ? undefined : 'gone'}>{p.name}{p.id === me.id && ' (tu)'}{!p.alive && <span className="sr">, fantasma</span>}</li>)}</ul>
-      </Panel>
+      <Town view={view} />
       <Intelligence view={view} act={act} busy={busy} now={now} />
       <Notifications />
     </>
@@ -98,32 +87,34 @@ function Overview({ view, act, busy, onVote }: { view: PlayerView; act: Act; bus
 
 export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView; act: Act; busy: boolean; onLogout: () => void; onChat: (open: boolean) => void }) {
   const [tab, setTab] = useState<Tab>('game');
-  const [watching, setWatching] = useState(false);
   const { ask, dialog } = useConfirm();
   const { me, game } = view;
-  const news = useMoments(view);
+  const seen = useSeen(view, act);
+  // Riaprendo l'app un fantasma torna subito a guardare.
+  const [watched, setWatched] = useState(() => (me.deathId && seen.has(me.deathId) ? me.deathId : null));
+  const dying = me.deathId !== null && me.deathId !== watched && game.status === 'running' && game.pausedAt === null;
+  const news = useMoments(view, seen, dying);
   const now = useNow(view.now, game.pausedAt);
-  const unread = useUnread(view, tab === 'chat');
+  const threads = useThreads(view, tab === 'chat');
   useEffect(() => onChat(tab === 'chat'), [tab]);
   const leave = async () => {
     if (await ask({ title: 'Vuoi uscire?', text: 'Per rientrare ti servirà di nuovo il tuo codice.', yes: 'Esci' })) onLogout();
   };
-  const go = (t: Tab) => {
+  const go = (t: Tab, thread: string | null = null) => {
     setTab(t);
+    threads.setOpen(thread);
     scrollTo(0, 0);
   };
   useEffect(() => {
-    if (!me.alive) return;
-    setWatching(false);
-    forgetDeath();
-  }, [me.alive]);
+    if (dying) seen.mark([me.deathId!]);
+  }, [dying, me.deathId]);
 
   if (game.pausedAt !== null) {
     return <section className="moment"><h1>Fermi tutti.</h1><p>Il Mastermind ha messo in pausa la partita. Questa schermata si sblocca da sola.</p></section>;
   }
-  if (!me.alive && !watching && game.status === 'running') {
+  if (dying) {
     const cause = me.death === 'crime' || me.death === 'verdict' || me.death === 'shot' ? me.death : 'other';
-    return <Death name={me.name} role={me.role ?? 'superstite'} cause={cause} mark={`${me.id}:${game.id}`} onWatch={() => setWatching(true)} />;
+    return <Death key={me.deathId} name={me.name} role={me.role ?? 'superstite'} cause={cause} onWatch={() => setWatched(me.deathId)} />;
   }
 
   return (
@@ -131,16 +122,16 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
       <header className="game-top"><h1>{me.name}</h1><span className="state">{me.alive ? 'In vita' : 'Fantasma'}</span><button type="button" className="link" onClick={leave}>Esci</button></header>
       <div className="sheet" key={tab}>
         {tab === 'game' && <Overview view={view} act={act} busy={busy} onVote={() => go('court')} />}
-        {tab === 'role' && <RoleFile view={view} act={act} busy={busy} />}
+        {tab === 'role' && <RoleFile view={view} act={act} busy={busy} seen={seen} secret={threads.unread.maniac ?? 0} onSecret={() => go('chat', 'maniac')} />}
         {tab === 'court' && <Court view={view} act={act} busy={busy} />}
-        {tab === 'chat' && <Chat view={view} act={act} now={now} />}
+        {tab === 'chat' && <Chats view={view} act={act} now={now} threads={threads} />}
         {tab === 'notes' && <><Suspects view={view} act={act} busy={busy} /><Alibis view={view} act={act} busy={busy} /><LastWords view={view} act={act} busy={busy} /><Notes view={view} act={act} /></>}
       </div>
-      <Tabs value={tab} onChange={go} items={[
+      <Tabs value={tab} onChange={(t) => go(t)} items={[
         { id: 'game', label: 'Partita', icon: 'game' },
         { id: 'role', label: 'Ruolo', icon: 'role' },
         { id: 'court', label: 'Tribunale', icon: 'court', alert: canCast(view) },
-        { id: 'chat', label: 'Chat', icon: 'chat', alert: unread > 0 },
+        { id: 'chat', label: 'Chat', icon: 'chat', alert: threads.alert },
         { id: 'notes', label: 'Appunti', icon: 'notes' },
       ]} />
       {dialog}

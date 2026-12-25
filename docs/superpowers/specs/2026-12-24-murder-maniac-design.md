@@ -58,13 +58,13 @@ Murder Maniac è un gioco dal vivo: indagini e omicidi avvengono di persona, l'a
 | Celebrità | Superstiti | Se uccisa da un Maniac, il bollettino esce subito con arma e ora |
 | Sindaco | Superstiti | Può astenersi e mettere da parte il voto, poi usare i voti in riserva |
 | Superstite semplice | Superstiti | Nessuno |
-| Maniac | Maniac | Conosce i complici. La squadra può inquinare le prove una volta |
+| Maniac | Maniac | Conosce i complici. Blackout e Occultamento: un Maniac solo li ha entrambi, in due ne hanno uno a testa, dal terzo in poi nessuno |
 
 Il changelog attuale nomina un "Medico Legale" che non esiste tra i ruoli assegnabili: resta fuori **(proposta)**.
 
 ### Delitti e bollettini
 - Il Maniac segnala il delitto dal suo fascicolo e il Mastermind lo conferma o lo rifiuta. Il Mastermind registra vittima, arma, luogo, ora e ritardo: subito, 15, 30 (predefinito) o 60 minuti.
-- Il bollettino mostra solo la vittima: il luogo lo vede solo il Mastermind. Con le prove inquinate restano nascoste arma e ora anche quando normalmente si vedrebbero.
+- Il bollettino mostra vittima, arma e ora. Il luogo resta segreto, tranne quando muore la Celebrità o è attiva la Sorveglianza Satellitare. L'Occultamento nasconde arma, ora e luogo contro ogni potere.
 - Fino alla pubblicazione gli altri vedono la vittima ancora viva, anche nei conteggi. La vittima passa subito alla schermata fantasma **(proposta)**.
 - Il Mastermind può pubblicare testi liberi, modificare e cancellare bollettini.
 - Il coprifuoco, se attivo, avvisa il Mastermind e segna il bollettino. L'attesa di 24 ore tra i delitti è facoltativa e spenta in partenza.
@@ -177,7 +177,7 @@ Struttura dei file, tabelle, nomi interni, icone e testi minori, nel rispetto di
 
 ## Aggiunte: chat, taccuino e Blackout
 
-- **Chat:** unica, per tutti i giocatori e il Mastermind. In partita i fantasmi leggono soltanto. Il Mastermind può chiuderla e cancellare messaggi. Restano gli ultimi 200.
+- **Chat:** generale (tutti e il Mastermind), canale segreto dei Maniac (lo legge anche il Mastermind, e funziona durante il Blackout), messaggi privati tra due giocatori. La riga del canale segreto è uguale per tutti: agli altri nega l'accesso. In partita i fantasmi leggono soltanto. Il Mastermind può chiuderla e cancellare messaggi. Restano gli ultimi 200 messaggi (80 nei privati).
 - **Taccuino e alibi:** privati, nemmeno il Mastermind li vede. L'ora dell'alibi è del server; al Tribunale se ne mostra uno per seduta.
 - **Ultime parole:** al massimo 140 caratteri, escono con la notizia della morte. Il Mastermind le legge prima e può bloccarle.
 - **Blackout:** una volta per partita, per tutta la squadra dei Maniac. Per 30 minuti niente chat e niente richieste; i delitti si annunciano alla fine, tranne quello della Celebrità. Il Mastermind può vietarlo.

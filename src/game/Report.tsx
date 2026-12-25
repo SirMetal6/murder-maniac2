@@ -39,7 +39,7 @@ export function Report({ view, act, busy, onEdit }: { view: PlayerView; act: Act
           <label className="field">Quando
             <select value={form.ago} onChange={(e) => set({ ago: Number(e.target.value) })}>{AGO.map(([m, label]) => <option key={m} value={m}>{label}</option>)}</select>
           </label>
-          {me.role === 'maniac' && !me.abilityUsed && <Switch label="Inquina le prove" hint="Arma e ora restano sconosciute. Una volta per partita." on={form.pollute} onChange={(pollute) => set({ pollute })} />}
+          {me.powers.includes('conceal') && !me.concealed && <Switch label="Occultamento" hint="Arma, ora e luogo restano sconosciuti. Una volta per partita." on={form.pollute} onChange={(pollute) => set({ pollute })} />}
           <button className="btn btn-ink" disabled={busy || game.status !== 'running'}>Invia la segnalazione</button>
         </form>
       )}

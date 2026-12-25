@@ -25,6 +25,8 @@ let screens = 0;
     for (const [width, zoom] of [[320, 1], [390, 1], [1280, 1], [320, 2]]) {
       await page.setViewportSize({ width, height: 844 });
       await page.evaluate((z) => (document.documentElement.style.fontSize = z > 1 ? '200%' : ''), zoom);
+      // La barra si rimisura al fotogramma dopo.
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       const found = await page.evaluate(async () => {
         const out = [];
         if (document.documentElement.scrollWidth > innerWidth) out.push(`scorrimento orizzontale ${document.documentElement.scrollWidth}`);
@@ -100,12 +102,17 @@ let screens = 0;
     await page.getByRole('group', { name: maniac }).getByRole('button', { name: 'Sospetto' }).click();
     await page.getByLabel('Dove sei adesso?').fill('Terrazza'); await page.locator('.chip', { hasText: spy }).click(); await tap('Salva l’alibi'); await see(`con ${spy}`); await check('taccuino');
     await as(victim); await tab('Appunti'); await page.getByLabel(/La tua frase/).fill('Ditelo al gatto.'); await tap('Salva'); await see('Pronte');
-    await as(other); await tab('Chat'); await page.getByLabel('Messaggio').fill('Chi ha spento la musica?'); await tap('Invia'); await see('Chi ha spento la musica?');
-    await as('Mastermind'); await tab('Messaggi'); await page.getByRole('textbox', { name: 'Messaggio' }).first().fill('Buona fortuna a tutti.'); await tap('Invia'); await see('Buona fortuna a tutti.');
-    await as(other); await tab('Chat'); await see('Buona fortuna a tutti.'); await check('chat');
+    await as(other); await tab('Chat'); await check('contatti'); await page.locator('.contact', { hasText: 'Canale segreto' }).click(); await see('Accesso negato'); await check('canale-negato'); await page.getByLabel('Torna ai contatti').click(); await page.locator('.contact', { hasText: 'Generale' }).click(); await page.getByLabel('Messaggio').fill('Chi ha spento la musica?'); await tap('Invia'); await see('Chi ha spento la musica?');
+    await as('Mastermind'); await tab('Messaggi'); await page.locator('.contact', { hasText: 'Generale' }).click(); await page.getByRole('textbox', { name: 'Messaggio' }).first().fill('Buona fortuna a tutti.'); await tap('Invia'); await see('Buona fortuna a tutti.');
+    await as(other); await tab('Chat'); await see('Buona fortuna a tutti.'); if ((await page.locator('.contact em').count()) !== 1) problems.add('manca il numero dei messaggi da leggere'); await page.locator('.contact', { hasText: 'Generale' }).click(); await check('chat');
+    await tab('Chat'); await page.locator('.contact', { hasText: spy }).click(); await page.getByLabel('Messaggio').fill('Ci vediamo in terrazza.'); await tap('Invia'); await see('Ci vediamo in terrazza.');
+    await as(judge); await tab('Chat'); await never('terrazza', 'un messaggio privato si vede ad altri');
+    await as(spy); await tab('Chat'); await see('Ci vediamo in terrazza.'); await page.locator('.contact', { hasText: other }).click(); await check('chat-privata');
+    await as(mate); await tab('Chat'); await page.locator('.contact', { hasText: 'Canale segreto' }).click(); await page.getByLabel('Messaggio').fill('Stanotte tocca a te.'); await tap('Invia'); await see('Stanotte tocca a te.');
+    await as(maniac); await tab('Chat'); await never('Stanotte', 'il canale segreto si legge dai contatti'); await tab('Ruolo'); await page.locator('.file').click(); await tap('Apri il canale segreto: 1 da leggere'); await see('Stanotte tocca a te.'); await check('canale-segreto');
 
     // Delitto con ritardo: la vittima lo sa, gli altri no.
-    await as(maniac); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io');
+    await as(maniac); await tab('Ruolo'); await page.locator('.file').click(); await page.waitForTimeout(150); if (await page.getByRole('dialog').count()) problems.add('la scena del ruolo si ripete');
     await page.getByLabel('Vittima').selectOption({ label: victim }); await page.getByLabel('Luogo').fill('Cantina'); await tap('Invia la segnalazione'); await see('In attesa del Mastermind'); await check('segnalazione-inviata');
     await as(mate); await tab('Ruolo'); await page.locator('.file').click(); await tap('Lo so solo io'); await see('In attesa del Mastermind');
     await as(victim); await see('In vita');
@@ -116,11 +123,12 @@ let screens = 0;
     await see(/Esce tra/);
     await as(victim); await see('Il Maniac ti ha trovato.'); await check('morte');
     await tap('Resta a guardare'); await see('Fantasma');
+    await as('Mastermind'); await as(victim); await see('Fantasma'); if (await page.locator('.dead-screen').count()) problems.add('la scena della morte si ripete');
     await as(maniac); await never(`Hanno ucciso ${victim}`, 'il delitto trapela prima dell’annuncio');
-    if (await page.locator('.names .gone').count()) problems.add('la morte trapela prima dell’annuncio');
+    if (await page.locator('.town .gone').count()) problems.add('la morte trapela prima dell’annuncio');
     await as('Mastermind'); await tab('Delitti'); await tap('Pubblica ora');
     await never('segnala un delitto', 'la segnalazione registrata resta in elenco');
-    await as(other, true); await event.waitFor(); if (!(await event.getByText('Ditelo al gatto.').count())) problems.add('mancano le ultime parole'); await check('notizia-delitto'); await pass(); await see(`Hanno ucciso ${victim}`); await never('Cantina', 'il luogo si vede nel bollettino'); await check('bollettino');
+    await as(other, true); await event.waitFor(); if (!(await event.getByText('Ditelo al gatto.').count())) problems.add('mancano le ultime parole'); await check('notizia-delitto'); await pass(); await see(`Hanno ucciso ${victim}`); await see('Arma'); await never('Cantina', 'il luogo si vede nel bollettino'); await check('bollettino');
     await as('Mastermind'); await as(other, true); await page.waitForTimeout(150); if (await event.count()) problems.add('la scena si ripete');
 
     // Risposta alla Spia e messaggio.
@@ -131,7 +139,7 @@ let screens = 0;
     await as('Mastermind'); await tap('Riprendi'); await see(/^Pausa$/);
 
     // Tribunale: due richieste, seduta, voti, condanna, veto.
-    for (const n of [other, spy]) { await as(n); await tab('Tribunale'); await tap('Chiedi il Tribunale'); await see('Richiesta inviata'); }
+    for (const n of [other, spy]) { await as(n); await tab('Tribunale'); await tap('Chiedi il Tribunale'); await tap('Ritira la richiesta'); await tap('Chiedi il Tribunale'); await see('Ritira la richiesta'); }
     await as('Mastermind'); await tab('Tribunale'); await check('mastermind-tribunale'); await tap('Apri il Tribunale'); await see('Seduta in corso');
     let first = true;
     for (const n of [other, spy, judge]) {
@@ -151,9 +159,10 @@ let screens = 0;
     await as('Mastermind'); await tab('Tribunale'); await tap('Usa il veto'); await page.getByRole('dialog').getByRole('button', { name: 'Usa il veto' }).click(); await see('Annullato dal Giudice');
 
     // Blackout.
-    await as(maniac); await tab('Ruolo'); await page.locator('.file').click(); if (await page.getByRole('dialog').count()) await tap('Lo so solo io');
+    let dark; for (const n of [maniac, mate]) { await as(n); await tab('Ruolo'); await page.locator('.file').click(); if (await page.getByRole('button', { name: 'Spegni la città' }).count()) { dark = n; break; } }
+    if (!dark) problems.add('nessun Maniac ha il Blackout');
     await tap('Spegni la città'); await tap('Spegni tutto'); await event.waitFor(); await pass();
-    await as(other, true); await event.waitFor(); await check('notizia-blackout'); await pass(); await tab('Chat'); await see(/la linea torna tra/); await check('chat-spenta');
+    await as(other, true); await event.waitFor(); await check('notizia-blackout'); await pass(); await tab('Chat'); await page.locator('.contact', { hasText: 'Generale' }).click(); await see(/la linea torna tra/); await check('chat-spenta');
     await tab('Partita'); await check('blackout');
     await as('Mastermind');
 

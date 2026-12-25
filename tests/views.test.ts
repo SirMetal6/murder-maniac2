@@ -45,10 +45,10 @@ test('la vittima resta viva per gli altri fino al bollettino', () => {
   expect(seen('p0', later).players.find((x) => x.id === 'p5')!.alive).toBe(false);
   expect(seen('p0', later).bulletins[0]).toMatchObject({ victim: { id: 'p5', name: 'Nome5' } });
   expect(JSON.stringify(seen('p0', later))).not.toContain('luogo-segreto');
-  expect(JSON.stringify(seen('p0', later))).not.toContain('arma-segreta');
+  expect(seen('p0', later).bulletins[0]).toMatchObject({ weapon: 'arma-segreta', place: null });
 });
 
-test('le prove inquinate nascondono arma e ora, anche per la Celebrità', () => {
+test('l’Occultamento nasconde arma, ora e luogo, anche per la Celebrità', () => {
   act('master', { type: 'crime', victim: 'p3', weapon: 'cucchiaio-nascosto', place: 'cantina-nascosta', time: now, delayMin: 0, pollute: true });
   const view = playerView(g, 'p0', now);
   expect(view.bulletins[0]).toMatchObject({ victim: { name: 'Nome3' }, weapon: null, time: null, polluted: true });

@@ -5,7 +5,10 @@ export type IntelId = 'marziale' | 'spettro' | 'seduta' | 'satellite' | 'assedio
 export type Mark = 'sospetto' | 'innocente' | 'dubbio';
 /** L'ora la mette il server: per questo vale come prova. */
 export type Alibi = { id: string; at: number; place: string; with: string[] };
-export type Message = { seq: number; at: number; by: string; name: string; text: string };
+/** to: assente per tutti, 'maniac' per il canale segreto, altrimenti chi riceve il messaggio privato. */
+export type Message = { seq: number; at: number; by: string; name: string; text: string; to?: string };
+/** Poteri della squadra dei Maniac. */
+export type Power = 'blackout' | 'conceal';
 
 export type Player = {
   id: string;
@@ -27,6 +30,8 @@ export type Player = {
   /** Escono con il bollettino della sua morte, se il Mastermind non le blocca. */
   lastWords?: { text: string; blocked: boolean } | null;
   alibis?: Alibi[];
+  /** Scene già viste: valgono su ogni telefono. */
+  seen?: string[];
 };
 
 export type Bulletin = {
@@ -43,6 +48,7 @@ export type Bulletin = {
   curfew: boolean;
   showWeapon: boolean;
   showTime: boolean;
+  showPlace?: boolean;
   /** Chi ha colpito: lo vede solo il Mastermind, serve alla classifica. */
   killer: string | null;
   /** Notifica già partita. */
@@ -107,10 +113,12 @@ export type Game = {
   kills: number;
   lastKillAt: number | null;
   polluted: boolean;
+  /** Chi tiene ciascun potere: con più Maniac si dividono. */
+  powers?: Record<Power, string | null> | null;
   bulletins: Bulletin[];
   /** Manca nelle partite salvate prima che esistessero le segnalazioni. */
   reports?: Report[];
-  tribunal: { open: boolean; openedAt?: number; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null; alibis?: (Alibi & { by: string })[] };
+  tribunal: { open: boolean; openedAt?: number; endsAt: number | null; votes: Record<string, Ballot>; last: Result | null; called?: boolean; alibis?: (Alibi & { by: string })[] };
   /** rev cambia quando qualcosa sparisce: chi legge deve ricaricare tutto. */
   chat?: { rev: number; seq: number; messages: Message[] };
   /** Potere dei Maniac, uno per partita. */
@@ -130,6 +138,9 @@ export type PlayerPatch = Partial<Pick<Player, 'name' | 'role' | 'alive' | 'canV
 export type PlayerAction =
   | { type: 'askTribunal' }
   | { type: 'askIntel' }
+  | { type: 'withdrawTribunal' }
+  | { type: 'withdrawIntel' }
+  | { type: 'seen'; ids: string[] }
   | { type: 'vote'; target: string | null; use: number }
   | { type: 'abstain' }
   | { type: 'askMaster'; text: string }
@@ -175,6 +186,6 @@ export type MasterAction =
   | { type: 'log'; text: string };
 
 /** L'unica azione che spetta a tutti. */
-export type ChatAction = { type: 'chat'; text: string };
+export type ChatAction = { type: 'chat'; text: string; to?: string };
 
 export type Action = PlayerAction | MasterAction | ChatAction;

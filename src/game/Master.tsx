@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { NewCode } from '../../supabase/functions/_shared/api.ts';
 import type { MasterView } from '../../supabase/functions/_shared/views.ts';
-import { useUnread } from './Chat';
+import { useThreads } from './Chat';
 import { MasterCourt, MasterCrimes, MasterMessages, MasterSettings } from './MasterAreas';
 import { Codes, MasterPlayers } from './MasterPlayers';
 import { left, Panel, Tabs, useConfirm, useNow } from './ui';
@@ -16,7 +16,7 @@ export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView
   const { ask, dialog } = useConfirm();
   const { game, tribunal, suggest } = view;
   const now = useNow(view.now, game.pausedAt);
-  const unread = useUnread(view, area === 'messages');
+  const threads = useThreads(view, area === 'messages');
   useEffect(() => onChat(area === 'messages'), [area]);
   const props = { view, act, busy, ask };
   const status = game.status === 'setup' ? 'In preparazione' : game.status === 'ended' ? (game.winner === 'maniac' ? 'Hanno vinto i Maniac' : 'Hanno vinto i Superstiti') : game.pausedAt !== null ? 'In pausa' : game.endsAt === null ? 'In corso' : left(game.endsAt - now);
@@ -40,14 +40,14 @@ export function Master({ view, act, busy, onLogout, onChat }: { view: MasterView
         {area === 'people' && <MasterPlayers {...props} onCodes={(c) => { setCodes((old) => [...old.filter((o) => !c.some((x) => x.id === o.id)), ...c]); scrollTo(0, 0); }} />}
         {area === 'crimes' && <MasterCrimes {...props} />}
         {area === 'court' && <MasterCourt {...props} />}
-        {area === 'messages' && <MasterMessages {...props} />}
+        {area === 'messages' && <MasterMessages {...props} threads={threads} />}
         {area === 'settings' && <MasterSettings {...props} onLogout={onLogout} />}
       </div>
       <Tabs value={area} onChange={(a) => { setArea(a); scrollTo(0, 0); }} items={[
         { id: 'people', label: 'Giocatori', icon: 'people' },
         { id: 'crimes', label: 'Delitti', icon: 'knife', alert: view.reports.some((r) => r.status === 'waiting') },
         { id: 'court', label: 'Tribunale', icon: 'court', alert: game.status === 'running' && !tribunal.open && tribunal.asked >= tribunal.needed },
-        { id: 'messages', label: 'Messaggi', icon: 'mail', alert: unread > 0 || view.spy.some((x) => x.kind === 'question' && !x.answer) },
+        { id: 'messages', label: 'Messaggi', icon: 'mail', alert: threads.alert || view.spy.some((x) => x.kind === 'question' && !x.answer) },
         { id: 'settings', label: 'Regole', icon: 'gear' },
       ]} />
       {dialog}

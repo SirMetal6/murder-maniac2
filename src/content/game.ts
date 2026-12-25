@@ -40,7 +40,7 @@ export const ROLES: Role[] = [
     name: 'La Celebrità',
     faction: 'superstiti',
     power: 'La sua morte fa notizia',
-    detail: 'Se un Maniac la uccide, tutti scoprono subito l’arma usata e l’ora esatta del delitto.',
+    detail: 'Se un Maniac la uccide, la notizia esce subito e rivela anche il luogo del delitto.',
   },
   {
     id: 'sindaco',
@@ -63,7 +63,7 @@ export const ROLES: Role[] = [
     faction: 'maniac',
     power: 'Uccide senza farsi vedere',
     detail:
-      'Conosce i suoi complici. Una volta per partita la squadra può inquinare le prove: arma e ora del delitto restano sconosciute, anche se muore la Celebrità. Sempre una volta sola può scatenare un Blackout di 30 minuti: niente chat, niente richieste, e i delitti si scoprono solo quando torna la luce.',
+      'Conosce i complici e parla con loro nel canale segreto. La squadra ha due poteri e se li divide: il Blackout spegne la città per 30 minuti, l’Occultamento nasconde arma, ora e luogo di un delitto.',
   },
 ];
 
@@ -74,7 +74,7 @@ export const RULES = [
   },
   {
     title: 'Il cadavere si scopre dopo',
-    text: 'Il Maniac avvisa il Mastermind. Il bollettino esce più tardi, di solito dopo 15-30 minuti, e rivela solo la vittima.',
+    text: 'Il Maniac avvisa il Mastermind. Il bollettino esce più tardi, di solito dopo 15-30 minuti, con vittima, arma e ora. Il luogo resta segreto.',
   },
   {
     title: 'Si colpisce quando si può',

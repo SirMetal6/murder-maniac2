@@ -10,7 +10,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startApp } from './pwa';
+import { startPress } from './ui/press';
 
+startPress();
 const start = () => createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 
 if (import.meta.env.VITE_DEMO) void import('./demo').then(({ startDemo }) => startDemo()).then(start);

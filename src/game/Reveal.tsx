@@ -1,13 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ROLES, type RoleId } from '../content/game';
 import { GUIDE } from '../content/guide';
-import { read, write } from '../storage';
 import { Figure } from '../ui/Figure';
-
-const KEY = 'mm-role-seen';
-/** La scena si vede una volta per ruolo e per partita. */
-export const roleSeen = (mark: string) => read(KEY) === mark;
-export const markRole = (mark: string) => write(KEY, mark);
 
 /** Lunghezza della parola più lunga: i titoli si stringono quanto basta per farla stare. */
 export const longest = (text: string) => Math.max(...text.split(' ').map((w) => w.length));

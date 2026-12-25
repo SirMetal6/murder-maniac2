@@ -3,7 +3,7 @@ import { DAY, HOUR } from '../../supabase/functions/_shared/engine.ts';
 import { INTEL } from '../../supabase/functions/_shared/intel.ts';
 import type { IntelId, Side } from '../../supabase/functions/_shared/types.ts';
 import { WEAPONS } from '../content/game';
-import { Chat } from './Chat';
+import { Chats, type Threads } from './Chat';
 import { Results } from './Court';
 import type { AreaProps } from './MasterPlayers';
 import { Notifications } from './Notifications';
@@ -52,7 +52,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
         const alive = view.players.some((p) => p.id === r.victim && p.alive);
         return (
           <Panel key={r.id} title={`${name(r.by)} segnala un delitto`} side={when(r.at)} tone="red">
-            <p><b>{name(r.victim)}</b>: {r.weapon}, {r.place}, {when(r.time)}.{r.pollute && ' Vuole inquinare le prove.'}{!alive && ' È già un fantasma: puoi solo rifiutare.'}</p>
+            <p><b>{name(r.victim)}</b>: {r.weapon}, {r.place}, {when(r.time)}.{r.pollute && ' Usa l’Occultamento.'}{!alive && ' È già un fantasma: puoi solo rifiutare.'}</p>
             {alive && <button type="button" className="btn btn-ink" disabled={busy || !live} onClick={() => {
               const known = WEAPONS.some((w) => w.title === r.weapon);
               setReport(r.id); setVictim(r.victim); setWeapon(known ? r.weapon : ''); setOther(known ? '' : r.weapon); setPlace(r.place); setTime(local(r.time)); setKiller(r.by); setPollute(r.pollute && !view.polluted);
@@ -76,14 +76,14 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
               <select value={weapon} onChange={(e) => setWeapon(e.target.value)}>{WEAPONS.map((w) => <option key={w.title}>{w.title}</option>)}<option value="">Altro</option></select>
             </label>
             {!weapon && <label className="field">Quale arma?<input required maxLength={80} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
-            <label className="field">Luogo, lo vedi solo tu<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
+            <label className="field">Luogo, si scopre solo con un potere<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
             <label className="field">Ora del delitto<input type="datetime-local" required value={time} onChange={(e) => setTime(e.target.value)} /></label>
-            {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma e ora restano nascoste' : 'con arma e ora'}.</p> : (
+            {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma, ora e luogo restano nascosti' : 'e rivela anche il luogo'}.</p> : (
               <label className="field">Il bollettino esce
                 <select value={delay} onChange={(e) => setDelay(e.target.value)}><option value="0">Subito</option><option value="15">Tra 15 minuti</option><option value="30">Tra 30 minuti</option><option value="60">Tra un’ora</option></select>
               </label>
             )}
-            <Switch label="Prove inquinate" hint={view.polluted ? 'Già usato in questa partita.' : 'Nasconde arma e ora, anche per la Celebrità. Una volta per partita.'} on={pollute} disabled={view.polluted} onChange={setPollute} />
+            <Switch label="Occultamento" hint={view.polluted ? 'Già usato in questa partita.' : `Nasconde arma, ora e luogo, contro ogni potere.${view.powers.conceal ? ` Spetta a ${name(view.powers.conceal)}.` : ''}`} on={pollute} disabled={view.polluted} onChange={setPollute} />
             <label className="field">Chi ha colpito, per la classifica
               <select value={killer} onChange={(e) => setKiller(e.target.value)}><option value="">Non indicato</option>{view.players.filter((p) => p.id !== victim && (p.role === 'maniac' || view.intel.active.some((x) => x.id === 'marziale'))).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             </label>
@@ -111,7 +111,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             return (
               <li key={b.id}>
                 <b>{b.title}</b>
-                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ', prove inquinate' : ''}`}</small>
+                <small>{waiting ? `Esce tra ${left(b.publishAt - now)}` : when(b.publishAt)}{b.kind === 'crime' && ` · ${b.weapon}, ${b.place}${b.polluted ? ', prove occultate' : ''}`}</small>
                 {b.text && <p>{b.text}</p>}
                 <div className="buttons">
                   {waiting && <button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'editBulletin', id: b.id, patch: { publishNow: true } })}>Pubblica ora</button>}
@@ -168,7 +168,7 @@ export function MasterCourt({ view, act, busy, ask }: AreaProps) {
 
 const TEMPLATES = ['Tutti in salotto!', 'Mancano pochi voti', 'Aprite l’app', 'Vieni dal Mastermind'];
 
-export function MasterMessages({ view, act, busy, ask }: AreaProps) {
+export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { threads: Threads }) {
   const now = useNow(view.now, view.game.pausedAt);
   const words = view.players.filter((p) => p.lastWords?.text);
   const [title, setTitle] = useState('');
@@ -180,7 +180,7 @@ export function MasterMessages({ view, act, busy, ask }: AreaProps) {
   const [ping, setPing] = useState('');
   return (
     <>
-      <div className="chat-box"><Chat view={view} act={act} now={now} onRemove={async (seq) => { if (await ask({ title: 'Cancellare il messaggio?', text: 'Sparisce dai telefoni di tutti.', yes: 'Cancella' })) void act({ type: 'removeChat', seq }); }} /></div>
+      <div className="chat-box"><Chats view={view} act={act} now={now} threads={threads} onRemove={async (seq) => { if (await ask({ title: 'Cancellare il messaggio?', text: 'Sparisce dai telefoni di tutti.', yes: 'Cancella' })) void act({ type: 'removeChat', seq }); }} /></div>
       {words.length > 0 && (
         <Panel title="Ultime parole" side={String(words.length)}>
           <p>Escono quando si annuncia la morte. Blocca quelle che svelano troppo.</p>
@@ -257,7 +257,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout }: AreaProps & {
         <Switch label="Voto palese" hint="Dopo la chiusura tutti vedono chi ha votato chi." on={rules.openVote} disabled={busy} onChange={(openVote) => set({ openVote })} />
         <Switch label="Chi non vota assolve" hint="I voti mancanti valgono “Nessun colpevole”." on={rules.missingIsInnocent} disabled={busy} onChange={(missingIsInnocent) => set({ missingIsInnocent })} />
         <Switch label="24 ore tra i delitti" on={rules.cooldown} disabled={busy} onChange={(cooldown) => set({ cooldown })} />
-        <Switch label="Chat di gruppo" hint="Spenta, scrivi solo tu." on={rules.chat !== false} disabled={busy} onChange={(chat) => set({ chat })} />
+        <Switch label="Chat" hint="Spenta, scrivi solo tu. Vale per tutte le conversazioni." on={rules.chat !== false} disabled={busy} onChange={(chat) => set({ chat })} />
         <Switch label="Blackout dei Maniac" hint="30 minuti al buio, una volta per partita." on={rules.blackout !== false} disabled={busy} onChange={(blackout) => set({ blackout })} />
         <Switch label="Coprifuoco" hint="Segnala i delitti commessi in quelle ore." on={rules.curfew} disabled={busy} onChange={(curfew) => set({ curfew })} />
         {rules.curfew && (

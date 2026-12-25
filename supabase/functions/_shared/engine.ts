@@ -1,5 +1,5 @@
 import { INTEL } from './intel.ts';
-import type { Action, Actor, Ballot, Bulletin, Ctx, Game, IntelId, MasterAction, Notice, Player, PlayerAction, RoleId, Rules } from './types.ts';
+import type { Action, Actor, Ballot, Bulletin, ChatAction, Ctx, Game, IntelId, MasterAction, Message, Notice, Player, PlayerAction, Power, RoleId, Rules } from './types.ts';
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -12,7 +12,7 @@ const stop = (message: string): never => {
 };
 
 const ROLE_IDS: RoleId[] = ['sceriffo', 'giudice', 'spia', 'celebrita', 'sindaco', 'superstite', 'maniac'];
-const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout'];
+const PLAYER_ACTIONS = ['askTribunal', 'askIntel', 'withdrawTribunal', 'withdrawIntel', 'seen', 'vote', 'abstain', 'askMaster', 'reportCrime', 'notes', 'mark', 'lastWords', 'addAlibi', 'removeAlibi', 'showAlibi', 'blackout'];
 const MARKS = ['sospetto', 'innocente', 'dubbio'];
 export const BLACKOUT = 30 * MIN;
 const CHAT_KEPT = 200;
@@ -32,6 +32,7 @@ export const newGame = (): Game => ({
   kills: 0,
   lastKillAt: null,
   polluted: false,
+  powers: null,
   bulletins: [],
   reports: [],
   tribunal: { open: false, endsAt: null, votes: {}, last: null },
@@ -92,7 +93,25 @@ export const quorum = (g: Game, now: number) => Math.floor(g.players.filter((p) 
 
 /** Il Blackout in corso, se c'è. */
 export const darkness = (g: Game, now: number) => (g.blackout && g.status === 'running' && g.blackout.until > clock(g, now) ? g.blackout : null);
-export const canBlackout = (g: Game, p: Player) => p.role === 'maniac' && p.alive && !g.blackout && g.rules.blackout !== false && g.status === 'running';
+
+/** Chi tiene i poteri. Un Maniac solo li ha entrambi; in due o più ne hanno uno a testa, e gli altri nessuno. */
+export function powers(g: Game): Record<Power, string | null> {
+  const team = g.players.filter((p) => p.role === 'maniac').map((p) => p.id);
+  const kept = (id?: string | null) => (id && team.includes(id) ? id : null);
+  if (team.length < 2) return { blackout: team[0] ?? null, conceal: team[0] ?? null };
+  const [first, second] = [kept(g.powers?.blackout), kept(g.powers?.conceal)];
+  const blackout = first ?? team.find((id) => id !== second)!;
+  return { blackout, conceal: second && second !== blackout ? second : team.find((id) => id !== blackout)! };
+}
+export const powersOf = (g: Game, p: Player) => (Object.entries(powers(g)) as [Power, string | null][]).filter(([, id]) => id === p.id).map(([power]) => power);
+function dealPowers(g: Game, ctx: Ctx) {
+  const team = g.players.filter((p) => p.role === 'maniac').map((p) => p.id);
+  const i = Math.floor(ctx.random() * team.length);
+  const step = team.length > 1 ? 1 + Math.floor(ctx.random() * (team.length - 1)) : 0;
+  g.powers = { blackout: team[i], conceal: team[(i + step) % team.length] };
+}
+
+export const canBlackout = (g: Game, p: Player) => powers(g).blackout === p.id && p.alive && !g.blackout && g.rules.blackout !== false && g.status === 'running';
 
 /** Chi può aver commesso un delitto adesso, secondo ruolo e regole dell'Intelligence. */
 export const canReport = (g: Game, p: Player, now: number) =>
@@ -216,31 +235,55 @@ const whole = (value: unknown, min: number, max: number, what: string) => {
 const duration = (value: unknown) => (value === null ? null : whole(value, MIN, 365 * DAY, 'durata'));
 const find = (g: Game, id: unknown): Player => g.players.find((p) => p.id === id) ?? stop('Giocatore non trovato.');
 
-function chat(g: Game, actor: Actor, raw: unknown, ctx: Ctx) {
+const threadKey = (m: { by: string; to?: string }) => (!m.to ? 'all' : m.to === 'maniac' ? 'maniac' : [m.by, m.to].sort().join());
+
+/** Quali messaggi può leggere un giocatore, o il Mastermind se manca. */
+export const mayRead = (m: Message, me?: Player) => !m.to || (m.to === 'maniac' ? !me || me.role === 'maniac' : !!me && (m.by === me.id || m.to === me.id));
+
+/** Dopo un cambio di ruolo i telefoni ricaricano solo ciò che possono ancora leggere. */
+const reloadChats = (g: Game) => {
+  if (g.chat) g.chat.rev++;
+};
+
+function chat(g: Game, actor: Actor, a: ChatAction, ctx: Ctx) {
   const me = actor.kind === 'player' ? find(g, actor.id) : null;
+  const to = a.to ?? undefined;
+  const secret = to === 'maniac';
+  const friend = to && !secret ? find(g, to) : null;
+  if (friend && !me) stop('Per scrivere a una persona sola usa la notifica.');
+  if (friend && friend === me) stop('Non puoi scrivere a te stesso.');
+  if (secret && me && me.role !== 'maniac') stop('Accesso negato.');
   if (me) {
     if (g.rules.chat === false) stop('Il Mastermind ha chiuso la chat.');
     if (g.status === 'running') {
       if (!me.alive) stop('I fantasmi tacciono.');
       if (g.pausedAt !== null) stop('La partita è in pausa.');
-      if (darkness(g, ctx.now)) stop('C’è un blackout: la chat non funziona.');
+      if (friend && !seemsAlive(g, friend, ctx.now)) stop(`${friend.name} è un fantasma.`);
+      if (!secret && darkness(g, ctx.now)) stop('C’è un blackout: la chat non funziona.');
     }
   }
-  const text = clean(raw, 500, 'il messaggio');
+  const text = clean(a.text, 500, 'il messaggio');
   const c = (g.chat ??= { rev: 0, seq: 0, messages: [] });
   const by = me?.id ?? 'master';
   if (me && c.messages.filter((m) => m.by === by && m.at > ctx.now - 10_000).length >= 5) stop('Piano: aspetta qualche secondo.');
   // Un avviso quando la conversazione riparte, non uno per messaggio.
-  const last = c.messages.at(-1);
-  if (!last || last.at < ctx.now - 30 * MIN) for (const to of ['master', ...g.players.map((p) => p.id)]) if (to !== by) tell(g, to, 'Si parla in chat', 'Entra e leggi cosa dicono.');
-  c.messages.push({ seq: ++c.seq, at: ctx.now, by, name: me?.name ?? 'Mastermind', text });
-  c.messages.splice(0, c.messages.length - CHAT_KEPT);
+  const message: Message = { seq: ++c.seq, at: ctx.now, by, name: me?.name ?? 'Mastermind', text, ...(to ? { to } : {}) };
+  const key = threadKey(message);
+  const thread = c.messages.filter((m) => threadKey(m) === key);
+  if ((thread.at(-1)?.at ?? 0) < ctx.now - (to ? 10 : 30) * MIN) {
+    if (friend) tell(g, friend.id, 'Messaggio privato', 'Qualcuno ti ha scritto. Apri l’app.');
+    else if (secret) for (const p of g.players) { if (p.role === 'maniac' && p.id !== by) tellSecret(g, p.id); }
+    else for (const id of ['master', ...g.players.map((p) => p.id)]) if (id !== by) tell(g, id, 'Si parla in chat', 'Entra e leggi cosa dicono.');
+  }
+  c.messages.push(message);
+  const old = new Set([...thread, message].slice(0, -(friend ? 80 : CHAT_KEPT)));
+  c.messages = c.messages.filter((m) => !old.has(m)).slice(-1500);
 }
 
 export function apply(game: Game, actor: Actor, action: Action, ctx: Ctx): Game {
   const g = structuredClone(settle(game, ctx.now, ctx));
   const forPlayers = PLAYER_ACTIONS.includes(action?.type);
-  if (action?.type === 'chat') chat(g, actor, action.text, ctx);
+  if (action?.type === 'chat') chat(g, actor, action, ctx);
   else if (actor.kind === 'master') {
     if (forPlayers) stop('Questa azione spetta ai giocatori.');
     asMaster(g, action as MasterAction, ctx);
@@ -256,6 +299,11 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   if (a.type === 'notes') {
     if (typeof a.text !== 'string' || a.text.length > 10_000) stop('Appunti troppo lunghi: al massimo 10.000 caratteri.');
     me.notes = a.text;
+    return;
+  }
+  if (a.type === 'seen') {
+    if (!Array.isArray(a.ids) || a.ids.length > 50 || a.ids.some((id) => typeof id !== 'string' || id.length > 80)) stop('Scena non valida.');
+    me.seen = [...new Set([...(me.seen ?? []), ...a.ids])].slice(-300);
     return;
   }
   if (a.type === 'mark') {
@@ -313,14 +361,25 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (!seemsAlive(g, victim, ctx.now)) stop(`${victim.name} è già un fantasma.`);
     const list = (g.reports ??= []);
     if (list.some((r) => r.status === 'waiting' && (r.by === me.id || (r.victim === victim.id && me.role === 'maniac' && g.players.find((p) => p.id === r.by)?.role === 'maniac')))) stop('C’è già una segnalazione in attesa.');
-    if (a.pollute && me.role !== 'maniac') stop('Solo i Maniac possono inquinare le prove.');
-    if (a.pollute && g.polluted) stop('Le prove sono già state inquinate una volta.');
+    if (a.pollute && me.role !== 'maniac') stop('Solo i Maniac possono occultare le prove.');
+    if (a.pollute && g.polluted) stop('L’Occultamento è già stato usato.');
+    if (a.pollute && powers(g).conceal !== me.id) stop('L’Occultamento spetta a un complice.');
     list.push({ id: ctx.id(), at: ctx.now, by: me.id, victim: victim.id, weapon: clean(a.weapon, 80, 'l’arma'), place: clean(a.place, 120, 'il luogo'), time: whole(a.time, 0, ctx.now + 5 * MIN, 'ora del delitto'), pollute: !!a.pollute, status: 'waiting' });
     tell(g, 'master', 'Nuova segnalazione', 'Apri l’app quando nessuno guarda.');
     return;
   }
 
   if (!me.alive) stop('I fantasmi tacciono.');
+  if (a.type === 'withdrawTribunal') {
+    if (!me.askedTribunal) stop('Non hai una richiesta da ritirare.');
+    me.askedTribunal = false;
+    return;
+  }
+  if (a.type === 'withdrawIntel') {
+    if (!me.askedIntel) stop('Non hai una richiesta da ritirare.');
+    me.askedIntel = false;
+    return;
+  }
   if (a.type === 'addAlibi') {
     const list = (me.alibis ??= []);
     if (list.length >= 100) stop('Il diario è pieno: cancella qualche voce.');
@@ -340,6 +399,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (me.role !== 'maniac') stop('Solo i Maniac possono farlo.');
     if (g.rules.blackout === false) stop('In questa partita il Blackout è vietato.');
     if (g.blackout) stop('Il Blackout è già stato usato.');
+    if (powers(g).blackout !== me.id) stop('Il Blackout spetta a un complice.');
     const until = ctx.now + BLACKOUT;
     g.blackout = { at: ctx.now, until };
     for (const b of g.bulletins) if (b.kind === 'crime' && b.publishAt > ctx.now) b.publishAt = Math.max(b.publishAt, until);
@@ -353,7 +413,11 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (g.tribunal.open) stop('Il Tribunale è già aperto.');
     if (me.askedTribunal) stop('Hai già chiesto la convocazione.');
     me.askedTribunal = true;
-    if (g.players.filter((p) => p.askedTribunal).length === threshold(g, ctx.now)) tell(g, 'master', 'Vogliono il Tribunale', 'Le richieste bastano: puoi aprire la seduta.');
+    // Ritirare e rifare la richiesta non avvisa di nuovo.
+    if (!g.tribunal.called && g.players.filter((p) => p.askedTribunal).length >= threshold(g, ctx.now)) {
+      g.tribunal.called = true;
+      tell(g, 'master', 'Vogliono il Tribunale', 'Le richieste bastano: puoi aprire la seduta.');
+    }
   } else if (a.type === 'askIntel') {
     if (me.askedIntel) stop('Hai già chiesto l’intervento.');
     if (g.intel.length === Object.keys(INTEL).length) stop('Tutte le regole sono già attive.');
@@ -409,6 +473,10 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       g.players = g.players.filter((p) => p !== gone);
       delete g.tribunal.votes[gone.id];
       g.reports = (g.reports ?? []).filter((r) => r.by !== gone.id && r.victim !== gone.id);
+      if (g.chat?.messages.some((m) => m.to && (m.to === gone.id || (m.by === gone.id && m.to !== 'maniac')))) {
+        g.chat.messages = g.chat.messages.filter((m) => !m.to || m.to === 'maniac' || (m.to !== gone.id && m.by !== gone.id));
+        reloadChats(g);
+      }
       note(g, ctx, `${gone.name} lascia la partita.`);
       return;
     }
@@ -418,6 +486,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (patch.name !== undefined) p.name = checkName(patch.name, p.id);
       if (patch.role !== undefined) {
         if (patch.role !== null && !ROLE_IDS.includes(patch.role)) stop('Ruolo non valido.');
+        if (p.role !== patch.role) reloadChats(g);
         p.role = patch.role;
         g.matchId ??= ctx.id();
       }
@@ -446,6 +515,9 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       }
       g.players.forEach((p, i) => (p.role = deck[i]));
       g.matchId = ctx.id();
+      dealPowers(g, ctx);
+      if (g.chat) g.chat.messages = g.chat.messages.filter((m) => m.to !== 'maniac');
+      reloadChats(g);
       note(g, ctx, 'Ruoli assegnati.');
       return;
     }
@@ -455,6 +527,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.players.some((p) => !p.role)) stop('Prima assegna un ruolo a tutti.');
       if (!g.players.some((p) => p.role === 'maniac')) stop('Serve almeno un Maniac.');
       const ms = duration(a.durationMs);
+      if (!g.powers) dealPowers(g, ctx);
       g.status = 'running';
       g.endsAt = ms === null ? null : ctx.now + ms;
       g.startedAt = ctx.now;
@@ -504,7 +577,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       return;
     case 'reset': {
       if (typeof a.confirm !== 'string' || nameKey(a.confirm) !== nameKey(g.name)) stop('Il nome della partita non corrisponde.');
-      const players = g.players.map((p) => ({ ...p, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0, marks: {}, lastWords: null, alibis: [] }));
+      const players = g.players.map((p) => ({ ...p, role: null, alive: true, canVote: true, abilityUsed: false, reserve: 0, notes: '', askedTribunal: false, askedIntel: false, goodVotes: 0, marks: {}, lastWords: null, alibis: [], seen: [] }));
       Object.assign(g, newGame(), { chat: { rev: (g.chat?.rev ?? 0) + 1, seq: g.chat?.seq ?? 0, messages: [] }, players, rules: g.rules, ops: g.ops });
       note(g, ctx, 'Partita azzerata.');
       return;
@@ -528,7 +601,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       const place = clean(a.place, 120, 'il luogo');
       const time = whole(a.time, 0, ctx.now + 5 * MIN, 'ora del delitto');
       const delay = whole(a.delayMin, 0, 24 * 60, 'ritardo');
-      if (a.pollute && g.polluted) stop('Le prove sono già state inquinate una volta.');
+      if (a.pollute && g.polluted) stop('L’Occultamento è già stato usato.');
       if (g.rules.cooldown && !hasIntel(g, 'marziale', ctx.now) && g.lastKillAt !== null && ctx.now < g.lastKillAt + DAY) stop('Devono passare 24 ore dal delitto precedente.');
       const killer = a.killer ? find(g, a.killer) : null;
       if (killer === victim) stop('La vittima non può essere chi ha colpito.');
@@ -550,8 +623,10 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
         time,
         polluted: !!a.pollute,
         curfew: inCurfew(g.rules, time),
-        showWeapon: star,
-        showTime: star || hasIntel(g, 'satellite', ctx.now),
+        // Il luogo resta segreto, a meno che un potere non lo riveli.
+        showWeapon: true,
+        showTime: true,
+        showPlace: star || hasIntel(g, 'satellite', ctx.now),
       });
       tellSecret(g, victim.id);
       note(g, ctx, `Delitto: ${victim.name}, ${place}, ${weapon}${killer ? `, per mano di ${killer.name}` : ''}.`);
@@ -596,7 +671,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       running();
       if (g.tribunal.open) stop('Il Tribunale è già aperto.');
       if (g.tribunal.last) g.tribunal.last.final = true;
-      g.tribunal = { ...g.tribunal, open: true, openedAt: ctx.now, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {}, alibis: [] };
+      g.tribunal = { ...g.tribunal, open: true, openedAt: ctx.now, endsAt: ctx.now + whole(a.minutes, 1, 7 * 24 * 60, 'durata') * MIN, votes: {}, alibis: [], called: false };
       for (const p of g.players) p.askedTribunal = false;
       tell(g, 'players', 'Il Tribunale è aperto', 'Entra e vota: chi è il Maniac?');
       note(g, ctx, 'Il Tribunale si apre.');
@@ -656,7 +731,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
     }
     case 'removeChat': {
       const c = g.chat;
-      if (!c?.messages.some((m) => m.seq === a.seq)) return stop('Messaggio non trovato.');
+      if (!c?.messages.some((m) => m.seq === a.seq && mayRead(m))) return stop('Messaggio non trovato.');
       c.messages = c.messages.filter((m) => m.seq !== a.seq);
       c.rev++;
       return;
