@@ -115,7 +115,7 @@ const problems = [];
   await page.waitForFunction((t) => document.querySelector('.video-text').innerText !== t, first, { timeout: 12000 }).catch(() => problems.push('il video non avanza da solo'));
   await page.getByRole('button', { name: 'Pausa' }).click();
   const held = () => page.locator('.video-time i').evaluate((e) => e.getBoundingClientRect().width);
-  const w = await held(); await page.waitForTimeout(600); if ((await held()) !== w) problems.push('la pausa non ferma il video');
+  await page.waitForTimeout(150); const w = await held(); await page.waitForTimeout(600); if ((await held()) !== w) problems.push('la pausa non ferma il video');
   await page.keyboard.press('Escape'); if (await page.locator('.video').count()) problems.push('il video non si chiude');
   // La partita simulata è l'ultimo video: tutte le scene stanno nello schermo.
   await page.locator('.videos button').last().click();
