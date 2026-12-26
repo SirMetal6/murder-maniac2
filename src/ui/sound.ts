@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { read, write } from '../storage';
 import { startMusic, stopMusic, type Mood } from './music';
 
@@ -52,9 +52,13 @@ const wake = () => {
   refresh();
 };
 
+/** Vero se il tocco in corso è quello che accende l'audio. */
+let first = false;
 export function startSound() {
-  for (const e of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(e, wake);
-  // Qualche browser lascia suonare subito, per esempio chi viene spesso: si prova sempre.
+  for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { first = ctx?.state !== 'running'; }, true);
+  // Il primo tocco, ovunque sia, accende la musica.
+  for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(e, wake, true);
+  // Si prova anche subito: dove il browser lo permette la musica parte con la pagina.
   wake();
   // Con l'app chiusa o in un'altra scheda non suona niente.
   document.addEventListener('visibilitychange', () => {
@@ -171,14 +175,14 @@ export function play(effect: Effect | Draw, buzz: number[] | undefined = typeof 
     setTimeout(() => old.disconnect(), 400);
   };
 }
-/** Falso solo all'apertura, finché il telefono non lascia suonare. Poi, o a suoni spenti, non c'è niente da aspettare. */
-let entered = false;
-const canEnter = () => (entered ||= (!isOn('mm-sound') && !isOn('mm-music')) || !('AudioContext' in window) || ctx?.state === 'running');
-export const useEntered = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, canEnter);
-export function enterSite() {
-  wake();
-  entered = true;
-  listeners.forEach((f) => f());
+/** Falso finché il telefono non lascia suonare: serve un tocco. Senza suoni non c'è niente da aspettare. */
+const canHear = () => !isOn('mm-sound') || !('AudioContext' in window) || ctx?.state === 'running';
+/** Da vero non torna più falso. */
+export function useAwake(): [boolean, () => void] {
+  const awake = useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, canHear);
+  const [open, setOpen] = useState(awake);
+  if (awake && !open) setOpen(true);
+  return [open || awake, () => setOpen(true)];
 }
 let lastTick = 0;
 export function tick(kind: Tick) {
@@ -203,5 +207,10 @@ export function useMute(): [boolean, () => void] {
   const [music, setMusic] = useSwitch('mm-music');
   const [sound, setSound] = useSwitch('mm-sound');
   const on = music || sound;
-  return [on, () => { setMusic(!on); setSound(!on); }];
+  // Chi tocca l'altoparlante per sentire la musica non deve spegnerla.
+  return [on, () => {
+    if (on && first) return wake();
+    setMusic(!on);
+    setSound(!on);
+  }];
 }

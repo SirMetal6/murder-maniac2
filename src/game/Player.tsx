@@ -7,12 +7,12 @@ import { Alibis, LastWords, Notes, Suspects } from './Diary';
 import { Intelligence } from './Intelligence';
 import { LetterScene } from './Letters';
 import { Me } from './Me';
-import { MomentScene, useMoments } from './Moment';
+import { Knock, moments, MomentScene, useMoments } from './Moment';
 import { Notifications } from './Notifications';
 import { Now } from './Now';
 import { People, Person } from './People';
 import { SCENE_SOUND } from '../ui/scores';
-import { play } from '../ui/sound';
+import { play, useAwake } from '../ui/sound';
 import { FalseAlarm, ScareScene } from './Scares';
 import { Senses } from './Senses';
 import { SoundButton } from '../ui/SoundButton';
@@ -91,15 +91,16 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
   };
   const clue = running && !dying ? view.letters.find((x) => x.photo && !seen.has(x.id)) : undefined;
   const [photo, setPhoto] = useState<PlayerView['letters'][number] | null>(null);
-  const news = useMoments(view, seen, dying || !!scare || sudden || !!photo || !!clue);
+  const [awake, wakeUp] = useAwake();
+  const news = useMoments(view, seen, !awake || dying || !!scare || sudden || !!photo || !!clue);
   useEffect(() => {
     if (sudden && !scare && !dying) frighten();
   }, [fresh?.id, scare, dying]);
   useEffect(() => {
-    if (!clue || photo || scare || sudden || news.next) return;
+    if (!awake || !clue || photo || scare || sudden || news.next) return;
     setPhoto(clue);
     seen.mark([clue.id]);
-  }, [clue?.id, photo, scare, sudden, news.next]);
+  }, [clue?.id, photo, scare, sudden, news.next, awake]);
   const now = useNow(view.now, game.pausedAt);
   const { page, open, close, back } = usePage();
   const [kind, id] = page?.split(':') ?? [];
@@ -121,8 +122,8 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
     open('court');
   };
   useEffect(() => {
-    if (dying) seen.mark([me.deathId!]);
-  }, [dying, me.deathId]);
+    if (dying && awake) seen.mark([me.deathId!]);
+  }, [dying, me.deathId, awake]);
   useEffect(() => {
     if (game.status !== 'ended') told = false;
     if (game.status !== 'ended' || told) return;
@@ -135,6 +136,7 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
     const unread = threads.unread.master ?? 0;
     return <section className="moment"><h1>Fermi tutti.</h1><p>Il Mastermind ha messo in pausa la partita. Questa schermata si sblocca da sola.</p><button type="button" className="btn btn-cream" onClick={() => open('chat:master')}>Scrivi al Mastermind{unread > 0 && `: ${unread} da leggere`}</button></section>;
   }
+  if (dying && !awake) return <Knock onOpen={wakeUp} />;
   if (dying) {
     const cause = me.death === 'crime' || me.death === 'verdict' || me.death === 'shot' ? me.death : 'other';
     return <Death key={me.deathId} name={me.name} role={me.role ?? 'superstite'} cause={cause} onWatch={() => setWatched(me.deathId)} />;
@@ -169,6 +171,7 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
       ]} />
       {dialog}
       {!scare && fresh && !sudden && <FalseAlarm kind={fresh.kind} onOpen={frighten} />}
+      {!awake && !sudden && !scare && (!!clue || moments(view, seen.has).length > 0) && <Knock onOpen={wakeUp} />}
       {scare && <ScareScene key={scare.id} kind={scare.kind} name={me.name} onDone={() => setScare(null)} />}
       {!scare && photo && <LetterScene key={photo.id} letter={photo} onDone={() => setPhoto(null)} />}
       {news.next && <MomentScene key={news.next.ids.join()} moment={news.next} canVote={canCast(view)} onDone={news.done} onCourt={() => { news.done(); court(); }} />}

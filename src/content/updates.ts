@@ -4,7 +4,7 @@ export const UPDATES: Update[] = [
   {
     version: '1.1', date: '2026-12-25', title: 'Musica, maestro',
     notes: [
-      'Una colonna sonora, e un suono per pulsanti, scene e delitti. Tocca “Entra” e parte tutto insieme.',
+      'Una colonna sonora, e un suono per pulsanti, scene e delitti. Si spegne con un tocco.',
       'Ogni ruolo ha il suo motivo, e ogni scena i suoi rumori: delitti, spari, condanne, Blackout, Intelligence.',
       'I personaggi della copertina parlano, si accusano e ogni tanto si uccidono. Toccali.',
       'Il film della partita: sorteggio, delitti, Tribunale, momenti migliori e finale, con i vostri avatar.',
