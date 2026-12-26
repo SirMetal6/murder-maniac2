@@ -244,7 +244,7 @@ export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { 
   );
 }
 
-export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOpen }: AreaProps & { onLogout: () => void; onRestore: () => Promise<void>; onOpen: (sheet: 'roles' | 'guide') => void }) {
+export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOpen }: AreaProps & { onLogout: () => void; onRestore: () => Promise<void>; onOpen: (sheet: 'roles' | 'guide' | 'deck') => void }) {
   const { game, rules, intel } = view;
   const now = useNow(view.now, game.pausedAt);
   const [forced, setForced] = useState<IntelId | ''>('');
@@ -306,7 +306,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
           </form>
         )}
       </section>
-      <div className="shortcuts"><button type="button" className="btn btn-cream" onClick={() => onOpen('roles')}>Ruoli in partita</button><button type="button" className="btn btn-quiet" onClick={() => onOpen('guide')}>Tutorial</button><a className="btn btn-quiet" href="#/novita">Novità del sito</a></div>
+      <div className="shortcuts"><button type="button" className="btn btn-cream" onClick={() => onOpen('roles')}>Ruoli in partita</button><button type="button" className="btn btn-quiet" onClick={() => onOpen('guide')}>Tutorial</button><button type="button" className="btn btn-quiet" onClick={() => onOpen('deck')}>Presentazione</button><a className="btn btn-quiet" href="#/novita">Novità del sito</a></div>
       <Notifications />
       <Senses />
       <Backups onRestore={onRestore} ask={ask} />

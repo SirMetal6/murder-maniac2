@@ -8,6 +8,7 @@ import { Codes, MasterPlayers } from './MasterPlayers';
 import { Finale } from './Finale';
 import { Restart } from './Restart';
 import { GuideSheet, RolesSheet } from './Handbook';
+import { Deck } from '../ui/Deck';
 import { left, Panel, Tabs, useConfirm, useNow } from './ui';
 import type { Act } from './useGame';
 
@@ -15,7 +16,7 @@ export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRes
   const [area, setArea] = useState<Area>('people');
   const [codes, setCodes] = useState<NewCode[]>([]);
   const [ignored, setIgnored] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'roles' | 'guide' | null>(null);
+  const [sheet, setSheet] = useState<'roles' | 'guide' | 'deck' | null>(null);
   const { ask, dialog } = useConfirm();
   const { game, tribunal, suggest } = view;
   const now = useNow(view.now, game.pausedAt);
@@ -49,6 +50,7 @@ export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRes
             <button type="button" className="btn btn-line" onClick={() => setIgnored(suggest)}>Continua a giocare</button>
           </Panel>
         )}
+        {area === 'people' && game.status === 'setup' && <Panel title="Spiega il gioco a tutti" tone="red"><p>Una presentazione animata, dal primo delitto alla classifica. Aprila sul computer o sulla TV.</p><button type="button" className="btn btn-ink" onClick={() => setSheet('deck')}>Apri la presentazione</button></Panel>}
         {area === 'people' && <MasterPlayers {...props} onCodes={(c) => { setCodes((old) => [...old.filter((o) => !c.some((x) => x.id === o.id)), ...c]); scrollTo(0, 0); }} />}
         {area === 'crimes' && <MasterCrimes {...props} />}
         {area === 'court' && <MasterCourt {...props} />}
@@ -63,6 +65,7 @@ export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRes
         { id: 'settings', label: 'Regole', icon: 'gear' },
       ]} />
       {sheet === 'roles' && <RolesSheet view={view} onClose={() => setSheet(null)} />}
+      {sheet === 'deck' && <Deck onClose={() => setSheet(null)} />}
       {sheet === 'guide' && <GuideSheet onClose={() => setSheet(null)} />}
       {dialog}
     </div>

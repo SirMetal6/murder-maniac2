@@ -9,6 +9,7 @@ export const UPDATES: Update[] = [
       'I personaggi della copertina parlano, si accusano e ogni tanto si uccidono. Toccali.',
       'Il film della partita: sorteggio, delitti, Tribunale, momenti migliori e finale, con i vostri avatar.',
       'Sei regole nuove per l’Intelligence: Silenzio Radio, Cessate il Fuoco, Giustizia Lampo, Autopsia, Intercettazioni e Taglia sui Maniac.',
+      'Per il Mastermind una presentazione animata, da mostrare a tutti sulla TV prima di giocare.',
       'Il Mastermind può ricominciare la partita con gli stessi giocatori e i ruoli rimescolati.',
       'La carta dei ruoli cambia da sola: toccala per vederne un altro.',
     ],

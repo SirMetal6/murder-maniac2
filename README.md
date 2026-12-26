@@ -13,6 +13,6 @@ npm test         # test
 npm run build    # crea il sito in dist/
 ```
 
-Con Playwright installato: `scripts/check-home.cjs` controlla la home, `scripts/check-game.cjs` gioca una partita intera nel browser, `scripts/check-sound.cjs` prova i suoni all’apertura, `scripts/build-demo.cjs demo.html` crea una demo in un solo file.
+Con Playwright installato: `scripts/check-home.cjs` controlla la home, `scripts/check-game.cjs` gioca una partita intera nel browser, `scripts/check-sound.cjs` prova i suoni all’apertura, `scripts/check-deck.cjs` sfoglia la presentazione da telefono a 4K, `scripts/build-demo.cjs demo.html` crea una demo in un solo file.
 
 Password e chiavi non vanno mai nel repository.
