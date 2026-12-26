@@ -15,7 +15,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
 (async () => {
   const demo = path.join(mkdtempSync(path.join(os.tmpdir(), 'mm-')), 'demo.html');
   await require('./build-demo.cjs')(demo);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', timezoneId: 'Europe/Rome', locale: 'it' });
   page.setDefaultTimeout(5000);
   page.on('console', (m) => m.type() === 'error' && problems.add(`console: ${m.text()}`));

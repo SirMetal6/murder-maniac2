@@ -6,7 +6,7 @@ import { Brief } from '../ui/Brief';
 import { Figure } from '../ui/Figure';
 import { Lineup } from '../ui/Lineup';
 import { isStill, usePop } from '../ui/motion';
-import { Story } from '../ui/Story';
+import { Presentation } from '../ui/Presentation';
 import { VideoPlayer, Videos } from '../ui/Videos';
 import { Wordmark } from '../ui/Wordmark';
 import { UPDATES } from '../content/updates';
@@ -90,7 +90,7 @@ export function Home() {
         <Lineup />
       </section>
 
-      <div id="storia"><Brief /><Story /><Videos /></div>
+      <div id="storia"><Brief /><Presentation /><Videos /></div>
 
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">

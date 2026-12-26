@@ -4,12 +4,12 @@ export const UPDATES: Update[] = [
   {
     version: '1.1', date: '2026-12-25', title: 'Musica, maestro',
     notes: [
-      'Una colonna sonora, e un suono per pulsanti, scene e delitti. Si spegne con un tocco.',
+      'Una colonna sonora, e un suono per pulsanti, scene e delitti. Tocca “Entra” e parte tutto insieme.',
       'Ogni ruolo ha il suo motivo, e ogni scena i suoi rumori: delitti, spari, condanne, Blackout, Intelligence.',
       'I personaggi della copertina parlano, si accusano e ogni tanto si uccidono. Toccali.',
       'Il film della partita: sorteggio, delitti, Tribunale, momenti migliori e finale, con i vostri avatar.',
       'Sei regole nuove per l’Intelligence: Silenzio Radio, Cessate il Fuoco, Giustizia Lampo, Autopsia, Intercettazioni e Taglia sui Maniac.',
-      'Per il Mastermind una presentazione animata, da mostrare a tutti sulla TV prima di giocare.',
+      'Una presentazione animata nuova, in home: 33 pagine da sfogliare sul telefono o sulla TV. La partita simulata è diventata l’ultimo video.',
       'Il Mastermind può ricominciare la partita con gli stessi giocatori e i ruoli rimescolati.',
       'La carta dei ruoli cambia da sola: toccala per vederne un altro.',
     ],

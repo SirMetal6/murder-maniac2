@@ -9,8 +9,8 @@ const CHAPTERS = [...new Set(DECK.map((s) => s.chapter))];
 const reading = (n: number) => 5000 + ((DECK[n].points ?? []).join(' ').split(' ').length || 14) * 330;
 
 /** La presentazione per tutti, da mostrare su una TV o un computer. È tutta disegno vettoriale: più lo schermo è grande, più è nitida. */
-export function Deck({ onClose }: { onClose: () => void }) {
-  const [at, setAt] = useState(0);
+export function Deck({ start = 0, onClose }: { start?: number; onClose: () => void }) {
+  const [at, setAt] = useState(start);
   const [auto, setAuto] = useState(false);
   const [full, setFull] = useState(false);
   const box = useRef<HTMLDialogElement>(null);

@@ -11,7 +11,7 @@ const problems = [];
   const { preview } = await import('vite');
   const server = await preview({ root, preview: { port: 4179 }, logLevel: 'error' });
   const url = server.resolvedUrls.local[0];
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 
   const check = async (width, { zoom = 1, reduced = true, hash = '' } = {}) => {
     const label = `${width}px${zoom > 1 ? ' testo 200%' : ''} ${hash || 'home'}`;
@@ -39,11 +39,11 @@ const problems = [];
       if (zoom === 1 && (r.y < 0 || r.y + r.height > 844 || (width < 860 && Math.abs(r.x + r.width / 2 - width / 2) > 2))) fail(`il ruolo pescato non è al centro: ${JSON.stringify(r)}`);
       if (zoom === 1 && (await page.locator('.sticky').count())) fail('il pulsante fisso copre il ruolo pescato');
       if (new Set(await page.locator('.spot').evaluateAll((l) => l.map((e) => e.dataset.role))).size !== 7) fail('sul manifesto non ci sono sette ruoli diversi');
-      if ((await page.locator('.rules, .weapons, .facts').count()) || !(await page.evaluate(() => document.querySelector('.story').getBoundingClientRect().bottom <= document.querySelector('.roles').getBoundingClientRect().top + 1))) fail('sotto il regolamento devono esserci solo i ruoli');
+      if ((await page.locator('.rules, .weapons, .facts').count()) || !(await page.evaluate(() => document.querySelector('.videos').getBoundingClientRect().bottom <= document.querySelector('.roles').getBoundingClientRect().top + 1))) fail('sotto il regolamento devono esserci solo i ruoli');
       if ((await page.locator('.brief li').count()) !== 6) fail('mancano i riquadri in breve');
       // Su un telefono ogni sezione sta in uno schermo.
       if (width === 390 && zoom === 1) {
-        for (const q of ['.story', '.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
+        for (const q of ['.intro', '.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
         // Le descrizioni dei ruoli sono lunghe diverse: si guardano tutte.
         const tall = new Map();
         for (let i = 0; i < 400 && tall.size < 20; i++) { const [n, h] = await page.evaluate(async () => { document.querySelector('.card-tap').click(); await new Promise(requestAnimationFrame); return [document.querySelector('.roles-box h3').textContent, document.querySelector('.roles').offsetHeight]; }); tall.set(n, h); }
@@ -88,33 +88,18 @@ const problems = [];
   // Con le animazioni attive: tutto entra in scena.
   const page = await browser.newPage({ viewport: { width: 390, height: 1100 }, hasTouch: true });
   await page.goto(url);
-  // La presentazione è ferma: si muove solo scorrendo, con il dito, la tastiera o i pulsanti.
-  const track = page.locator('.story-track');
-  await track.evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  const place = () => track.evaluate((e) => Math.round(e.scrollLeft));
-  await page.waitForTimeout(3500);
-  const still = await track.screenshot();
-  await page.waitForTimeout(3000);
-  if ((await place()) !== 0 || !still.equals(await track.screenshot())) problems.push('la presentazione si muove da sola');
+  // La presentazione si apre dall'inizio o da un capitolo, e chiudendola si resta dov'era.
+  await page.locator('.intro').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(300);
   if (await page.locator('.sticky').count()) problems.push('il pulsante fisso copre la presentazione');
-  const now = async (n) => { await page.waitForFunction((n) => Number(document.querySelector('.story').dataset.at) === n, n, { timeout: 3000 }).catch(() => problems.push(`la presentazione non arriva alla scena ${n + 1}`)); await page.waitForTimeout(500); };
-  const box = await track.boundingBox();
-  await page.mouse.move(box.x + 100, box.y + 100);
-  await page.mouse.wheel(250, 0);
-  await now(1);
-  await page.getByRole('button', { name: 'Indietro', exact: true }).click(); await now(0);
-  const scenes = await page.locator('.story-box').count();
-  for (let i = 1; i <= scenes; i++) {
-    if (i > 1) { await page.getByRole('button', { name: 'Avanti', exact: true }).click(); await now(i - 1); }
-    // La scena parte, le altre aspettano; "Rivedi" la fa ripartire.
-    const alive = () => page.evaluate(() => [...document.querySelectorAll('.story-box')].map((b) => b.querySelector('.tale-set').getAnimations({ subtree: true }).some((a) => a.playState === 'running')));
-    if (!(await alive()).every((on, k) => on === (k === i - 1)) && i > 1) problems.push(`scena ${i}: animazioni sbagliate ${await alive()}`);
-    if (i === 5 || shots) { await page.waitForTimeout(5200); if ((await alive()).some(Boolean)) problems.push(`scena ${i}: non si ferma più`); }
-    if (i === 5) { await page.getByRole('button', { name: 'Rivedi la scena' }).click(); if (!(await alive())[4]) problems.push('la scena non si rivede'); await page.waitForTimeout(shots ? 6000 : 0); }
-    if (shots) await page.locator('.story').screenshot({ path: path.join(shots, `scena-${i}.png`) });
-  }
-  await page.getByRole('button', { name: 'Da capo' }).click(); await now(0);
-  for (const [name, n] of [['Indagini', 9], ['Delitti', 4], ['Finale', 14], ['Inizio', 0]]) { await page.getByRole('button', { name, exact: true }).click(); await now(n); if ((await page.locator('.story-chapters [aria-current]').innerText()) !== name) problems.push(`capitolo ${name} non segnato`); }
+  const y = await page.evaluate(() => scrollY);
+  await page.locator('.intro-poster').click();
+  if (!(await page.locator('.deck-count').textContent()).startsWith('1 di')) problems.push('la presentazione non parte dall\'inizio');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Il Tribunale', exact: true }).click();
+  if ((await page.locator('.deck h2').innerText()) !== 'Si va in Tribunale') problems.push('la presentazione non parte dal capitolo');
+  await page.getByRole('button', { name: 'Chiudi la presentazione' }).click();
+  if ((await page.locator('.deck').count()) || (await page.evaluate(() => scrollY)) !== y) problems.push('la presentazione non si chiude bene');
   for (const id of ['.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }
@@ -132,6 +117,15 @@ const problems = [];
   const held = () => page.locator('.video-time i').evaluate((e) => e.getBoundingClientRect().width);
   const w = await held(); await page.waitForTimeout(600); if ((await held()) !== w) problems.push('la pausa non ferma il video');
   await page.keyboard.press('Escape'); if (await page.locator('.video').count()) problems.push('il video non si chiude');
+  // La partita simulata è l'ultimo video: tutte le scene stanno nello schermo.
+  await page.locator('.videos button').last().click();
+  if ((await page.locator('.video h2').innerText()) !== 'Una partita intera') problems.push('la partita simulata non è l\'ultimo video');
+  for (let i = 1; i <= 16; i++) {
+    if (await page.locator('.video').evaluate((e) => e.scrollHeight > innerHeight + 1)) problems.push(`partita simulata, scena ${i}: non sta nello schermo`);
+    if (shots) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `partita-${i}.png`) }); }
+    if (i < 16) await page.getByRole('button', { name: 'Scena successiva' }).click();
+  }
+  await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 1100 });
   await page.evaluate(() => scrollTo(0, 1e6));
   await page.waitForTimeout(500);

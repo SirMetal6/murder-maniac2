@@ -1,4 +1,4 @@
-// Sfoglia la presentazione del Mastermind su TV, computer e telefono. Uso: node scripts/check-deck.cjs [cartella-immagini]
+// Sfoglia la presentazione su TV, computer e telefono. Uso: node scripts/check-deck.cjs [cartella-immagini]
 const { chromium } = require('playwright');
 const { mkdtempSync, readFileSync } = require('node:fs');
 const os = require('node:os');
@@ -10,7 +10,7 @@ const FORMATS = [[1280, 720], [1920, 1080], [3840, 2160], [844, 390], [390, 844]
 (async () => {
   const demo = path.join(mkdtempSync(path.join(os.tmpdir(), 'mm-')), 'demo.html');
   await require('./build-demo.cjs')(demo);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const problems = new Set();
   let pages = 0;
   const visit = async ([width, height, zoom]) => {
@@ -18,9 +18,8 @@ const FORMATS = [[1280, 720], [1920, 1080], [3840, 2160], [844, 390], [390, 844]
     const fail = (m) => problems.add(`${width}x${height}: ${m}`);
     page.setDefaultTimeout(8000);
     page.on('pageerror', (e) => fail(`errore ${e.message}`));
-    await page.goto(`file://${demo}#/gioco`);
-    await page.locator('.tabs').getByRole('button', { name: 'Regole' }).click();
-    await page.getByRole('button', { name: 'Presentazione', exact: true }).click();
+    await page.goto(`file://${demo}#/`);
+    await page.locator('.intro-poster').click();
     if (zoom) await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     await page.evaluate(axe);
     const next = page.getByRole('button', { name: 'Pagina successiva' });
@@ -55,9 +54,8 @@ const FORMATS = [[1280, 720], [1920, 1080], [3840, 2160], [844, 390], [390, 844]
   const moving = async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.setDefaultTimeout(8000);
-    await page.goto(`file://${demo}#/gioco`);
-    await page.locator('.tabs').getByRole('button', { name: 'Regole' }).click();
-    await page.getByRole('button', { name: 'Presentazione', exact: true }).click();
+    await page.goto(`file://${demo}#/`);
+    await page.locator('.intro-poster').click();
     await page.keyboard.press(' ');
     if (!(await page.locator('.deck-count').innerText()).startsWith('2 ')) problems.add('la barra spaziatrice non va avanti');
     await page.getByRole('button', { name: 'Schermo intero' }).click();

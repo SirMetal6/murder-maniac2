@@ -8,7 +8,8 @@ import { RankingPage } from './pages/Ranking';
 import { Home } from './pages/Home';
 import { UpdatesPage } from './pages/Updates';
 import { useMotion } from './ui/motion';
-import { setMood } from './ui/sound';
+import { Curtain } from './ui/Curtain';
+import { setMood, useEntered } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
 import { NewVersion } from './ui/version';
 
@@ -20,6 +21,7 @@ export const routeFrom = (hash: string): Route => (hash.startsWith('#/entra/') ?
 export function App() {
   const [route, setRoute] = useState<Route>(() => routeFrom(location.hash));
   const motion = useMotion();
+  const entered = useEntered();
   const [round, setRound] = useState(0);
   const [invite, setInvite] = useState(() => readInvite(location.hash));
   const main = useRef<HTMLElement>(null);
@@ -55,6 +57,8 @@ export function App() {
     if (location.hash === '#/gioco') setRound((n) => n + 1);
     else location.hash = '#/gioco';
   };
+
+  if (!entered) return <main ref={main} tabIndex={-1}><Curtain /></main>;
 
   // Chi ha già una sessione va dritto alla partita; chi non ce l'ha passa dall'ingresso.
   const page = () => {

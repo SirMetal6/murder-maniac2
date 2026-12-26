@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { GAME_VIDEOS, lasts, ROLE_VIDEOS, seconds, VIDEOS, type Video } from '../content/videos';
+import { GAME_VIDEOS, lasts, MATCH_VIDEO, ROLE_VIDEOS, seconds, VIDEOS, type Video } from '../content/videos';
 import type { RoleId } from '../content/game';
 import { isStill } from './motion';
 import { ROLE_SOUND, SCENE_SOUND } from './scores';
@@ -64,13 +64,12 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
 }
 
 /** Ogni video comincia con il suo suono; quelli dei ruoli con il motivo del ruolo. */
-const OPENING: Record<string, Draw> = { gioco: EFFECTS.knock, delitto: EFFECTS.thunder, armi: EFFECTS.glass, indagini: SCENE_SOUND.photo, tribunale: EFFECTS.gavel, intelligence: EFFECTS.signal, fantasma: SCENE_SOUND.bell, trucchi: EFFECTS.zap, punti: EFFECTS.fanfare };
+const OPENING: Record<string, Draw> = { gioco: EFFECTS.knock, delitto: EFFECTS.thunder, armi: EFFECTS.glass, indagini: SCENE_SOUND.photo, tribunale: EFFECTS.gavel, intelligence: EFFECTS.signal, fantasma: SCENE_SOUND.bell, partita: SCENE_SOUND.stab, trucchi: EFFECTS.zap, punti: EFFECTS.fanfare };
 
 export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (id: string) => void; onClose: () => void }) {
   const video = VIDEOS.find((v) => v.id === id)!;
   const steps = video.steps.map((x, i) => (i ? x : { ...x, sound: OPENING[id] ?? ROLE_SOUND[id as RoleId] }));
-  const list = GAME_VIDEOS.includes(video) ? GAME_VIDEOS : ROLE_VIDEOS;
-  const next = list[(list.indexOf(video) + 1) % list.length];
+  const next = VIDEOS[(VIDEOS.indexOf(video) + 1) % VIDEOS.length];
   return <Cinema id={id} title={video.title} steps={steps} field={video.field} light={video.light} next={{ label: `Prossimo: ${next.title}`, go: () => onChange(next.id) }} onClose={onClose} />;
 }
 
@@ -92,6 +91,10 @@ export function Videos() {
       <h2 id="i-video">I video</h2>
       <Row title="Come funziona" list={GAME_VIDEOS} onOpen={setOpen} />
       <Row title="I ruoli" list={ROLE_VIDEOS} onOpen={setOpen} />
+      <h3>Per finire</h3>
+      <button type="button" className="video-last" style={{ ['--field' as string]: MATCH_VIDEO.field }} onClick={() => setOpen(MATCH_VIDEO.id)}>
+        <span className="video-thumb" aria-hidden="true">{MATCH_VIDEO.thumb}<i><Icon d={PLAY} /></i></span><span><b>{MATCH_VIDEO.title}</b><small>Cinque amici, un Maniac: la simulazione dall’inizio alla fine. {Math.round(seconds(MATCH_VIDEO) / 60)} minuti</small></span>
+      </button>
       {open && <VideoPlayer id={open} onChange={setOpen} onClose={() => setOpen(null)} />}
     </section>
   );

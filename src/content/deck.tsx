@@ -31,10 +31,10 @@ const Rules = ({ from }: { from: number }) => (
   <ul className="deck-cards is-rules">{(Object.keys(INTEL) as IntelId[]).slice(from, from + 6).map((id, i) => <li key={id} style={{ ['--n' as string]: i * 2 }}><IntelArt id={id} /><div><h3>{INTEL[id].name}</h3><p>{INTEL[id].text}</p></div></li>)}</ul>
 );
 /** Al buio si vedono solo i sorrisi. */
-const Eyes = () => <div className="deck-row is-eyes" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <div key={i} style={{ ['--n' as string]: i * 4 }}><Figure id="maniac" /></div>)}</div>;
-const Row = ({ ids }: { ids: RoleId[] }) => <div className="deck-row" aria-hidden="true">{ids.map((id, i) => <div key={id} style={{ ['--n' as string]: i }}><Figure id={id} /></div>)}</div>;
+const Eyes = () => <span className="deck-row is-eyes" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <span key={i} style={{ ['--n' as string]: i * 4 }}><Figure id="maniac" /></span>)}</span>;
+export const Row = ({ ids }: { ids: RoleId[] }) => <span className="deck-row" aria-hidden="true">{ids.map((id, i) => <span key={id} style={{ ['--n' as string]: i }}><Figure id={id} /></span>)}</span>;
 
-/** La presentazione che il Mastermind mostra a tutti prima di giocare. I numeri devono restare quelli del motore di gioco. */
+/** La presentazione completa del gioco, per tutti: è il regolamento. I numeri devono restare quelli del motore di gioco. */
 export const DECK: Slide[] = [
   { chapter: 'Inizio', title: 'Murder Maniac', field: 'var(--red)', light: true, sound: SCENE_SOUND.stab, wide: <><div aria-hidden="true"><Wordmark /></div><p className="deck-big">Uno di voi è l’assassino.</p><Row ids={['spia', 'sceriffo', 'giullare', 'maniac', 'medico', 'celebrita', 'giudice']} /></> },
 
@@ -46,9 +46,9 @@ export const DECK: Slide[] = [
   { chapter: 'Il delitto', title: 'Prima regola: da soli', field: 'var(--red)', light: true, sound: EFFECTS.thunder, art: <Alone />, points: ['Un Maniac può colpire solo se è solo con la vittima.', 'Se un altro giocatore vivo vede, il delitto fallisce.', 'Chi si muove in gruppo rischia meno. Chi resta indietro, molto di più.'] },
   { chapter: 'Il delitto', title: 'Le armi sono finte', field: 'var(--role-superstite)', art: <Weapons />, points: ['Contatto: un segno lavabile sulla pelle.', 'Distanza: un colpo leggero da lontano, all’aperto.', 'Veleno: qualcosa di innocuo nel bicchiere. Attenti ad allergie e diete.', 'Sono esempi: va bene ogni oggetto che non fa male e non rovina niente.'] },
   { chapter: 'Il delitto', title: 'Il colpo', field: 'var(--role-maniac)', light: true, art: <Ambush say="Sei fuori." weapon={1} />, points: ['Il Maniac colpisce per finta e lo dice sottovoce.', 'La vittima fa finta di niente, finché non esce la notizia.', 'Poi il Maniac segnala tutto dal suo fascicolo: arma, ora e luogo.'] },
-  { chapter: 'Il delitto', title: 'Il Mastermind controlla', field: 'var(--role-giudice)', art: <Report />, points: ['Legge la segnalazione e decide se il delitto è valido.', 'Il bollettino esce dopo un po’, di solito tra 15 e 30 minuti.', 'Così nessuno sa di preciso quando è successo.'] },
+  { chapter: 'Il delitto', title: 'Il Mastermind controlla', field: 'var(--role-giudice)', art: <Report />, points: ['Legge la segnalazione e decide se il delitto è valido. Può imporre 24 ore di pausa tra i delitti.', 'Il bollettino esce dopo un po’, di solito tra 15 e 30 minuti.', 'Così nessuno sa di preciso quando è successo.'] },
   { chapter: 'Il delitto', title: 'Il bollettino', field: 'var(--role-spia)', art: <News />, points: ['Arriva a tutti nello stesso momento.', 'Dice chi è morto, con che arma e a che ora.', 'Il luogo di solito resta nascosto: scoprirlo tocca a voi.'] },
-  { chapter: 'Il delitto', title: 'Chi muore resta', field: 'var(--role-celebrita)', sound: SCENE_SOUND.bell, art: <Ghost />, points: ['Diventi un fantasma: segui la partita, ma non parli e non dai indizi.', 'Puoi scommettere una volta sola su chi è un Maniac.', 'Se la tua fazione vince, vinci anche tu.'] },
+  { chapter: 'Il delitto', title: 'Chi muore resta', field: 'var(--role-celebrita)', sound: SCENE_SOUND.bell, art: <Ghost />, points: ['Diventi un fantasma: segui la partita, ma non parli e non dai indizi.', 'Puoi scommettere una volta sola su chi è un Maniac, ma non su chi ti ha colpito.', 'Se la tua fazione vince, vinci anche tu.'] },
   { chapter: 'Il delitto', title: 'I trucchi dei Maniac', field: 'var(--role-ventriloquo)', light: true, sound: SCENE_SOUND.blackout, art: <Tricks />, points: ['Blackout: 30 minuti senza chat e senza richieste. Una volta per partita.', 'Occultamento: arma, ora e luogo di un delitto spariscono. Una volta per partita.', 'Spaventi: finti avvisi sul telefono. Fanno paura e basta.'] },
 
   { chapter: 'L’indagine', title: 'Caccia alla bugia', field: 'var(--role-spia)', sound: SCENE_SOUND.photo, art: <Lies />, points: ['Parti dall’ora del delitto: chi era con chi?', 'Fai domande, confronta le risposte, cerca chi si contraddice.', 'Mentire è permesso. Farsi scoprire è un problema tuo.'] },

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { POINTS } from '../../supabase/functions/_shared/ranking.ts';
 import { PowerArt } from '../ui/PowerArt';
 import { Gavel, IntelArt } from '../ui/Scenes';
-import { Friends, Ghost, Help, Points, Report, Sides, Tricks, Weapons } from '../ui/StoryArt';
+import { Alone, Court, Friends, Ghost, Help, Lies, News, Points, Powers, Referee, Report, Secret, Sides, Tricks, Weapons, Winners } from '../ui/StoryArt';
 import { Ambush, Clock, Crowd, Hero, Phone, Pick, Prop, Talk, Two, Votes, Win } from '../ui/VideoArt';
 import { Figure } from '../ui/Figure';
 import { ROLES, type RoleId } from './game';
@@ -208,4 +208,25 @@ export const ROLE_VIDEOS: Video[] = ROLES.map((r) => ({
   id: r.id, title: r.name, field: `var(--role-${r.id})`, light: r.faction === 'maniac', thumb: <Figure id={r.id} />,
   steps: [s(`${r.name}. ${r.power}.`, <Hero id={r.id} tag={SIDE[r.faction]} />), ...POWERS[r.id], ALONE[r.id] ?? (r.faction === 'maniac' ? gang(r.id) : town(r.id))],
 }));
-export const VIDEOS = [...GAME_VIDEOS, ...ROLE_VIDEOS];
+/** L'ultimo: una partita simulata, dall'inizio alla fine, sempre con le stesse persone. */
+export const MATCH_VIDEO: Video = {
+  id: 'partita', title: 'Una partita intera', field: 'var(--role-sceriffo)', thumb: <Figure id="maniac" />, steps: [
+    s('Ada, Bruno, Carla, Dino ed Elsa passano il weekend insieme. E giocano.', <Friends />),
+    s('A Bruno tocca il Maniac: è lui l’assassino, e nessun altro lo sa.', <Secret />),
+    s('Ada, Carla e Dino sono Superstiti e devono scoprirlo. Elsa è Neutrale, gioca da sola.', <Sides />),
+    s('Il sesto amico è il Mastermind: sa tutto, fa da arbitro e non sta con nessuno.', <Referee />),
+    s('Carla è con Dino: troppo rischioso. Poi Dino esce, e Bruno si avvicina.', <Alone />),
+    s('Deve scegliere come colpire. Prende un rossetto e le segna il polso.', <Weapons />),
+    s('Carla fa finta di niente. Bruno avvisa di nascosto il Mastermind.', <Report />),
+    s('Mezz’ora dopo i telefoni suonano: hanno ucciso Carla. Dove, non si sa.', <News />),
+    s('Bruno ha altri due trucchi: spegnere la città e far sparire le prove.', <Tricks />),
+    s('Carla sa chi è stato, ma ora è un fantasma e non può dirlo.', <Ghost />),
+    s('Partono le domande. Bruno dice che era con Dino, e Dino lo smentisce.', <Lies />),
+    s('Ada è la Portinaia: teneva d’occhio Bruno, e scopre che ha segnalato un delitto.', <Powers />),
+    s('Chiedono aiuto all’Intelligence: da ora il voto è pubblico.', <Help />),
+    s('Si va in Tribunale. Tre voti contro Bruno, uno contro Dino: Bruno è fuori.', <Court />),
+    s('Era l’unico Maniac: vincono i Superstiti. Vince anche Carla, da fantasma.', <Winners />),
+    s('Ada porta a casa cinque punti. Alla prossima partita si cambia ruolo.', <Points />),
+  ],
+};
+export const VIDEOS = [...GAME_VIDEOS, ...ROLE_VIDEOS, MATCH_VIDEO];

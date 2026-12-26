@@ -9,7 +9,7 @@ const problems = [];
 (async () => {
   const demo = path.join(mkdtempSync(path.join(os.tmpdir(), 'mm-')), 'demo.html');
   await require('./build-demo.cjs')(demo);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Rome', locale: 'it' });
   page.setDefaultTimeout(6000);
   page.on('pageerror', (e) => problems.push(`errore: ${e.message}`));

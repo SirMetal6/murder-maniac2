@@ -9,7 +9,7 @@ import { read, write } from './storage';
 
 // Prova senza server: la partita vive su questo telefono e si può guardare con gli occhi di chiunque.
 const KEY = 'mm-demo-5';
-const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hugo', 'Irma', 'Leo', 'Mina', 'Nico', 'Olga', 'Pino', 'Rita', 'Siro', 'Tina', 'Ugo', 'Vera', 'Zeno', 'Alba'];
+const NAMES = ['Ada', 'Bruno', 'Carla', 'Dino', 'Elsa', 'Fabio', 'Gaia', 'Hans', 'Irma', 'Leo', 'Mina', 'Nico', 'Olga', 'Pino', 'Rita', 'Siro', 'Tina', 'Ugo', 'Vera', 'Zeno', 'Alba'];
 // Un personaggio per ruolo e due Maniac, così si prova tutto.
 const COUNTS = Object.fromEntries(ROLE_IDS.map((id) => [id, id === 'maniac' ? 2 : 1]));
 type Person = { name: string; token: string };
@@ -24,8 +24,8 @@ const past = (): Match[] => {
   const day = (n: number) => Date.now() - n * DAY;
   return [
     { id: 'p1', start: day(40), end: day(34), winner: 'superstiti', crimes: 3, players: cards('Gaia,sceriffo,1,1,0,1,1 Ada,spia,1,1,0,2,0 Bruno,maniac,0,0,3,0,0 Carla,giudice,1,0,0,1,0 Dino,superstite,1,0,0,0,0 Elsa,sindaco,1,1,0,1,0') },
-    { id: 'p2', start: day(25), end: day(21), winner: 'maniac', crimes: 4, players: cards('Ada,maniac,1,1,4,0,0 Bruno,spia,0,0,0,1,0 Gaia,superstite,0,1,0,1,0 Hugo,sceriffo,0,0,0,0,0 Fabio,giudice,0,0,0,0,0 Elsa,celebrita,0,0,0,0,0') },
-    { id: 'p3', start: day(12), end: day(6), winner: 'superstiti', crimes: 2, players: cards('Gaia,giudice,1,1,0,2,0 Carla,maniac,0,0,2,0,0 Ada,superstite,1,0,0,1,0 Hugo,spia,1,1,0,1,0 Dino,sindaco,1,1,0,2,0 Fabio,superstite,1,0,0,0,0') },
+    { id: 'p2', start: day(25), end: day(21), winner: 'maniac', crimes: 4, players: cards('Ada,maniac,1,1,4,0,0 Bruno,spia,0,0,0,1,0 Gaia,superstite,0,1,0,1,0 Hans,sceriffo,0,0,0,0,0 Fabio,giudice,0,0,0,0,0 Elsa,celebrita,0,0,0,0,0') },
+    { id: 'p3', start: day(12), end: day(6), winner: 'superstiti', crimes: 2, players: cards('Gaia,giudice,1,1,0,2,0 Carla,maniac,0,0,2,0,0 Ada,superstite,1,0,0,1,0 Hans,spia,1,1,0,1,0 Dino,sindaco,1,1,0,2,0 Fabio,superstite,1,0,0,0,0') },
   ];
 };
 

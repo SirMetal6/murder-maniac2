@@ -254,4 +254,5 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Film:** `story()` sul server racconta la partita finita; `FilmArt.tsx` la disegna.
 - **Ricomincia:** stessi giocatori, ruoli rimescolati, stessa durata; a partita in corso si riscrive il nome per conferma.
 - **Intelligence:** dodici regole. Silenzio Radio dura 6 ore, Cessate il Fuoco 12, Rinascita dello Spettro 24; le altre fino alla successiva.
-- **Presentazione:** solo dal Mastermind (`src/content/deck.tsx`, `src/ui/Deck.tsx`). Tutta vettoriale e in em, uguale da 720p al 4K; in verticale diventa una colonna. Non dice niente della partita in corso.
+- **Apertura:** i browser vietano l'audio prima di un tocco, quindi la prima cosa è una copertina con "Entra" (`src/ui/Curtain.tsx`): quel tocco fa partire musica e pagina. Non compare a suoni spenti né dove l'audio parte da solo. Sostituisce la busta "È successo qualcosa".
+- **Presentazione:** è il regolamento, per tutti: in home e nel Tutorial, e proposta al Mastermind mentre prepara la partita (`src/content/deck.tsx`, `src/ui/Deck.tsx`). Sostituisce quella a 16 scene, che ora è l'ultimo video (`MATCH_VIDEO`). Tutta vettoriale e in em, uguale da 720p al 4K; in verticale diventa una colonna. Non dice niente della partita in corso.

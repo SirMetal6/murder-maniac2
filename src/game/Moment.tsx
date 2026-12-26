@@ -93,25 +93,6 @@ const BUZZ: Record<Moment['kind'], number[]> = { crime: [0, 500, 60, 790, 60, 64
 const KICKER = { crime: 'Hanno ucciso', shot: 'Lo Sceriffo ha colpito', verdict: 'Il Tribunale condanna' };
 const AFTER = { crime: 'Uno di voi sa già com’è andata.', shot: 'Un solo sparo, davanti a tutti.', verdict: 'Era davvero il Maniac?' };
 
-/** Aprendo l'app i telefoni non fanno suonare niente prima di un tocco: la busta resta chiusa finché non arriva. Non dice cosa è successo. */
-export function Knock({ onOpen }: { onOpen: () => void }) {
-  const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    box.current!.showModal();
-    box.current!.focus();
-  }, []);
-  return (
-    <dialog ref={box} tabIndex={-1} className="event by-knock" aria-labelledby="knock-title" onCancel={(e) => { e.preventDefault(); onOpen(); }}>
-      <div className="show-text">
-        <p className="kicker">Mentre non c’eri</p>
-        <h2 id="knock-title" style={{ ['--len' as string]: 8 }}>È successo qualcosa</h2>
-        <button type="button" className="btn btn-red" onClick={onOpen}>Guarda</button>
-      </div>
-      <div className="event-art" aria-hidden="true"><Figure id="maniac" /></div>
-    </dialog>
-  );
-}
-
 export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: Moment; canVote: boolean; onDone: () => void; onCourt: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   const [skip, setSkip] = useState(false);

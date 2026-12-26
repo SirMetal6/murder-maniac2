@@ -1,7 +1,7 @@
 import type { View } from '../../supabase/functions/_shared/views.ts';
 import { FACTIONS, ROLES, type Faction } from '../content/game';
 import { Figure } from '../ui/Figure';
-import { Story } from '../ui/Story';
+import { Presentation } from '../ui/Presentation';
 import { Videos } from '../ui/Videos';
 import { Sheet } from './Sheet';
 
@@ -35,7 +35,7 @@ export function RolesSheet({ view, onClose }: { view: View; onClose: () => void 
 
 export const GuideSheet = ({ onClose }: { onClose: () => void }) => (
   <Sheet title="Tutorial" onClose={onClose}>
-    <Story />
+    <Presentation />
     <Videos />
   </Sheet>
 );
