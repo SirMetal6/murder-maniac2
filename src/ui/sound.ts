@@ -1,12 +1,12 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { read, write } from '../storage';
 import { startMusic, stopMusic, type Mood } from './music';
 
-export type Effect = 'shot' | 'gavel' | 'thunder' | 'knock' | 'glass' | 'ring' | 'beat' | 'whisper' | 'zap' | 'reveal' | 'signal' | 'fanfare';
+export type Effect = 'shot' | 'gavel' | 'thunder' | 'knock' | 'glass' | 'ring' | 'beat' | 'whisper' | 'zap' | 'signal' | 'fanfare';
 /** Suoni piccoli: pulsanti e pezzi delle scene. Niente vibrazione. */
 export type Tick = 'tap' | 'tab' | 'back' | 'send' | 'pop' | 'stamp' | 'hit' | 'whoosh' | 'clank' | 'stab' | 'flip';
 type Key = 'mm-sound' | 'mm-buzz' | 'mm-music';
-const PATTERN: Record<Effect, number[]> = { shot: [220], gavel: [90, 110, 90], thunder: [60, 60, 400], knock: [60, 120, 60, 120, 60], glass: [40, 30, 90], ring: [300, 200, 300], beat: [70, 90, 110, 500, 70, 90, 110], whisper: [30, 40, 30], zap: [40, 30, 40, 30, 180], reveal: [40, 700, 40, 500, 160], signal: [40, 60, 40], fanfare: [60, 60, 60, 60, 200] };
+const PATTERN: Record<Effect, number[]> = { shot: [220], gavel: [90, 110, 90], thunder: [60, 60, 400], knock: [60, 120, 60, 120, 60], glass: [40, 30, 90], ring: [300, 200, 300], beat: [70, 90, 110, 500, 70, 90, 110], whisper: [30, 40, 30], zap: [40, 30, 40, 30, 180], signal: [40, 60, 40], fanfare: [60, 60, 60, 60, 200] };
 const isOn = (k: Key) => read(k) !== 'off';
 
 let ctx: AudioContext | null = null;
@@ -39,7 +39,14 @@ const wake = () => {
     effects.connect(all);
     band.connect(all);
     all.connect(ctx.destination);
-    ctx.onstatechange = refresh;
+    ctx.onstatechange = () => {
+      refresh();
+      if (ready() && queued) {
+        if (Date.now() - queued.at < 1500) queued.run();
+        queued = null;
+      }
+      listeners.forEach((f) => f());
+    };
   }
   if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   refresh();
@@ -102,7 +109,7 @@ export function tone(c: BaseAudioContext, out: AudioNode, at: number, length: nu
   osc.start(at);
   osc.stop(at + length);
 }
-type Draw = (c: BaseAudioContext, o: AudioNode, t: number) => void;
+export type Draw = (c: BaseAudioContext, o: AudioNode, t: number) => void;
 const thump = (c: BaseAudioContext, o: AudioNode, at: number, gain: number) => {
   tone(c, o, at, 0.16, 170, 55, gain);
   burst(c, o, at, 0.05, 'lowpass', 1800, 300, gain * 0.7);
@@ -117,14 +124,6 @@ export const EFFECTS: Record<Effect, Draw> = {
   beat: (c, o, t) => [0, 0.22, 1, 1.22].forEach((d) => tone(c, o, t + d, 0.2, 75, 40, 0.7)),
   zap: (c, o, t) => { [0, 0.09, 0.2].forEach((d) => burst(c, o, t + d, 0.07, 'highpass', 5000, 2200, 0.35)); tone(c, o, t, 0.9, 110, 38, 0.3, 'sawtooth'); },
   whisper: (c, o, t) => burst(c, o, t, 1.2, 'bandpass', 2600, 900, 0.16, 0.5),
-  // La stessa per ogni ruolo: chi ascolta non deve capire niente.
-  reveal: (c, o, t) => {
-    burst(c, o, t + 0.1, 0.3, 'bandpass', 900, 5200, 0.3, 0.12);
-    [0.5, 0.72, 1.15, 1.37].forEach((d) => tone(c, o, t + d, 0.18, 78, 42, 0.6));
-    burst(c, o, t + 1.2, 0.6, 'bandpass', 400, 3600, 0.22, 0.5);
-    [220, 329.6, 440, 493.9, 659.3].forEach((f, i) => tone(c, o, t + 1.8 + i * 0.05, 1.5, f, f, 0.1, 'triangle'));
-    tone(c, o, t + 1.8, 0.5, 110, 52, 0.5);
-  },
   signal: (c, o, t) => [880, 1318.5, 880, 1760].forEach((f, i) => tone(c, o, t + i * 0.13, 0.12, f, f, 0.12, 'square')),
   fanfare: (c, o, t) => ([[0, 440], [0.16, 554.4], [0.32, 659.3], [0.52, 880]] as const).forEach(([d, f]) => { tone(c, o, t + d, d > 0.5 ? 1.1 : 0.22, f, f, 0.16, 'triangle'); tone(c, o, t + d, d > 0.5 ? 1.1 : 0.22, f / 2, f / 2, 0.12, 'sawtooth'); }),
 };
@@ -143,15 +142,41 @@ export const TICKS: Record<Tick, Draw> = {
 };
 
 const ready = () => isOn('mm-sound') && ctx?.state === 'running' && document.visibilityState === 'visible';
-export function play(effect: Effect) {
-  if (isOn('mm-buzz')) navigator.vibrate?.(PATTERN[effect]);
-  if (!ready()) return;
-  const t = ctx!.currentTime + 0.02;
-  // La musica si fa da parte durante le scene.
-  band.gain.cancelScheduledValues(t);
-  band.gain.setTargetAtTime(0.15, t, 0.08);
-  band.gain.setTargetAtTime(1, t + 3, 0.8);
-  EFFECTS[effect](ctx!, effects, t);
+let queued: { at: number; run: () => void } | null = null;
+/** Chi l'ha chiesto può fermarlo: scena saltata, scena chiusa. */
+export function play(effect: Effect | Draw, buzz: number[] | undefined = typeof effect === 'string' ? PATTERN[effect] : undefined): () => void {
+  if (buzz && isOn('mm-buzz')) navigator.vibrate?.(buzz);
+  let out: GainNode | null = null;
+  const run = () => {
+    const t = ctx!.currentTime + 0.02;
+    // La musica si fa da parte durante le scene.
+    band.gain.cancelScheduledValues(t);
+    band.gain.setTargetAtTime(0.15, t, 0.08);
+    band.gain.setTargetAtTime(1, t + 3.5, 0.8);
+    out = ctx!.createGain();
+    out.connect(effects);
+    (typeof effect === 'string' ? EFFECTS[effect] : effect)(ctx!, out, t);
+  };
+  // Il primo tocco sveglia l'audio, ma ci mette un attimo.
+  const mine = { at: Date.now(), run };
+  if (ready()) run();
+  else if (isOn('mm-sound')) queued = mine;
+  return () => {
+    if (queued === mine) queued = null;
+    const old = out;
+    if (!old) return;
+    old.gain.setTargetAtTime(0, old.context.currentTime, 0.04);
+    setTimeout(() => old.disconnect(), 400);
+  };
+}
+/** Falso finché il telefono non lascia suonare: serve un tocco. Senza suoni non c'è niente da aspettare. */
+const canHear = () => !isOn('mm-sound') || !('AudioContext' in window) || ctx?.state === 'running';
+/** Da vero non torna più falso. */
+export function useAwake(): [boolean, () => void] {
+  const awake = useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, canHear);
+  const [open, setOpen] = useState(awake);
+  if (awake && !open) setOpen(true);
+  return [open || awake, () => setOpen(true)];
 }
 let lastTick = 0;
 export function tick(kind: Tick) {

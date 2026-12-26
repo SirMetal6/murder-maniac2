@@ -2,6 +2,8 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { FACTIONS, ROLES, type RoleId } from '../content/game';
 import { GUIDE } from '../content/guide';
 import { Figure } from '../ui/Figure';
+import { isStill } from '../ui/motion';
+import { revealSound, ROLE_SOUND } from '../ui/scores';
 import { play } from '../ui/sound';
 
 /** Lunghezza della parola più lunga: i titoli si stringono quanto basta per farla stare. */
@@ -20,8 +22,12 @@ export function Reveal({ role: id, onDone }: { role: RoleId; onDone: () => void 
   const [skip, setSkip] = useState(false);
   const role = ROLES.find((r) => r.id === id)!;
   useEffect(() => {
-    box.current!.showModal();
-    play('reveal');
+    if (!box.current!.open) box.current!.showModal();
+    // Senza animazioni, o saltandole, si arriva subito al motivo del ruolo.
+    const stop = play(skip || isStill() ? ROLE_SOUND[id] : revealSound(id), skip ? undefined : [40, 700, 40, 500, 160]);
+    return stop;
+  }, [skip]);
+  useEffect(() => {
     // Chi cambia app non lascia il ruolo in vista.
     const hide = () => document.visibilityState === 'hidden' && onDone();
     document.addEventListener('visibilitychange', hide);

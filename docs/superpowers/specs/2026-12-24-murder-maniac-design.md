@@ -249,7 +249,7 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Chat con il Mastermind:** una per giocatore (`to: 'master'`), fuori dal gioco. Funziona sempre: da fantasmi, in pausa, durante il Blackout, a chat chiusa. La leggono solo loro due.
 - **Reazioni:** tre pronte più una sola emoji a scelta; il server rifiuta qualsiasi testo.
 - **Ruoli:** ovunque si elencano è scritto che li sceglie il Mastermind d'accordo con i giocatori.
-- **Suoni:** tutto sintetizzato, nessun file. Tema in La minore (`src/ui/music.ts`): intero sul sito, a pezzi in partita, uguale per ogni ruolo perché chi ascolta non capisca niente. I pezzi delle scene suonano quando parte la loro animazione (`SCENE` in `sound.ts`). Tace con l'app nascosta.
+- **Suoni:** tutto sintetizzato, nessun file. Tema in La minore (`src/ui/music.ts`): intero sul sito, a pezzi in partita, uguale per ogni ruolo. La scoperta del ruolo finisce invece con il motivo del ruolo (`src/ui/scores.ts`), come richiesto: chi è vicino può riconoscerlo. All'apertura i telefoni bloccano l'audio, quindi una scena arretrata aspetta un tocco (`Knock`); con i suoni spenti parte subito. I pezzi delle scene suonano quando parte la loro animazione (`SCENE` in `sound.ts`). Tace con l'app nascosta.
 - **Copertina:** scenette casuali (dialogo, delitto, accusa, cambio) solo se si vede e con le animazioni accese.
 - **Film:** `story()` sul server racconta la partita finita; `FilmArt.tsx` la disegna.
 - **Ricomincia:** stessi giocatori, ruoli rimescolati, stessa durata; a partita in corso si riscrive il nome per conferma.

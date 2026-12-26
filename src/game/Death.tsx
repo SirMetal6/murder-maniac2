@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { RoleId } from '../content/game';
 import { Figure } from '../ui/Figure';
 import { Bang, Gavel } from '../ui/Scenes';
+import { SCENE_SOUND } from '../ui/scores';
 import { play as sound } from '../ui/sound';
 import { Letters, longest } from './Reveal';
 
@@ -16,7 +17,7 @@ const LAST_WORDS: Record<Cause, string> = {
 /** Tre finali diversi: la lama al buio, il martello del Tribunale, lo sparo. */
 export function Death({ name, role, cause, onWatch }: { name: string; role: RoleId; cause: Cause; onWatch: () => void }) {
   const [play, setPlay] = useState(true);
-  useEffect(() => sound(cause === 'shot' ? 'shot' : cause === 'verdict' ? 'gavel' : 'thunder'), []);
+  useEffect(() => (play ? sound(SCENE_SOUND[cause === 'crime' ? 'stab' : cause === 'other' ? 'bell' : cause], cause === 'crime' ? [0, 1950, 120, 80, 300] : [0, 700, 200]) : undefined), [play]);
   return (
     <section className={`moment dead-screen by-${cause}${play ? ' play' : ''}`}>
       <div className="show-text">

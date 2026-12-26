@@ -3,6 +3,8 @@ import type { Fake, RoleId } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { ROLES } from '../content/game';
 import { Bond, Coffin, Cut, Forged, Gazette, Guard, Objection, Peephole, Pour, Puppet, Snapshot, Triumph, Wanted } from '../ui/ActArt';
+import { ROLE_SOUND, SCENE_SOUND } from '../ui/scores';
+import { EFFECTS, play } from '../ui/sound';
 import { Letters, longest } from './Reveal';
 import type { Seen } from './seen';
 import type { SiteAction } from './useGame';
@@ -81,6 +83,7 @@ export function ActScene({ show: s, view, onDone }: { show: Show; view: PlayerVi
   })();
   const color = s.kind === 'win' ? s.role : COLOR[s.kind];
   const light = ROLES.find((r) => r.id === color)!.faction === 'maniac';
+  useEffect(() => (skip ? undefined : play(s.kind === 'win' ? EFFECTS.fanfare : s.kind === 'sabotage' ? SCENE_SOUND.jam : s.kind === 'defend' ? SCENE_SOUND.defense : s.kind === 'moved' ? EFFECTS.knock : ROLE_SOUND[color])), [skip]);
   return (
     <dialog ref={box} tabIndex={-1} className={`event play act is-${s.kind}${light ? ' light' : ''}${skip ? ' skip' : ''}`} style={{ ['--field' as string]: `var(--role-${color})` }} aria-labelledby="act-title" onCancel={(e) => { e.preventDefault(); onDone(); }}>
       <div className="show-text">

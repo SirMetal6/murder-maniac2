@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { GAME_VIDEOS, lasts, ROLE_VIDEOS, seconds, VIDEOS, type Video } from '../content/videos';
+import type { RoleId } from '../content/game';
 import { isStill } from './motion';
-import { play, type Effect } from './sound';
+import { ROLE_SOUND, SCENE_SOUND } from './scores';
+import { EFFECTS, play, type Draw, type Effect } from './sound';
 
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d={d} /></svg>;
 const PLAY = 'M7 4l13 8-13 8z', PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z', AGAIN = 'M12 5V1L6 6.500 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z';
 
 /** Una scena: disegno, frase e, se serve, un colore suo. */
-export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; sound?: Effect };
+export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; sound?: Effect | Draw };
 
 /** Un video a tutto schermo. Il tempo lo tiene la barra in alto: se si ferma lei, si ferma tutto. Con le animazioni spente si va avanti a mano. */
 export function Cinema({ id, title, steps, field, light, next, onClose }: { id: string; title: string; steps: Step[]; field?: string; light?: boolean; /** Il pulsante in fondo. */ next: { label: string; go: () => void }; onClose: () => void }) {
@@ -37,7 +39,7 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
 
   const step = steps[at];
   useEffect(() => {
-    if (step.sound) play(step.sound);
+    if (step.sound) return play(step.sound);
   }, [take]);
   const pale = step.light ?? (step.field ? false : light);
   return (
@@ -61,11 +63,15 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
   );
 }
 
+/** Ogni video comincia con il suo suono; quelli dei ruoli con il motivo del ruolo. */
+const OPENING: Record<string, Draw> = { gioco: EFFECTS.knock, delitto: EFFECTS.thunder, armi: EFFECTS.glass, indagini: SCENE_SOUND.photo, tribunale: EFFECTS.gavel, intelligence: EFFECTS.signal, fantasma: SCENE_SOUND.bell, trucchi: EFFECTS.zap, punti: EFFECTS.fanfare };
+
 export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (id: string) => void; onClose: () => void }) {
   const video = VIDEOS.find((v) => v.id === id)!;
+  const steps = video.steps.map((x, i) => (i ? x : { ...x, sound: OPENING[id] ?? ROLE_SOUND[id as RoleId] }));
   const list = GAME_VIDEOS.includes(video) ? GAME_VIDEOS : ROLE_VIDEOS;
   const next = list[(list.indexOf(video) + 1) % list.length];
-  return <Cinema id={id} title={video.title} steps={video.steps} field={video.field} light={video.light} next={{ label: `Prossimo: ${next.title}`, go: () => onChange(next.id) }} onClose={onClose} />;
+  return <Cinema id={id} title={video.title} steps={steps} field={video.field} light={video.light} next={{ label: `Prossimo: ${next.title}`, go: () => onChange(next.id) }} onClose={onClose} />;
 }
 
 const Row = ({ title, list, onOpen }: { title: string; list: Video[]; onOpen: (id: string) => void }) => (

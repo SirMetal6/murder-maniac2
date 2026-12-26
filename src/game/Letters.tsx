@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Letter } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
+import { SCENE_SOUND } from '../ui/scores';
+import { play } from '../ui/sound';
 import { photoSource } from './client';
 import { Panel, when } from './ui';
 
@@ -32,6 +34,7 @@ export function LetterScene({ letter, onDone }: { letter: Letter; onDone: () => 
   useEffect(() => {
     box.current!.showModal();
     box.current!.focus();
+    return play(SCENE_SOUND.photo);
   }, []);
   return (
     <dialog ref={box} tabIndex={-1} className="clue-scene" aria-labelledby="clue-title" onCancel={(e) => { e.preventDefault(); onDone(); }}>

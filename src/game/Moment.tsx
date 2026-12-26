@@ -5,7 +5,8 @@ import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { Bang, Chalk, Gavel, Hall, IntelArt, Radar, Skyline, Suspect, Tape } from '../ui/Scenes';
 import { Cut, Dizzy, Objection, Will } from '../ui/ActArt';
 import { Figure } from '../ui/Figure';
-import { play, type Effect } from '../ui/sound';
+import { intelSound, SCENE_SOUND } from '../ui/scores';
+import { play } from '../ui/sound';
 import { Letters, longest } from './Reveal';
 import type { Seen } from './seen';
 import { when } from './ui';
@@ -87,9 +88,29 @@ const note = (m: Exclude<Moment, Dead>): [string, string, string] => {
     case 'court': return ['In piedi!', 'Il Tribunale è aperto', m.openVote ? 'Il voto è palese: tutti vedranno la tua scelta.' : 'Il voto è segreto. Chi è il Maniac?'];
   }
 };
-const SOUND: Record<Moment['kind'], Effect | null> = { crime: 'thunder', shot: 'shot', verdict: 'gavel', court: 'gavel', defense: 'gavel', saved: 'beat', blackout: 'thunder', jam: 'zap', will: 'whisper', intel: 'signal' };
+const sound = (m: Moment) => (m.kind === 'intel' ? intelSound(m.id) : SCENE_SOUND[m.kind === 'saved' ? m.by : m.kind]);
+const BUZZ: Record<Moment['kind'], number[]> = { crime: [0, 500, 60, 790, 60, 640, 400], shot: [0, 620, 220], verdict: [0, 740, 110, 640, 110], court: [60, 140, 60, 140, 60], defense: [0, 500, 180], saved: [60, 500, 110, 90, 110], blackout: [0, 400, 1200], jam: [0, 760, 40, 60, 180], will: [0, 2450, 120], intel: [40, 60, 40] };
 const KICKER = { crime: 'Hanno ucciso', shot: 'Lo Sceriffo ha colpito', verdict: 'Il Tribunale condanna' };
 const AFTER = { crime: 'Uno di voi sa già com’è andata.', shot: 'Un solo sparo, davanti a tutti.', verdict: 'Era davvero il Maniac?' };
+
+/** Aprendo l'app i telefoni non fanno suonare niente prima di un tocco: la busta resta chiusa finché non arriva. Non dice cosa è successo. */
+export function Knock({ onOpen }: { onOpen: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    box.current!.showModal();
+    box.current!.focus();
+  }, []);
+  return (
+    <dialog ref={box} tabIndex={-1} className="event by-knock" aria-labelledby="knock-title" onCancel={(e) => { e.preventDefault(); onOpen(); }}>
+      <div className="show-text">
+        <p className="kicker">Mentre non c’eri</p>
+        <h2 id="knock-title" style={{ ['--len' as string]: 8 }}>È successo qualcosa</h2>
+        <button type="button" className="btn btn-red" onClick={onOpen}>Guarda</button>
+      </div>
+      <div className="event-art" aria-hidden="true"><Figure id="maniac" /></div>
+    </dialog>
+  );
+}
 
 export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: Moment; canVote: boolean; onDone: () => void; onCourt: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
@@ -97,9 +118,8 @@ export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: M
   useEffect(() => {
     box.current!.showModal();
     box.current!.focus();
-    const sound = SOUND[m.kind];
-    if (sound) play(sound);
   }, []);
+  useEffect(() => (skip ? undefined : play(sound(m), BUZZ[m.kind])), [skip]);
   const dead = isDead(m) ? m : null;
   const calm = isDead(m) ? null : note(m);
   const many = !!dead && dead.names.length > 1;
