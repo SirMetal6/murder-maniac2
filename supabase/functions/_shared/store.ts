@@ -10,7 +10,10 @@ export type Store = {
   create(state: Game): Promise<void>;
   /** Salva solo se nessun altro ha scritto nel frattempo. L'archivio cambia insieme alla partita, o per niente. */
   save(version: number, state: Game, archive?: { put?: Match; drop?: string }): Promise<boolean>;
+  /** Le partite concluse, senza il film. */
   matches(): Promise<Match[]>;
+  /** Una partita conclusa, con il suo film. */
+  match(id: string): Promise<Match | null>;
   /** Lo stesso telefono passa all'ultima sessione che lo registra. */
   addDevice(tokenHash: string, device: Device): Promise<void>;
   dropDevice(endpoint: string): Promise<void>;
@@ -61,7 +64,11 @@ export function sqlStore(query: Query): Store {
       return rows.length === 1;
     },
     async matches() {
-      return (await query('select data from murder.matches order by ended_at desc limit 500', [])).map((r) => parse(r.data) as unknown as Match);
+      return (await query("select data - 'story' as data, jsonb_exists(data, 'story') as filmed from murder.matches order by ended_at desc limit 500", [])).map((r) => ({ ...(parse(r.data) as unknown as Match), filmed: r.filmed === true }));
+    },
+    async match(id) {
+      const [row] = await query('select data from murder.matches where id = $1', [id]);
+      return row ? (parse(row.data) as unknown as Match) : null;
     },
     async addDevice(hash, d) {
       await query(
@@ -159,7 +166,8 @@ export function memoryStore(initial?: Memory, persist: (m: Memory) => void = () 
       m.sessions[hash] = s;
       done();
     },
-    matches: async () => structuredClone(m.matches),
+    matches: async () => structuredClone(m.matches).map(({ story, ...x }) => ({ ...x, filmed: !!story })),
+    match: async (id) => structuredClone(m.matches.find((x) => x.id === id) ?? null),
     addDevice: async (hash, d) => {
       m.devices[d.endpoint] = { ...d, session: hash };
       done();

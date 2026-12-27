@@ -289,6 +289,10 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await page.keyboard.press('Escape'); await film.waitFor({ state: 'detached' });
     await page.getByRole('link', { name: 'Guarda la classifica' }).click(); await see('Tutti i punti'); await page.locator('.table summary').first().click(); await page.locator('.archive summary').first().click(); await check('classifica');
     if ((await page.locator('.archive > li').count()) !== 4) problems.add('la partita finita non è in archivio');
+    // In home il film resta, anche a chi non gioca.
+    await page.goto(`file://${demo}#/`); await page.locator('.vault .reel').first().waitFor(); if ((await page.locator('.vault .reel').count()) !== 4) problems.add('in home mancano dei film');
+    await page.locator('.vault').scrollIntoViewIfNeeded(); await check('archivio'); await page.locator('.vault .reel').first().click(); const old = page.getByRole('dialog', { name: /^Video: Partita del/ }); await old.waitFor(); await check('archivio-film');
+    for (const more = old.getByRole('button', { name: 'Scena successiva' }); !(await more.isDisabled());) await more.click(); if (!(await old.locator('.video-text .sr').innerText()).startsWith('Vincono i Superstiti')) problems.add('il film in archivio non è quello giusto'); await old.getByRole('button', { name: 'Chiudi il video' }).click();
     await page.goto(`file://${demo}#/gioco`);
 
     // Nuovi codici e azzeramento.

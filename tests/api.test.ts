@@ -274,6 +274,31 @@ describe.each(stores)('server su %s', (_name, make) => {
     expect(JSON.stringify(ranking)).not.toMatch(/codeHash|notes/);
   });
 
+  test('l’archivio tiene il film delle partite concluse, e di quelle vecchie il riassunto', async () => {
+    const { master, codes } = await begin();
+    expect((await call({ type: 'archive' })).archive).toEqual([]);
+    await act(master, { type: 'crime', victim: codes[0].id, weapon: 'Rossetto', place: 'Cantina', time: now, delayMin: 0, pollute: false });
+    expect((await call({ type: 'archive' })).archive).toEqual([]); // a partita in corso non esce niente
+    await act(master, { type: 'end', winner: 'maniac' });
+    const [card] = (await call({ type: 'archive' })).archive;
+    expect(card).toMatchObject({ winner: 'maniac', crimes: 1, players: 4, short: false });
+    await act(master, { type: 'reset', confirm: 'Murder Maniac' });
+    const { film } = await call({ type: 'film', id: card.id });
+    expect(film.story.map((x: { kind: string }) => x.kind)).toEqual(expect.arrayContaining(['draw', 'cast', 'crime', 'end']));
+    expect(film.story.find((x: { kind: string }) => x.kind === 'crime')).toMatchObject({ victim: codes[0].name, place: 'Cantina' });
+    expect(film.people).toHaveLength(4);
+    expect(JSON.stringify(film)).not.toMatch(/codeHash|notes|chat"/);
+    // L'elenco della classifica resta leggero.
+    expect(JSON.stringify((await call({ type: 'ranking' })).ranking)).not.toContain('Cantina');
+    for (const id of ['boh', 7, undefined]) expect((await call({ type: 'film', id })).status).toBe(404);
+
+    const { version, state } = (await store.load())!;
+    const { story: _story, ...old } = (await store.match(card.id))!;
+    await store.save(version, state, { put: { ...old, id: 'vecchia', end: old.end - 1000 } });
+    expect((await call({ type: 'archive' })).archive.map((x: { id: string; short: boolean }) => [x.id, x.short])).toEqual([[card.id, false], ['vecchia', true]]);
+    expect((await call({ type: 'film', id: 'vecchia' })).film.story.map((x: { kind: string }) => x.kind)).toEqual(['draw', 'cast', 'numbers', 'end']);
+  });
+
   test('richieste storte ricevono un errore, non un guasto', async () => {
     const { master } = await party();
     for (const body of [null, [], { type: 'boh' }, { type: 'login' }, { type: 'act' }, { type: 'act', action: { type: 'crime' }, opId: 'z' }, { type: 'act', action: { type: 'constructor' }, opId: 'y' }]) {

@@ -1,13 +1,15 @@
 import { avatarOf, type Avatar } from './avatar.ts';
 import { nameKey } from './engine.ts';
-import { GHOST_POINTS, ghostRace } from './film.ts';
+import { GHOST_POINTS, ghostRace, story, type StoryScene } from './film.ts';
 import { FACTION, isManiac, knownRole } from './roles.ts';
 import type { Faction, Game, Player, RoleId, Side } from './types.ts';
 
 export const POINTS = { win: 3, alive: 1, kill: 1, vote: 1, hit: 2, ghosts: GHOST_POINTS };
 
 export type Card = { name: string; role: RoleId; alive: boolean; won: boolean; kills: number; votes: number; hits: number; /** Ruoli indovinati da fantasma. */ guessed?: number; points: number; /** Manca nelle partite più vecchie. */ avatar?: Avatar };
-export type Match = { id: string; start: number; end: number; winner: Side; crimes: number; players: Card[] };
+export type Match = { id: string; start: number; end: number; winner: Side; crimes: number; players: Card[]; /** Il film. Manca nelle partite più vecchie e negli elenchi, dove peserebbe. */ story?: StoryScene[]; /** Negli elenchi: il film c'è. */ filmed?: boolean };
+export type FilmCard = { id: string; end: number; winner: Side; crimes: number; players: number; /** Partita vecchia: del film resta solo il riassunto. */ short: boolean };
+export type Film = { id: string; end: number; story: StoryScene[]; people: { name: string; avatar?: Avatar }[] };
 
 /** Il riassunto di una partita conclusa. */
 export function record(g: Game): Match {
@@ -20,7 +22,25 @@ export function record(g: Game): Match {
     const points = (won ? POINTS.win : 0) + (p.alive ? POINTS.alive : 0) + kills * POINTS.kill + p.goodVotes * POINTS.vote + hits * POINTS.hit + (ghost?.points ?? 0);
     return { name: p.name, role: p.role!, alive: p.alive, won, kills, votes: p.goodVotes, hits, ...(ghost?.right ? { guessed: ghost.right } : {}), points, avatar: avatarOf(p) };
   });
-  return { id: g.matchId!, start: g.startedAt!, end: g.endedAt!, winner: g.winner!, crimes: g.kills, players: players.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'it')) };
+  return { id: g.matchId!, start: g.startedAt!, end: g.endedAt!, winner: g.winner!, crimes: g.kills, players: players.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'it')), story: story(g) };
+}
+
+/** Tutti i film, dal più recente. */
+export const archive = (matches: Match[]): FilmCard[] =>
+  matches.map((m) => ({ id: m.id, end: m.end, winner: m.winner, crimes: m.crimes, players: m.players.length, short: !m.filmed })).sort((a, b) => b.end - a.end);
+
+/** Il film di una partita. Di quelle finite prima dell'archivio si racconta solo ciò che si sa. */
+export function filmOf(m: Match): Film {
+  const cast = m.players.map((c) => ({ ...c, side: FACTION[knownRole(c.role)] }));
+  const side = (f: Faction) => cast.filter((c) => c.side === f).map((c) => c.name);
+  const items = ([['Delitti', m.crimes], ['Ancora in vita', cast.filter((c) => c.alive).length]] as [string, number][]).filter(([, n]) => n > 0);
+  const brief = (): StoryScene[] => [
+    { kind: 'draw', at: m.start, count: cast.length, sides: { superstiti: side('superstiti').length, maniac: side('maniac').length, neutrale: side('neutrale').length } },
+    { kind: 'cast', at: m.start, names: side('maniac') },
+    ...(items.length ? [{ kind: 'numbers' as const, at: m.end, items }] : []),
+    { kind: 'end', at: m.end, winner: m.winner, names: cast.filter((c) => c.won).map((c) => c.name) },
+  ];
+  return { id: m.id, end: m.end, story: m.story ?? brief(), people: m.players.map((c) => ({ name: c.name, ...(c.avatar ? { avatar: c.avatar } : {}) })) };
 }
 
 export type Row = { position: number; name: string; points: number; matches: number; wins: number; survived: number; kills: number; votes: number; role: RoleId; avatar: Avatar };

@@ -10,6 +10,7 @@ import { isStill, usePop } from '../ui/motion';
 import { VideoPlayer } from '../ui/Videos';
 import { Wordmark } from '../ui/Wordmark';
 import { UPDATES } from '../content/updates';
+import { Archive } from './Archive';
 import { UpdateCard } from './Updates';
 import { EmptyPodium, Podium, useRanking } from './Ranking';
 
@@ -114,6 +115,8 @@ export function Home() {
         <a className="btn btn-ink" href="#/classifica">Vedi la classifica</a>
         {data?.rows.length ? <Podium rows={data.rows} /> : <EmptyPodium />}
       </section>
+
+      <Archive />
 
       <section className="whatsnew" aria-labelledby="novita">
         <div className="wrap"><h2 id="novita">Aggiornamenti</h2><UpdateCard u={UPDATES[0]} level="h3" /><a className="btn btn-ink" href="#/novita">Tutti gli aggiornamenti</a></div>

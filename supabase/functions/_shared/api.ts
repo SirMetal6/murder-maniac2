@@ -1,6 +1,6 @@
 import { apply, DAY, GameError, MIN, nameKey, newGame, settle } from './engine.ts';
 import { isPushService, newKeys, validKeys, webPush, type Keys, type Send } from './push.ts';
-import { ranking, record, type Ranking } from './ranking.ts';
+import { archive as films, filmOf, ranking, record, type Film, type FilmCard, type Ranking } from './ranking.ts';
 import type { Store } from './store.ts';
 import type { Action, Actor, Ctx, Game, Notice } from './types.ts';
 import { chatSince, masterView, playerView, type View } from './views.ts';
@@ -23,7 +23,7 @@ type Options = {
 /** Dove l'app ascolta le novità: il canale dice solo "guarda", mai cosa. */
 export type Live = { url: string; key: string; topic: string };
 export type NewCode = { id: string; name: string; code: string };
-export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[]; ranking?: Ranking; pushKey?: string; timer?: boolean; live?: Live | null; photo?: string; backup?: Backup };
+export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[]; ranking?: Ranking; archive?: FilmCard[]; film?: Film; pushKey?: string; timer?: boolean; live?: Live | null; photo?: string; backup?: Backup };
 /** Copia di sicurezza: il contenuto è cifrato, perché dentro ci sono appunti e messaggi privati. */
 export type Backup = { app: 'murder-maniac'; at: number; name: string; data: string };
 
@@ -274,6 +274,11 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
       if (text.length > (body.type === 'photo' ? 700_000 : body.type === 'restore' ? 8_000_000 : 50_000)) return reply(413, { error: 'File troppo grande.' });
       if (body.type === 'login') return await login(req, body);
       if (body.type === 'ranking') return reply(200, { ranking: ranking(await store.matches(), (await current()).players) });
+      if (body.type === 'archive') return reply(200, { archive: films(await store.matches()) });
+      if (body.type === 'film') {
+        const found = typeof body.id === 'string' && (await store.match(body.id));
+        return found ? reply(200, { film: filmOf(found) }) : reply(404, { error: 'Questo film non c’è più.' });
+      }
       // Chiamata ogni minuto dal database: applica le scadenze e fa partire le notifiche.
       if (body.type === 'tick') {
         await current();

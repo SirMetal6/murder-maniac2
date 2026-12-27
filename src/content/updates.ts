@@ -13,6 +13,7 @@ export const UPDATES: Update[] = [
       'La Partita in Corso si anima da sola: il Maniac si aggira, i vostri morti riaffiorano, occhi nel buio.',
       'Persone, armi, data e ora si scelgono dentro il gioco, con le vostre facce, senza più pulsanti fuori dallo schermo.',
       'Nel Fascicolo puoi rivedere quando vuoi il video del tuo ruolo.',
+      'Archivio Partite, in home sotto la classifica: ogni partita conclusa diventa un film da rivedere.',
       'Ogni morte passa dal Mastermind, anche il colpo dello Sceriffo. Con la Legge Marziale tutti possono segnalare un delitto dalla Home.',
       'La gara dei fantasmi: chi è morto indovina i ruoli dei vivi e prende fino a 4 punti.',
     ],
