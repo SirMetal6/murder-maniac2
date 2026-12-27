@@ -14,6 +14,9 @@ export type Store = {
   matches(): Promise<Match[]>;
   /** Una partita conclusa, con il suo film. */
   match(id: string): Promise<Match | null>;
+  /** Titolo e visibilità; falso se la partita non c'è. */
+  amend(id: string, patch: { title?: string; hidden?: boolean }): Promise<boolean>;
+  dropMatch(id: string): Promise<void>;
   /** Lo stesso telefono passa all'ultima sessione che lo registra. */
   addDevice(tokenHash: string, device: Device): Promise<void>;
   dropDevice(endpoint: string): Promise<void>;
@@ -54,7 +57,8 @@ export function sqlStore(query: Query): Store {
          ), put as (
            insert into murder.matches (id, ended_at, data)
            select $3::text, $4::bigint, $5::text::jsonb from saved where $3::text is not null
-           on conflict (id) do update set ended_at = excluded.ended_at, data = excluded.data
+           on conflict (id) do update set ended_at = excluded.ended_at,
+             data = excluded.data || jsonb_strip_nulls(jsonb_build_object('title', murder.matches.data->'title', 'hidden', murder.matches.data->'hidden'))
          ), gone as (
            delete from murder.matches where id = $6::text and exists (select 1 from saved)
          )
@@ -64,11 +68,17 @@ export function sqlStore(query: Query): Store {
       return rows.length === 1;
     },
     async matches() {
-      return (await query("select data - 'story' as data, jsonb_exists(data, 'story') as filmed from murder.matches order by ended_at desc limit 500", [])).map((r) => ({ ...(parse(r.data) as unknown as Match), filmed: r.filmed === true }));
+      return (await query("select data - 'story' - 'stats' as data, jsonb_exists(data, 'story') as filmed from murder.matches order by ended_at desc limit 500", [])).map((r) => ({ ...(parse(r.data) as unknown as Match), filmed: r.filmed === true }));
     },
     async match(id) {
       const [row] = await query('select data from murder.matches where id = $1', [id]);
       return row ? (parse(row.data) as unknown as Match) : null;
+    },
+    async amend(id, patch) {
+      return (await query('update murder.matches set data = data || $2::text::jsonb where id = $1 returning id', [id, JSON.stringify(patch)])).length === 1;
+    },
+    async dropMatch(id) {
+      await query('delete from murder.matches where id = $1', [id]);
     },
     async addDevice(hash, d) {
       await query(
@@ -147,8 +157,9 @@ export function memoryStore(initial?: Memory, persist: (m: Memory) => void = () 
     },
     save: async (version, state, { put, drop } = {}) => {
       if (m.game?.version !== version) return false;
+      const old = put && m.matches.find((x) => x.id === put.id);
       if (put || drop) m.matches = m.matches.filter((x) => x.id !== (put?.id ?? drop));
-      if (put) m.matches.push(structuredClone(put));
+      if (put) m.matches.push({ ...structuredClone(put), ...(old?.title !== undefined ? { title: old.title } : {}), ...(old?.hidden !== undefined ? { hidden: old.hidden } : {}) });
       m.game = { version: version + 1, state: structuredClone(state) };
       done();
       return true;
@@ -166,8 +177,18 @@ export function memoryStore(initial?: Memory, persist: (m: Memory) => void = () 
       m.sessions[hash] = s;
       done();
     },
-    matches: async () => structuredClone(m.matches).map(({ story, ...x }) => ({ ...x, filmed: !!story })),
+    matches: async () => structuredClone(m.matches).map(({ story, stats: _stats, ...x }) => ({ ...x, filmed: !!story })),
     match: async (id) => structuredClone(m.matches.find((x) => x.id === id) ?? null),
+    amend: async (id, patch) => {
+      const found = m.matches.find((x) => x.id === id);
+      if (found) Object.assign(found, patch);
+      done();
+      return !!found;
+    },
+    dropMatch: async (id) => {
+      m.matches = m.matches.filter((x) => x.id !== id);
+      done();
+    },
     addDevice: async (hash, d) => {
       m.devices[d.endpoint] = { ...d, session: hash };
       done();

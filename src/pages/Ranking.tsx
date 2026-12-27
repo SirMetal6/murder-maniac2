@@ -98,7 +98,7 @@ export function RankingPage() {
               {data.matches.map((m) => (
                 <li key={m.id}>
                   <details>
-                    <summary><time dateTime={new Date(m.end).toISOString()}>{new Intl.DateTimeFormat('it', { dateStyle: 'long' }).format(m.end)}</time><b>{m.winner === 'maniac' ? 'Hanno vinto i Maniac' : 'Hanno vinto i Superstiti'}</b><small>{many(m.crimes, 'delitto', 'delitti')}, {many(m.players.length, 'giocatore', 'giocatori')}</small></summary>
+                    <summary><time dateTime={new Date(m.end).toISOString()}>{new Intl.DateTimeFormat('it', { dateStyle: 'long' }).format(m.end)}</time><b>{m.title || (m.winner === 'maniac' ? 'Hanno vinto i Maniac' : 'Hanno vinto i Superstiti')}</b><small>{many(m.crimes, 'delitto', 'delitti')}, {many(m.players.length, 'giocatore', 'giocatori')}</small></summary>
                     <ul>{m.players.map((p) => <li key={p.name}><Avatar look={p.avatar ?? face(rows.find((r) => r.name === p.name) ?? p)} dead={!p.alive} /><span className="who"><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && ', fantasma'}{!!p.guessed && `, ${p.guessed} ${p.guessed === 1 ? 'ruolo indovinato' : 'ruoli indovinati'}`}</small></span><b>+{p.points}</b></li>)}</ul>
                   </details>
                 </li>

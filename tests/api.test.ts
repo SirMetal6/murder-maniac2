@@ -299,6 +299,43 @@ describe.each(stores)('server su %s', (_name, make) => {
     expect((await call({ type: 'film', id: 'vecchia' })).film.story.map((x: { kind: string }) => x.kind)).toEqual(['draw', 'cast', 'numbers', 'end']);
   });
 
+  test('solo il Mastermind modifica l’archivio', async () => {
+    const { master, codes } = await begin();
+    const { token } = await login(codes[0].name, codes[0].code);
+    await act(master, { type: 'crime', victim: codes[0].id, weapon: 'x', place: 'y', time: now, delayMin: 0, pollute: false });
+    await act(master, { type: 'end', winner: 'maniac' });
+    const list = async (t?: string) => (await call({ type: 'archive' }, t)).archive;
+    const [{ id }] = await list();
+    const edit = (body: object, t?: string) => call({ type: 'editMatch', id, ...body }, t);
+    expect((await edit({ title: 'x' })).status).toBe(401);
+    expect((await edit({ title: 'x' }, token)).status).toBe(400);
+    expect((await call({ type: 'dropMatch', id }, token)).status).toBe(400);
+
+    expect((await edit({ title: `  La   notte ${'z'.repeat(60)}`, players: [] }, master)).status).toBe(200);
+    expect((await list())[0].title).toMatch(/^La notte z+$/);
+    expect((await list())[0]).toMatchObject({ players: 4 });
+    await edit({ title: 'La notte' }, master);
+    await edit({ hidden: true }, master);
+    // La partita finita si risalva a ogni modifica: titolo e visibilità restano.
+    await act(master, { type: 'log', text: 'nota' });
+    expect(await list()).toEqual([]);
+    expect(await list(token)).toEqual([]);
+    expect((await call({ type: 'film', id })).status).toBe(404);
+    expect(await list(master)).toMatchObject([{ title: 'La notte', hidden: true }]);
+    expect((await call({ type: 'film', id }, master)).film.stats).toContainEqual({ label: 'Delitti', value: '1' });
+    const { ranking } = await call({ type: 'ranking' });
+    expect([ranking.matches.length, ranking.rows.length]).toEqual([0, 4]);
+    await edit({ hidden: false }, master);
+    expect(await list()).toHaveLength(1);
+
+    expect((await call({ type: 'dropMatch', id }, master)).status).toBe(400); // ancora aperta: si risalverebbe
+    await act(master, { type: 'reset', confirm: 'Murder Maniac' });
+    expect((await call({ type: 'dropMatch', id }, master)).status).toBe(200);
+    expect(await list(master)).toEqual([]);
+    expect((await call({ type: 'ranking' })).ranking.rows).toEqual([]);
+    expect((await edit({ title: 'x' }, master)).status).toBe(404);
+  });
+
   test('richieste storte ricevono un errore, non un guasto', async () => {
     const { master } = await party();
     for (const body of [null, [], { type: 'boh' }, { type: 'login' }, { type: 'act' }, { type: 'act', action: { type: 'crime' }, opId: 'z' }, { type: 'act', action: { type: 'constructor' }, opId: 'y' }]) {

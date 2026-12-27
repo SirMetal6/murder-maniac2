@@ -1,18 +1,21 @@
 import { avatarOf, type Avatar } from './avatar.ts';
 import { nameKey } from './engine.ts';
-import { GHOST_POINTS, ghostRace, story, type StoryScene } from './film.ts';
+import { GHOST_POINTS, ghostRace, stats, story, type Stat, type StoryScene } from './film.ts';
 import { FACTION, isManiac, knownRole } from './roles.ts';
 import type { Faction, Game, Player, RoleId, Side } from './types.ts';
 
 export const POINTS = { win: 3, alive: 1, kill: 1, vote: 1, hit: 2, ghosts: GHOST_POINTS };
 
 export type Card = { name: string; role: RoleId; alive: boolean; won: boolean; kills: number; votes: number; hits: number; /** Ruoli indovinati da fantasma. */ guessed?: number; points: number; /** Manca nelle partite più vecchie. */ avatar?: Avatar };
-export type Match = { id: string; start: number; end: number; winner: Side; crimes: number; players: Card[]; /** Il film. Manca nelle partite più vecchie e negli elenchi, dove peserebbe. */ story?: StoryScene[]; /** Negli elenchi: il film c'è. */ filmed?: boolean };
-export type FilmCard = { id: string; end: number; winner: Side; crimes: number; players: number; /** Partita vecchia: del film resta solo il riassunto. */ short: boolean };
-export type Film = { id: string; end: number; story: StoryScene[]; people: { name: string; avatar?: Avatar }[] };
+export type Match = { id: string; start: number; end: number; winner: Side; crimes: number; players: Card[]; /** Il film. Manca nelle partite più vecchie e negli elenchi, dove peserebbe. */ story?: StoryScene[]; stats?: Stat[]; /** Scelti dal Mastermind nell'archivio. */ title?: string; hidden?: boolean; /** Negli elenchi: il film c'è. */ filmed?: boolean };
+export type FilmCard = { id: string; end: number; winner: Side; crimes: number; players: number; title: string; hidden: boolean; /** Partita vecchia: del film resta solo il riassunto. */ short: boolean };
+export type Film = { id: string; end: number; winner: Side; title: string; hidden: boolean; story: StoryScene[]; stats: Stat[]; people: Card[] };
 
 /** Il riassunto di una partita conclusa. */
-export function record(g: Game): Match {
+export const record = (g: Game): Match => ({ id: g.matchId!, start: g.startedAt!, end: g.endedAt!, winner: g.winner!, crimes: g.kills, players: cards(g), story: story(g), stats: stats(g) });
+
+/** Chi ha giocato, con i punti: il primo è chi ne ha di più. */
+export function cards(g: Game): Card[] {
   const race = ghostRace(g);
   const players = g.players.filter((p) => p.role).map((p) => {
     const won = FACTION[p.role!] === 'neutrale' ? !!g.jesters?.includes(p.id) : isManiac(p) === (g.winner === 'maniac');
@@ -22,12 +25,12 @@ export function record(g: Game): Match {
     const points = (won ? POINTS.win : 0) + (p.alive ? POINTS.alive : 0) + kills * POINTS.kill + p.goodVotes * POINTS.vote + hits * POINTS.hit + (ghost?.points ?? 0);
     return { name: p.name, role: p.role!, alive: p.alive, won, kills, votes: p.goodVotes, hits, ...(ghost?.right ? { guessed: ghost.right } : {}), points, avatar: avatarOf(p) };
   });
-  return { id: g.matchId!, start: g.startedAt!, end: g.endedAt!, winner: g.winner!, crimes: g.kills, players: players.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'it')), story: story(g) };
+  return players.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'it'));
 }
 
 /** Tutti i film, dal più recente. */
 export const archive = (matches: Match[]): FilmCard[] =>
-  matches.map((m) => ({ id: m.id, end: m.end, winner: m.winner, crimes: m.crimes, players: m.players.length, short: !m.filmed })).sort((a, b) => b.end - a.end);
+  matches.map((m) => ({ id: m.id, end: m.end, winner: m.winner, crimes: m.crimes, players: m.players.length, title: m.title ?? '', hidden: !!m.hidden, short: !m.filmed })).sort((a, b) => b.end - a.end);
 
 /** Il film di una partita. Di quelle finite prima dell'archivio si racconta solo ciò che si sa. */
 export function filmOf(m: Match): Film {
@@ -40,7 +43,8 @@ export function filmOf(m: Match): Film {
     ...(items.length ? [{ kind: 'numbers' as const, at: m.end, items }] : []),
     { kind: 'end', at: m.end, winner: m.winner, names: cast.filter((c) => c.won).map((c) => c.name) },
   ];
-  return { id: m.id, end: m.end, story: m.story ?? brief(), people: m.players.map((c) => ({ name: c.name, ...(c.avatar ? { avatar: c.avatar } : {}) })) };
+  const known: Stat[] = [{ label: 'Ancora in vita', value: `${cast.filter((c) => c.alive).length} su ${cast.length}` }, { label: 'Delitti', value: String(m.crimes) }];
+  return { id: m.id, end: m.end, winner: m.winner, title: m.title ?? '', hidden: !!m.hidden, story: m.story ?? brief(), stats: m.stats ?? known, people: m.players.map((c) => ({ ...c, role: knownRole(c.role) })) };
 }
 
 export type Row = { position: number; name: string; points: number; matches: number; wins: number; survived: number; kills: number; votes: number; role: RoleId; avatar: Avatar };
@@ -90,5 +94,5 @@ export function ranking(matches: Match[], players: Pick<Player, 'id' | 'name' | 
   add('Pelle dura', best((r) => r.survived), (n) => `In vita alla fine ${count(n, 'volta', 'volte')}`);
   add('Calamita per guai', best((r) => r.matches - r.survived), (n) => `Fantasma ${count(n, 'volta', 'volte')}`);
   add('Doppia faccia', best((r) => (r.sides.size >= 2 ? r.wins : 0)), (n) => `${count(n, 'vittoria', 'vittorie')} su più fronti`);
-  return { rows, awards, matches: recent.slice(0, 30) };
+  return { rows, awards, matches: recent.filter((m) => !m.hidden).slice(0, 30) };
 }

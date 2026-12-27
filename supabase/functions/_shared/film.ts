@@ -71,6 +71,7 @@ export type StoryScene =
   | { kind: 'cast'; at: number; names: string[] }
   | (Omit<FilmScene, 'kind'> & { kind: 'crime' | 'shot' | 'verdict'; /** Chi è uscito di scena era un Maniac. */ maniac: boolean })
   | { kind: 'acquit'; at: number }
+  | { /** Tolto dal Mastermind, senza bollettino. */ kind: 'gone'; at: number; victim: string }
   | { kind: 'saved'; at: number; victim: string; by: 'medico' | 'barista' }
   | { kind: 'intel'; at: number; id: IntelId }
   | { kind: 'blackout'; at: number; by: string | null }
@@ -93,6 +94,9 @@ export function story(g: Game): StoryScene[] {
   }
   for (const p of g.players) if (p.saved) middle.push({ kind: 'saved', at: p.saved.at, victim: p.name, by: p.saved.by });
   if (g.blackout) middle.push({ kind: 'blackout', at: g.blackout.at, by: g.players.find((p) => p.id === g.powers?.blackout)?.name ?? null });
+  // Nessuno sparisce in silenzio: chi è uscito senza un bollettino ha comunque la sua scena.
+  const told = new Set(g.bulletins.filter((b) => b.kind !== 'text' && b.kind !== 'intel').map((b) => b.victim));
+  for (const p of cast) if (!p.alive && !told.has(p.id)) middle.push({ kind: 'gone', at: Math.min(p.diedAt ?? end, end), victim: p.name });
   middle.sort((a, b) => a.at - b.at);
 
   // I premi sono già i primi momenti da ricordare; chi è morto per primo si è appena visto.
@@ -116,4 +120,55 @@ export function story(g: Game): StoryScene[] {
     ...(items.length ? [{ kind: 'numbers' as const, at: end, items }] : []),
     { kind: 'end', at: end, winner: g.winner ?? 'superstiti', names: names(cast.filter((p) => (FACTION[p.role!] === 'neutrale' ? !!g.jesters?.includes(p.id) : isManiac(p) === (g.winner === 'maniac')))) },
   ];
+}
+
+export type Stat = { label: string; value: string };
+const span = (ms: number) => {
+  const min = Math.max(0, Math.round(ms / 60_000)), d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  const say = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+  return (d ? [...say(d, 'giorno', 'giorni'), ...say(h, 'ora', 'ore')] : [...say(h, 'ora', 'ore'), ...say(m, 'minuto', 'minuti')]).join(' e ') || 'Un attimo';
+};
+/** I più frequenti di un elenco: tutti, se sono pari. */
+const most = (list: string[]) => {
+  const n = new Map<string, number>();
+  for (const x of list) n.set(x, (n.get(x) ?? 0) + 1);
+  const top = Math.max(0, ...n.values());
+  return { names: [...n].filter(([, k]) => k === top).map(([x]) => x), top };
+};
+
+/** La partita in numeri: solo a partita finita. */
+export function stats(g: Game): Stat[] {
+  const cast = g.players.filter((p) => p.role);
+  const deaths = film(g).filter((s) => !s.vetoed);
+  const of = (kind: FilmScene['kind']) => deaths.filter((s) => s.kind === kind);
+  const crimes = of('crime');
+  const list = (names: string[]) => names.join(', ');
+  const out: Stat[] = [];
+  const add = (label: string, value: string | number, show: unknown = value) => show && out.push({ label, value: String(value) });
+  add('Durata', span(g.endedAt! - g.startedAt!), g.startedAt && g.endedAt);
+  out.push({ label: 'Ancora in vita', value: `${cast.filter((p) => p.alive).length} su ${cast.length}` });
+  out.push({ label: 'Delitti', value: String(crimes.length) });
+  add('Spari andati a segno', of('shot').length);
+  add('Condanne', of('verdict').length);
+  add('Agguati falliti', cast.filter((p) => p.saved).length);
+  const hands = most(crimes.flatMap((s) => s.by ?? []));
+  add('Più delitti', `${list(hands.names)} (${hands.top})`, hands.top);
+  const arms = most(crimes.flatMap((s) => s.weapon ?? []));
+  add('Arma più usata', list(arms.names), arms.top > 1);
+  const hour = new Intl.DateTimeFormat('it', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Rome' });
+  const worst = most(crimes.map((s) => hour.format(s.at)));
+  add('Ora più pericolosa', `Dalle ${worst.names[0]} alle ${String((Number(worst.names[0]) + 1) % 24).padStart(2, '0')}`, worst.top > 1 && worst.names.length === 1);
+  const gaps = deaths.slice(1).map((s, i) => s.at - deaths[i].at);
+  add('Calma più lunga', span(Math.max(0, ...gaps)), gaps.length);
+  add('Voti contro i Maniac', cast.reduce((n, p) => n + p.goodVotes, 0));
+  add('Voti contro gli altri', cast.filter((p) => !isManiac(p)).reduce((n, p) => n + (p.against ?? 0), 0));
+  const suspect = Math.max(0, ...cast.map((p) => p.against ?? 0));
+  add('Più sospettato', `${list(cast.filter((p) => p.against === suspect).map((p) => p.name))} (${suspect})`, suspect);
+  // Conta chi ha scritto davvero, anche dietro la voce del Ventriloquo.
+  const talk = (g.chat?.messages ?? []).filter((m) => m.by !== 'master' && m.to !== 'master').map((m) => m.fake ?? m.by);
+  add('Messaggi in chat', talk.length);
+  const loud = most(talk.flatMap((id) => cast.find((p) => p.id === id || p.name === id)?.name ?? []));
+  add('Più loquace', `${list(loud.names)} (${loud.top})`, loud.top > 1);
+  add('Reazioni ai bollettini', g.bulletins.reduce((n, b) => n + Object.keys(b.reactions ?? {}).length, 0));
+  return out;
 }

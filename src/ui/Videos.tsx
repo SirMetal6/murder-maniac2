@@ -10,7 +10,7 @@ const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="26" heigh
 const PLAY = 'M7 4l13 8-13 8z', PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z', AGAIN = 'M12 5V1L6 6.500 12 12V8a5 5 0 1 1-5 5H4a8 8 0 1 0 8-8z';
 
 /** Una scena: disegno, frase, un cartellino e, se serve, un colore suo. */
-export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; sound?: Effect | Draw; pop?: Pop };
+export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; sound?: Effect | Draw; pop?: Pop; /** Quanto dura, se non lo decide il testo. */ time?: number };
 /** I passaggi: la scena nuova arriva sopra la vecchia, che intanto continua a muoversi. Mai un nero in mezzo. */
 const CUTS = ['slide', 'iris', 'sweep', 'rise'];
 const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;

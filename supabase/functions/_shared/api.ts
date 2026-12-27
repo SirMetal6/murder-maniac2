@@ -23,7 +23,7 @@ type Options = {
 /** Dove l'app ascolta le novità: il canale dice solo "guarda", mai cosa. */
 export type Live = { url: string; key: string; topic: string };
 export type NewCode = { id: string; name: string; code: string };
-export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[]; ranking?: Ranking; archive?: FilmCard[]; film?: Film; pushKey?: string; timer?: boolean; live?: Live | null; photo?: string; backup?: Backup };
+export type ApiReply = { error?: string; token?: string; view?: View; codes?: NewCode[]; ranking?: Ranking; archive?: FilmCard[]; film?: Film; /** Chi chiede è il Mastermind: può modificare l'archivio. */ master?: boolean; pushKey?: string; timer?: boolean; live?: Live | null; photo?: string; backup?: Backup };
 /** Copia di sicurezza: il contenuto è cifrato, perché dentro ci sono appunti e messaggi privati. */
 export type Backup = { app: 'murder-maniac'; at: number; name: string; data: string };
 
@@ -274,10 +274,12 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
       if (text.length > (body.type === 'photo' ? 700_000 : body.type === 'restore' ? 8_000_000 : 50_000)) return reply(413, { error: 'File troppo grande.' });
       if (body.type === 'login') return await login(req, body);
       if (body.type === 'ranking') return reply(200, { ranking: ranking(await store.matches(), (await current()).players) });
-      if (body.type === 'archive') return reply(200, { archive: films(await store.matches()) });
-      if (body.type === 'film') {
+      if (body.type === 'archive' || body.type === 'film') {
+        // Le partite nascoste le vede solo il Mastermind.
+        const master = (await whoIs(req))?.actor.kind === 'master';
+        if (body.type === 'archive') return reply(200, { archive: films(await store.matches()).filter((m) => master || !m.hidden), master });
         const found = typeof body.id === 'string' && (await store.match(body.id));
-        return found ? reply(200, { film: filmOf(found) }) : reply(404, { error: 'Questo film non c’è più.' });
+        return found && (master || !found.hidden) ? reply(200, { film: filmOf(found), master }) : reply(404, { error: 'Questo film non c’è più.' });
       }
       // Chiamata ogni minuto dal database: applica le scadenze e fa partire le notifiche.
       if (body.type === 'tick') {
@@ -300,6 +302,18 @@ export function createApi({ store, masterPassword: savedPassword, pepper, now = 
         return reply(200, {});
       }
       if (body.type === 'live') return reply(200, { live: live ? { url: live.url, key: live.key, topic: await topic() } : null });
+      if (body.type === 'editMatch' || body.type === 'dropMatch') {
+        if (me.actor.kind !== 'master') throw new GameError('Solo il Mastermind può farlo.');
+        const id = String(body.id);
+        if (body.type === 'dropMatch') {
+          const g = await current();
+          if (g.status === 'ended' && g.matchId === id) throw new GameError('È la partita appena finita: prima ricominciane una nuova, poi potrai eliminarla.');
+          await store.dropMatch(id);
+          return reply(200, {});
+        }
+        const patch = { ...(typeof body.title === 'string' ? { title: body.title.replace(/\s+/g, ' ').trim().slice(0, 40) } : {}), ...(typeof body.hidden === 'boolean' ? { hidden: body.hidden } : {}) };
+        return (await store.amend(id, patch)) ? reply(200, {}) : reply(404, { error: 'Questa partita non c’è più.' });
+      }
       if (['photo', 'backup', 'restore'].includes(String(body.type))) {
         if (me.actor.kind !== 'master') throw new GameError('Solo il Mastermind può farlo.');
         if (body.type === 'photo') return await addPhoto(body.data);

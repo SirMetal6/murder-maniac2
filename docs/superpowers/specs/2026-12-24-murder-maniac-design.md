@@ -264,7 +264,9 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Partita in Corso**: `src/game/Idle.tsx`, scene a rotazione. Mostra solo chi è già morto, mai indizi sui vivi o sui ruoli.
 - **Data e ora**: `src/ui/When.tsx`. Mai i selettori del telefono.
 - **Video**: un solo orologio guida scene, passaggi, cartellini e barra. Nel passaggio la scena nuova entra sopra la vecchia, senza nero in mezzo. In home c'è solo "Come si gioca"; tutti gli altri e la presentazione stanno nella raccolta `#/video` (`src/ui/Collection.tsx`), che nel gioco si apre dal Tutorial.
-- **Archivio Partite**: il film si salva con la partita conclusa (`story` in `murder.matches`) e si vede in home senza accesso (`archive`, `film`). Se la partita si riapre sparisce. Delle partite senza film resta un riassunto.
+- **Archivio Partite**: il film si salva con la partita conclusa (`story` in `murder.matches`) e si vede in home senza accesso (`archive`, `film`). Se la partita si riapre sparisce. Delle partite senza film resta un riassunto. Il Mastermind dà un titolo, nasconde o elimina (`editMatch`, `dropMatch`): nascosta resta in classifica solo con i punti, eliminata perde anche quelli.
+- **Statistiche**: `stats(g)` in `film.ts`, salvate con la partita.
+- **Film**: i colpevoli compaiono solo nell'ultimo atto; ogni elenco di nomi si divide in più scene, mai "e altri".
 - **Scelte**: `src/ui/Choose.tsx`. Mai gli elenchi del telefono, né per le persone né per il resto.
 - **Morti validate**: lo sparo dello Sceriffo è una segnalazione (`shot`) come i delitti. Nessuno muore e niente si svela finché il Mastermind non conferma. Il colpo confermato vale anche se intanto lo Sceriffo è morto.
 - **Legge Marziale**: il modulo del delitto è in Home per ogni vivo, uguale per tutti.

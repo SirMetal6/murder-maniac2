@@ -291,8 +291,8 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     if ((await page.locator('.archive > li').count()) !== 4) problems.add('la partita finita non è in archivio');
     // In home il film resta, anche a chi non gioca.
     await page.goto(`file://${demo}#/`); await page.locator('.vault .reel').first().waitFor(); if ((await page.locator('.vault .reel').count()) !== 4) problems.add('in home mancano dei film');
-    await page.locator('.vault').scrollIntoViewIfNeeded(); await check('archivio'); await page.locator('.vault .reel').first().click(); const old = page.getByRole('dialog', { name: /^Video: Partita del/ }); await old.waitFor(); await check('archivio-film');
-    for (const more = old.getByRole('button', { name: 'Scena successiva' }); !(await more.isDisabled());) await more.click(); if (!(await old.locator('.video-text .sr').innerText()).startsWith('Vincono i Superstiti')) problems.add('il film in archivio non è quello giusto'); await old.getByRole('button', { name: 'Chiudi il video' }).click();
+    await page.locator('.vault').scrollIntoViewIfNeeded(); await check('archivio'); await page.locator('.vault .reel').first().click(); await see('La partita in numeri'); await check('archivio-partita'); await page.locator('dialog .film-poster').click(); const old = page.getByRole('dialog', { name: /^Video: Partita del/ }); await old.waitFor(); await check('archivio-film');
+    for (const more = old.getByRole('button', { name: 'Scena successiva' }); !(await more.isDisabled());) await more.click(); if (!(await old.locator('.video-text .sr').innerText()).startsWith('Fine.')) problems.add('il film in archivio non è quello giusto'); await old.getByRole('button', { name: 'Chiudi il video' }).click(); await old.waitFor({ state: 'detached' });
     await page.goto(`file://${demo}#/gioco`);
 
     // Nuovi codici e azzeramento.
@@ -300,7 +300,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await see('Codici da consegnare'); await page.getByRole('button', { name: /^Mostra il QR di/ }).click(); await page.locator('.qr svg').waitFor(); await check('codici');
     const code = await page.locator('.codes code').first().innerText();
     const name = await page.locator('.codes b').first().innerText();
-    await tab('Giocatori'); await tap('Gioca di nuovo'); await sure('Ricomincia'); await page.waitForFunction(() => !document.querySelector('.people > .gone') && !document.querySelector('.film')); await tab('Regole'); await unfold('Chiudere'); await page.getByRole('button', { name: 'Ricomincia la partita' }).waitFor(); await check('ricominciata');
+    await tab('Giocatori'); await tap('Gioca di nuovo'); await sure('Ricomincia'); await page.waitForFunction(() => !document.querySelector('.people > .gone') && !document.querySelector('.film')); await tab('Regole'); await unfold('Archivio Partite'); await page.locator('.reel').first().click(); await page.getByLabel('Titolo').fill('Notte in villa'); await tap('Salva'); await page.getByRole('heading', { name: 'Notte in villa' }).waitFor(); await page.getByRole('switch', { name: 'Si vede in home' }).click(); await page.locator('dialog[open] .switch[aria-checked=false]').waitFor(); await check('archivio-modifica'); await page.keyboard.press('Escape'); await page.locator('.reel.is-hidden').waitFor(); await unfold('Chiudere'); await page.getByRole('button', { name: 'Ricomincia la partita' }).waitFor(); await check('ricominciata');
     await tap('Azzera la partita');
     await page.getByLabel(/Scrivi “/).fill('murder maniac'); await tap('Azzera tutto'); await see('In preparazione');
     await tab('Giocatori'); await see('2. I ruoli'); await tap('Proponi altri ruoli'); await page.getByRole('button', { name: 'Mescola e assegna' }).waitFor(); await check('preparazione');

@@ -47,7 +47,7 @@ export function Home() {
     const timer = setTimeout(() => !isStill() && document.visibilityState === 'visible' && draw(), 6000);
     return () => clearTimeout(timer);
   }, [visible, held, video, draws]);
-  const { data } = useRanking();
+  const { data, load } = useRanking();
   const hero = useRef<HTMLElement>(null);
   const [sticky, setSticky] = useState(false);
   usePop();
@@ -116,7 +116,7 @@ export function Home() {
         {data?.rows.length ? <Podium rows={data.rows} /> : <EmptyPodium />}
       </section>
 
-      <Archive />
+      <Archive onChange={load} />
 
       <section className="whatsnew" aria-labelledby="novita">
         <div className="wrap"><h2 id="novita">Aggiornamenti</h2><UpdateCard u={UPDATES[0]} level="h3" /><a className="btn btn-ink" href="#/novita">Tutti gli aggiornamenti</a></div>

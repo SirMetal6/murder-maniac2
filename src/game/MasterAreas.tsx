@@ -14,6 +14,7 @@ import { Shows } from '../ui/Settings';
 import { Choose, faces, texts } from '../ui/Choose';
 import { When } from '../ui/When';
 import { Senses } from './Senses';
+import { Shelf } from '../pages/Archive';
 import { Restart } from './Restart';
 import { Backups } from './Backups';
 import { IntelArt, Radar } from '../ui/Scenes';
@@ -305,6 +306,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
       <Shows />
       <Senses />
       <Backups onRestore={onRestore} ask={ask} />
+      <Panel fold="closed" title="Archivio Partite"><Shelf /></Panel>
       <Panel fold="closed" title="Registro">
         <form className="inline" onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'log', text: noteText })).ok) setNote(''); }}>
           <label className="field">Aggiungi una nota<input required maxLength={500} value={noteText} onChange={(e) => setNote(e.target.value)} /></label>

@@ -9,11 +9,11 @@ import { ROLES, type RoleId } from './game';
 
 /** Un cartellino che salta fuori accanto alla scena: una parola e una frase corta. */
 export type Pop = [title: string, text: string];
-export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; pop?: Pop };
+export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; pop?: Pop; time?: number };
 export type Video = { id: string; title: string; field: string; light?: boolean; thumb: ReactNode; steps: Step[] };
 
 /** Il tempo di guardare la scena e leggere la frase con calma. */
-export const lasts = (s: Pick<Step, 'text' | 'pop'>) => Math.max(4600, 2000 + `${s.text} ${s.pop?.[1] ?? ''}`.split(' ').length * 300);
+export const lasts = (s: Pick<Step, 'text' | 'pop' | 'time'>) => s.time ?? Math.max(4600, 2000 + `${s.text} ${s.pop?.[1] ?? ''}`.split(' ').length * 300);
 export const seconds = (v: Video) => Math.round(v.steps.reduce((n, s) => n + lasts(s), 0) / 5000) * 5;
 /** Ogni scena cambia colore, come nel Tutorial: gli agguati in rosso, le altre a turno. La prima e l'ultima restano del colore del video. */
 const TONES = ['sceriffo', 'celebrita', 'spia', 'superstite', 'sindaco', 'medico', 'giudice', 'portinaia'].map((x) => `var(--role-${x})`);
