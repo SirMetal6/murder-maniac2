@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { ROLES } from '../src/content/game';
-import { GAME_VIDEOS, ROLE_VIDEOS, MATCH_VIDEO, seconds, VIDEOS } from '../src/content/videos';
+import { GAME_VIDEOS, lasts, ROLE_VIDEOS, MATCH_VIDEO, seconds, TUTORIAL, VIDEOS } from '../src/content/videos';
 import { VideoPlayer } from '../src/ui/Videos';
 
 beforeAll(() => { HTMLDialogElement.prototype.showModal ??= function () { this.open = true; }; HTMLDialogElement.prototype.close ??= function () { this.open = false; }; });
@@ -14,18 +14,21 @@ test('ogni ruolo ha il suo video, e nessuno è troppo corto o troppo lungo', () 
   expect(VIDEOS.at(-1)).toBe(MATCH_VIDEO);
   for (const v of VIDEOS) {
     expect(v.steps.length).toBeGreaterThanOrEqual(4);
-    expect(seconds(v)).toBeLessThanOrEqual(v === MATCH_VIDEO ? 150 : 65);
+    expect(seconds(v)).toBeLessThanOrEqual(v === MATCH_VIDEO || v.id === TUTORIAL ? 150 : 65);
     for (const s of v.steps) expect(s.text.length).toBeLessThanOrEqual(110);
   }
 });
 
-test('il video va avanti da solo quando la barra finisce, si ferma alla fine e si rivede', () => {
+test('il video scorre da solo, si salta con la barra, si ferma alla fine e si rivede', () => {
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
-  const { container } = render(<VideoPlayer id="sceriffo" onChange={() => {}} onClose={() => {}} />);
+  render(<VideoPlayer id="sceriffo" onChange={() => {}} onClose={() => {}} />);
   const steps = ROLE_VIDEOS[0].steps;
-  for (const s of steps) { expect(screen.getByText(s.text)).toBeTruthy(); fireEvent(container.querySelector('.video-time i')!, new Event('AnimationEvent' in window ? 'animationend' : 'webkitAnimationEnd', { bubbles: true })); }
-  expect(container.querySelector('.video-time i')).toBeNull();
+  for (const s of steps) { expect(screen.getByText(s.text)).toBeTruthy(); act(() => { vi.advanceTimersByTime(lasts(s) + 20); }); }
   fireEvent.click(screen.getByRole('button', { name: 'Rivedi il video', hidden: true }));
   expect(screen.getByText(steps[0].text)).toBeTruthy();
+  fireEvent.change(screen.getByRole('slider', { hidden: true }), { target: { value: String(Math.ceil(lasts(steps[0]) / 1000) + 1) } });
+  expect(screen.getByText(steps[1].text)).toBeTruthy();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });

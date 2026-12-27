@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FormEvent } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
+import { isWanted, startMotion } from '../src/ui/motion';
+import { isBusy } from '../src/ui/version';
 import { App, routeFrom } from '../src/App';
 import { ROLES } from '../src/content/game';
 import { Home } from '../src/pages/Home';
@@ -71,14 +73,28 @@ test('un modulo si invia anche dove il browser blocca l’invio', () => {
   expect(sent).toHaveBeenCalledTimes(1);
 });
 
-test('le animazioni si fermano e la scelta resta', () => {
-  render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Ferma le animazioni' }));
+test('dalle impostazioni si spengono intro, schermate e animazioni, e la scelta resta', () => {
+  startMotion();
+  HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+  const open = () => { render(<App />); const skip = screen.queryByText('Salta'); if (skip) fireEvent.click(skip); fireEvent.click(screen.getByRole('button', { name: 'Impostazioni' })); };
+  open();
+  fireEvent.click(screen.getByRole('switch', { name: /Intro/, hidden: true }));
+  expect(isWanted('mm-intro')).toBe(false);
+  expect(isWanted('mm-passage')).toBe(true);
+  fireEvent.click(screen.getByRole('switch', { name: /Tutte le animazioni/, hidden: true }));
   expect(document.documentElement.dataset.motion).toBe('off');
   cleanup();
-  render(<App />);
-  fireEvent.click(screen.getByRole('button', { name: 'Riattiva le animazioni' }));
+  open();
+  expect(screen.getByRole('switch', { name: /Intro/, hidden: true }).getAttribute('aria-checked')).toBe('false');
+  fireEvent.click(screen.getByRole('switch', { name: /Tutte le animazioni/, hidden: true }));
   expect(document.documentElement.dataset.motion).toBe('on');
+});
+
+test('un aggiornamento aspetta se qualcuno sta scrivendo', () => {
+  render(<input aria-label="Messaggio" />);
+  expect(isBusy()).toBe(false);
+  fireEvent.change(screen.getByLabelText('Messaggio'), { target: { value: 'Ci sono' } });
+  expect(isBusy()).toBe(true);
 });
 
 test('sul manifesto escono ruoli a caso, mai doppi, e prima o poi tutti', () => {

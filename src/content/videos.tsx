@@ -7,24 +7,35 @@ import { Ambush, Clock, Crowd, Hero, Phone, Pick, Prop, Talk, Two, Votes, Win } 
 import { Figure } from '../ui/Figure';
 import { ROLES, type RoleId } from './game';
 
-export type Step = { text: string; art: ReactNode };
+/** Un cartellino che salta fuori accanto alla scena: una parola e una frase corta. */
+export type Pop = [title: string, text: string];
+export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; pop?: Pop };
 export type Video = { id: string; title: string; field: string; light?: boolean; thumb: ReactNode; steps: Step[] };
 
 /** Il tempo di guardare la scena e leggere la frase con calma. */
-export const lasts = (s: Step) => 2600 + s.text.split(' ').length * 340;
+export const lasts = (s: Pick<Step, 'text' | 'pop'>) => Math.max(4600, 2000 + `${s.text} ${s.pop?.[1] ?? ''}`.split(' ').length * 300);
 export const seconds = (v: Video) => Math.round(v.steps.reduce((n, s) => n + lasts(s), 0) / 5000) * 5;
-const s = (text: string, art: ReactNode): Step => ({ text, art });
+const s = (text: string, art: ReactNode, pop?: Pop, field?: string, light?: boolean): Step => ({ text, art, pop, field: field && `var(--${field})`, light });
+export const TUTORIAL = 'gioco';
 
 // I numeri devono restare quelli del motore di gioco.
 export const GAME_VIDEOS: Video[] = [
-  { id: 'gioco', title: 'Il gioco in un minuto', field: 'var(--role-sceriffo)', thumb: <PowerArt id="superstite" />, steps: [
-    s('Un gruppo di amici, una casa, una festa o una vacanza. Si gioca mentre fate la vita di sempre.', <Friends />),
-    s('Il telefono dà a ognuno un ruolo segreto. Qualcuno di voi è un Maniac.', <Crowd marks={['?', '?', '?', '?', '?']} tag="Chi è il Maniac?" />),
-    s('Il Maniac colpisce per finta, quando resta solo con qualcuno.', <Ambush say="Sei fuori." weapon={1} />),
-    s('Poco dopo la notizia arriva a tutti.', <Phone title="Hanno ucciso qualcuno" rows={[['Arma', 'Rossetto'], ['Ora', '21:40'], ['Luogo', '???']]} />),
-    s('Si confrontano gli alibi. Qualcuno mente.', <Talk lines={[['Ada', 'Dov’eri?'], ['Dino', 'In cucina!']]} stamp="Bugia?" />),
-    s('In Tribunale si vota: chi ha più voti è fuori.', <Votes a="4 voti" b="1 voto" cage />),
-    s('I Superstiti vincono se eliminano tutti i Maniac. I Maniac, se restano in tanti quanti gli altri.', <Sides />),
+  { id: TUTORIAL, title: 'Come si gioca', field: 'var(--red)', light: true, thumb: <Figure id="maniac" />, steps: [
+    s('Benvenuti a Murder Maniac. Uno di voi è l’assassino.', <Hero id="maniac" tag="Chi sarà?" />),
+    s('Si gioca dal vivo, mentre fate la vita di sempre: in casa, a una festa, in vacanza.', <Friends />, ['Quanto dura', 'Una sera, o anche giorni'], 'role-sceriffo'),
+    s('Il telefono dà a ognuno un ruolo segreto.', <Crowd marks={['?', '?', '?', '?', '?']} tag="Chi è il Maniac?" />, ['Regola', 'Il ruolo non si mostra mai'], 'role-superstite'),
+    s('I Superstiti cercano i Maniac. I Maniac eliminano gli altri. I Neutrali giocano per sé.', <Sides />, undefined, 'role-spia'),
+    s('Il Mastermind fa da arbitro: sa tutto, e non sta con nessuno.', <Referee />, undefined, 'role-celebrita'),
+    s('Il Maniac aspetta di restare solo con la vittima.', <Ambush say="Siamo soli?" />, ['Occhio', 'Se un altro lo vede, fallisce'], 'red', true),
+    s('Poi colpisce per finta, con un oggetto innocuo.', <Ambush say="Sei fuori." weapon={1} />, ['L’arma', 'Per esempio un rossetto'], 'role-ventriloquo', true),
+    s('Poco dopo, la notizia arriva su tutti i telefoni.', <Phone title="Hanno ucciso qualcuno" rows={[['Arma', 'Rossetto'], ['Ora', '21:40'], ['Luogo', '???']]} />, ['Mistero', 'Il luogo di solito manca'], 'role-medico'),
+    s('Si confrontano gli alibi. Qualcuno sta mentendo.', <Talk lines={[['Ada', 'Dov’eri?'], ['Dino', 'In cucina!']]} stamp="Bugia?" />, ['Permesso', 'Mentire fa parte del gioco'], 'role-sceriffo'),
+    s('Quasi ogni ruolo ha un potere, da usare al momento giusto.', <Powers />, undefined, 'role-portinaia'),
+    s('Siete bloccati? L’Intelligence manda una regola a sorpresa.', <Help />, ['Serve', 'Più della metà dei vivi'], 'role-sindaco'),
+    s('In Tribunale si vota. Chi ha più voti è fuori, colpevole o no.', <Votes a="4 voti" b="1 voto" cage />, undefined, 'role-giudice'),
+    s('Chi è eliminato diventa un fantasma: guarda tutto e non dice niente.', <Ghost />, ['Però', 'Può scommettere su un Maniac'], 'role-avvocato'),
+    s('I Superstiti vincono se eliminano tutti i Maniac. I Maniac, se restano in tanti quanti gli altri.', <Win id="sceriffo" tag="Chi vincerà?" />, undefined, 'role-spia'),
+    s('Ora tocca a voi. E non fidarti di nessuno.', <Hero id="maniac" tag="Buona fortuna" />, undefined, 'red', true),
   ] },
   { id: 'delitto', title: 'Un delitto, passo per passo', field: 'var(--red)', light: true, thumb: <Figure id="maniac" />, steps: [
     s('Primo: aspetta. Devi restare solo con la vittima.', <Ambush say="Siamo soli?" />),
@@ -212,20 +223,20 @@ export const ROLE_VIDEOS: Video[] = ROLES.map((r) => ({
 export const MATCH_VIDEO: Video = {
   id: 'partita', title: 'Una partita intera', field: 'var(--role-sceriffo)', thumb: <Figure id="maniac" />, steps: [
     s('Ada, Bruno, Carla, Dino ed Elsa passano il weekend insieme. E giocano.', <Friends />),
-    s('A Bruno tocca il Maniac: è lui l’assassino, e nessun altro lo sa.', <Secret />),
+    s('A Bruno tocca il Maniac: è lui l’assassino, e nessun altro lo sa.', <Secret />, ['Regola', 'Il ruolo non si mostra mai']),
     s('Ada, Carla e Dino sono Superstiti e devono scoprirlo. Elsa è Neutrale, gioca da sola.', <Sides />),
     s('Il sesto amico è il Mastermind: sa tutto, fa da arbitro e non sta con nessuno.', <Referee />),
-    s('Carla è con Dino: troppo rischioso. Poi Dino esce, e Bruno si avvicina.', <Alone />),
-    s('Deve scegliere come colpire. Prende un rossetto e le segna il polso.', <Weapons />),
+    s('Carla è con Dino: troppo rischioso. Poi Dino esce, e Bruno si avvicina.', <Alone />, ['Regola', 'Nessun testimone'], 'red', true),
+    s('Deve scegliere come colpire. Prende un rossetto e le segna il polso.', <Weapons />, ['L’arma', 'Basta che sia innocua'], 'role-medico'),
     s('Carla fa finta di niente. Bruno avvisa di nascosto il Mastermind.', <Report />),
-    s('Mezz’ora dopo i telefoni suonano: hanno ucciso Carla. Dove, non si sa.', <News />),
+    s('Mezz’ora dopo i telefoni suonano: hanno ucciso Carla. Dove, non si sa.', <News />, ['Mistero', 'Il luogo non si sa'], 'role-superstite'),
     s('Bruno ha altri due trucchi: spegnere la città e far sparire le prove.', <Tricks />),
     s('Carla sa chi è stato, ma ora è un fantasma e non può dirlo.', <Ghost />),
-    s('Partono le domande. Bruno dice che era con Dino, e Dino lo smentisce.', <Lies />),
+    s('Partono le domande. Bruno dice che era con Dino, e Dino lo smentisce.', <Lies />, ['Permesso', 'Mentire fa parte del gioco'], 'role-celebrita'),
     s('Ada è la Portinaia: teneva d’occhio Bruno, e scopre che ha segnalato un delitto.', <Powers />),
     s('Chiedono aiuto all’Intelligence: da ora il voto è pubblico.', <Help />),
-    s('Si va in Tribunale. Tre voti contro Bruno, uno contro Dino: Bruno è fuori.', <Court />),
-    s('Era l’unico Maniac: vincono i Superstiti. Vince anche Carla, da fantasma.', <Winners />),
+    s('Si va in Tribunale. Tre voti contro Bruno, uno contro Dino: Bruno è fuori.', <Court />, ['Sentenza', 'Colpevole o no, si esce'], 'role-giudice'),
+    s('Era l’unico Maniac: vincono i Superstiti. Vince anche Carla, da fantasma.', <Winners />, ['Squadra', 'I fantasmi vincono coi loro'], 'role-spia'),
     s('Ada porta a casa cinque punti. Alla prossima partita si cambia ruolo.', <Points />),
   ],
 };

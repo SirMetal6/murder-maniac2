@@ -9,7 +9,7 @@ import { Finale } from './Finale';
 import { Restart } from './Restart';
 import { GuideSheet, RolesSheet } from './Handbook';
 import { Deck } from '../ui/Deck';
-import { left, Panel, Tabs, useConfirm, useNow } from './ui';
+import { left, Panel, Tabs, useConfirm, useNow, useSlide } from './ui';
 import type { Act } from './useGame';
 
 export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRestore: () => Promise<void>; view: MasterView; act: Act; busy: boolean; onLogout: () => void; onChat: (open: boolean) => void }) {
@@ -22,6 +22,7 @@ export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRes
   const now = useNow(view.now, game.pausedAt);
   const threads = useThreads(view, area === 'messages');
   useEffect(() => onChat(area === 'messages'), [area]);
+  const slide = useSlide(['people', 'crimes', 'court', 'messages', 'settings'].indexOf(area));
   const props = { view, act, busy, ask };
   const status = game.status === 'setup' ? 'In preparazione' : game.status === 'ended' ? (game.winner === 'maniac' ? 'Hanno vinto i Maniac' : 'Hanno vinto i Superstiti') : game.pausedAt !== null ? 'In pausa' : game.endsAt === null ? 'In corso' : left(game.endsAt - now);
 
@@ -36,7 +37,7 @@ export function Master({ view, act, busy, onLogout, onRestore, onChat }: { onRes
         <h1>Mastermind</h1><span className="state">{status}</span>
         {game.status === 'running' && <button type="button" className="mini" disabled={busy} onClick={() => act({ type: game.pausedAt === null ? 'pause' : 'resume' })}>{game.pausedAt === null ? 'Pausa' : 'Riprendi'}</button>}
       </header>
-      <div className="sheet" key={area}>
+      <div className={`sheet${slide}`} key={area}>
         <MasterHero view={view} area={area} now={now} onGo={go} />
         {view.undo && now - view.undo.at < 12 * 3_600_000 && <div className="undo"><span>{view.undo.label[0].toUpperCase() + view.undo.label.slice(1)}</span><button type="button" className="mini" disabled={busy} onClick={async () => { if (await ask({ title: 'Annullare l’ultima mossa?', text: `Torna indietro: ${view.undo!.label}. Le notifiche già arrivate sui telefoni restano, il resto torna com’era.`, yes: 'Annulla la mossa' })) void act({ type: 'undo' }); }}>Annulla</button></div>}
         {area === 'people' && game.status === 'ended' && <Restart game={game} act={act} busy={busy} ask={ask} />}

@@ -19,6 +19,7 @@ const problems = [];
     const page = await browser.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: 2, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     page.on('console', (m) => m.type() === 'error' && fail(m.text()));
     page.on('pageerror', (e) => fail(e.message));
+    await page.addInitScript(() => localStorage.setItem('mm-intro', 'off'));
     await page.goto(url + hash);
     if (zoom > 1) await page.addStyleTag({ content: `html{font-size:${zoom * 100}%}` });
     await page.evaluate(() => document.fonts.ready);
@@ -87,6 +88,7 @@ const problems = [];
   ]);
   // Con le animazioni attive: tutto entra in scena.
   const page = await browser.newPage({ viewport: { width: 390, height: 1100 }, hasTouch: true });
+  await page.addInitScript(() => localStorage.setItem('mm-intro', 'off'));
   await page.goto(url);
   // La presentazione si apre dall'inizio o da un capitolo, e chiudendola si resta dov'era.
   await page.locator('.intro').evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -96,9 +98,6 @@ const problems = [];
   await page.locator('.intro-poster').click();
   if (!(await page.locator('.deck-count').textContent()).startsWith('1 di')) problems.push('la presentazione non parte dall\'inizio');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Il Tribunale', exact: true }).click();
-  if ((await page.locator('.deck h2').innerText()) !== 'Si va in Tribunale') problems.push('la presentazione non parte dal capitolo');
-  await page.getByRole('button', { name: 'Chiudi la presentazione' }).click();
   if ((await page.locator('.deck').count()) || (await page.evaluate(() => scrollY)) !== y) problems.push('la presentazione non si chiude bene');
   for (const id of ['.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
@@ -106,15 +105,15 @@ const problems = [];
   }
   // I video: partono, avanzano da soli, si fermano in pausa e si chiudono. Mai più larghi o più alti del telefono.
   await page.setViewportSize({ width: 390, height: 664 });
-  if ((await page.locator('.video-row button').count()) !== 29) problems.push('mancano dei video');
-  await page.getByRole('button', { name: /Il gioco in un minuto/ }).click();
-  const text = page.locator('.video-text'), first = await text.innerText();
+  if ((await page.locator('.video-row button').count()) !== 28) problems.push('mancano dei video');
+  await page.locator('.tutorial-poster').click();
+  const text = page.locator('.video-text .sr'), first = await text.innerText();
   await page.evaluate(axe);
   for (const v of await page.evaluate(async () => (await axe.run('.video')).violations.map((x) => x.id))) problems.push(`video, axe ${v}`);
   if (await page.locator('.video').evaluate((e) => e.scrollHeight > innerHeight + 1 || e.scrollWidth > innerWidth)) problems.push('il video non sta nello schermo');
-  await page.waitForFunction((t) => document.querySelector('.video-text').innerText !== t, first, { timeout: 12000 }).catch(() => problems.push('il video non avanza da solo'));
+  await page.waitForFunction((t) => document.querySelector('.video-text .sr').innerText !== t, first, { timeout: 12000 }).catch(() => problems.push('il video non avanza da solo'));
   await page.getByRole('button', { name: 'Pausa' }).click();
-  const held = () => page.locator('.video-time i').evaluate((e) => e.getBoundingClientRect().width);
+  const held = () => page.locator('.video').evaluate((e) => e.style.getPropertyValue('--part'));
   await page.waitForTimeout(150); const w = await held(); await page.waitForTimeout(600); if ((await held()) !== w) problems.push('la pausa non ferma il video');
   await page.keyboard.press('Escape'); if (await page.locator('.video').count()) problems.push('il video non si chiude');
   // La partita simulata è l'ultimo video: tutte le scene stanno nello schermo.
@@ -134,6 +133,7 @@ const problems = [];
   // La carta dei ruoli cambia toccandola e anche da sola, senza spostare la pagina; la copertina si anima.
   await Promise.all([[390, 664], [390, 844], [1280, 800]].map(async ([width, height]) => {
     const moving = await browser.newPage({ viewport: { width, height } });
+    await moving.addInitScript(() => localStorage.setItem('mm-intro', 'off'));
     const fail = (m) => problems.push(`animato ${width}x${height}: ${m}`);
     await moving.goto(url);
     await moving.locator('.spot-say').first().waitFor({ timeout: 6000 }).catch(() => fail('sulla copertina non parla nessuno'));

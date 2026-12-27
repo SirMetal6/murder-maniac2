@@ -72,7 +72,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
   };
   const bar = (name) => page.locator('.tabs').getByRole('button', { name }).click();
   // Nella schermata di chi gioca ogni sezione si raggiunge da Home, Profilo o Giocatori.
-  const PLACES = { Partita: ['Home'], Ruolo: ['Profilo'], Chat: ['Giocatori'], Tribunale: ['Home', 'Tribunale'], Intelligence: ['Home', 'Intelligence'], Sospetti: ['Profilo', 'Sospetti'], Alibi: ['Profilo', 'Alibi'], Appunti: ['Profilo', 'Appunti'], 'Ultime parole': ['Profilo', 'Ultime parole'], Notifiche: ['Profilo', 'Notifiche e suoni'] };
+  const PLACES = { Partita: ['Home'], Ruolo: ['Profilo'], Chat: ['Giocatori'], Tribunale: ['Home', 'Tribunale'], Intelligence: ['Home', 'Intelligence'], Sospetti: ['Profilo', 'Sospetti'], Alibi: ['Profilo', 'Alibi'], Appunti: ['Profilo', 'Appunti'], 'Ultime parole': ['Profilo', 'Ultime parole'], Notifiche: ['Profilo', 'Impostazioni'] };
   const tab = async (name) => {
     if (await page.locator('.master').count()) return bar(name);
     const [first, then] = PLACES[name];
@@ -123,7 +123,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
 
     // Orientarsi: ruoli in partita, guida e avatar.
     await tab('Partita'); await check('adesso'); await bar('Profilo'); await check('io'); await tap('Ruoli in partita'); await page.locator('.page').waitFor(); if ((await page.locator('.role-list li').count()) !== 20) problems.add('non si vedono tutti i ruoli'); if (await page.locator('.page').getByText(new RegExp(`\\b(${Object.keys(roles).join('|')})\\b`)).count()) problems.add('l’elenco dei ruoli fa nomi'); await check('ruoli-in-partita'); await tap('Chiudi');
-    await tap('Tutorial'); await check('guida'); await tap('Chiudi');
+    await tap('Tutorial'); await page.locator('.video').waitFor(); await check('video-guida'); await tap('Chiudi il video'); await check('guida'); await tap('Chiudi');
     await tap('Cambia avatar'); for (const part of ['Cappello', 'Capelli', 'Occhi', 'Bocca', 'Vestiti']) { await tap(part); if ((await page.locator('.variants li').count()) < 20) problems.add(`${part}: meno di 20 varianti`); }
     await page.locator('.variants button').nth(6).click(); await page.getByRole('button', { name: 'Petrolio', exact: true }).click(); await check('avatar'); await tap('Sfondo'); if ((await page.locator('.swatches button').count()) !== 24) problems.add('mancano sfondi'); await page.getByRole('button', { name: 'Smeraldo', exact: true }).click(); await check('avatar-sfondo'); await tap('Viso'); await page.getByRole('button', { name: 'Miele', exact: true }).click(); const mine = await face('.mirror'); await tap('Salva'); await page.locator('.page').waitFor({ state: 'detached' });
     await as(judge); await tab('Chat'); if ((await face('.town li', spy)) !== mine) problems.add('gli altri non vedono l’avatar');
@@ -257,13 +257,13 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await as('Mastermind');
 
     // Regole, Intelligence, colpi e fine.
-    await tab('Regole'); await unfold('Regole della partita'); await page.getByRole('switch', { name: /Coprifuoco/ }).click(); await page.getByLabel('Dalle').waitFor(); await check('mastermind-regole');
+    await tab('Regole'); await unfold('Regole della partita'); await page.getByRole('switch', { name: /Coprifuoco/ }).click(); await page.getByText('Dalle', { exact: true }).waitFor(); await check('mastermind-regole');
     await page.getByLabel('Attiva una regola').selectOption({ index: 1 }); await tap('Attiva'); await page.locator('.agency .orders li').waitFor(); if ((await page.locator('.agency').evaluate((e) => getComputedStyle(e).backgroundColor)) !== 'rgb(7, 24, 18)') problems.add('Intelligence del Mastermind di un altro colore');
     await as(other, true); await photos(); await event.waitFor(); await check('notizia-intelligence'); await pass(); await tab('Intelligence'); await page.locator('.orders li').waitFor(); await see('È appena intervenuta'); if (await page.getByRole('button', { name: 'Chiedi l’intervento' }).count()) problems.add('l’Intelligence si può chiedere prima di 24 ore'); await check('intelligence');
     await as('Mastermind');
     await tab('Regole'); await see('Resta attiva almeno'); if (await page.getByLabel(/Attiva una regola|Sostituiscila/).count()) problems.add('si può attivare una seconda regola');
     await tab('Delitti'); await see('Colpo dello Sceriffo'); await check('mastermind-colpo');
-    await as(sheriff); await tab('Ruolo'); await page.locator('.file').click(); await tap('Ricevuto'); await tap('Spara'); await see('Scegli a chi sparare.'); await page.getByLabel('Bersaglio').selectOption({ label: maniac }); await tap(`Spara a ${maniac}`); await see('Scrivi dove è successo.'); await page.getByLabel('Luogo dello sparo').fill('Terrazza'); await check('fascicolo-sceriffo'); await tap(`Spara a ${maniac}`); await page.getByRole('dialog').getByRole('button', { name: 'Spara' }).click(); await event.waitFor(); if (!(await event.getByText('Terrazza').count())) problems.add('lo sparo non dice il luogo'); await pass(); await see('Colpo sparato'); await check('colpo-sparato');
+    await as(sheriff); await tab('Ruolo'); await page.locator('.file').click(); await tap('Ricevuto'); await tap('Spara'); await see('Scegli a chi sparare.'); await page.getByLabel('Bersaglio').selectOption({ label: maniac }); await page.locator('#shot-time').click(); await check('data-e-ora'); await tap('Ore: indietro'); await tap('Va bene'); await tap(`Spara a ${maniac}`); await see('Scrivi dove è successo.'); await page.getByLabel('Luogo dello sparo').fill('Terrazza'); await check('fascicolo-sceriffo'); await tap(`Spara a ${maniac}`); await page.getByRole('dialog').getByRole('button', { name: 'Spara' }).click(); await event.waitFor(); if (!(await event.getByText('Terrazza').count())) problems.add('lo sparo non dice il luogo'); await pass(); await see('Colpo sparato'); await check('colpo-sparato');
     await as('Mastermind'); await tab('Delitti'); await see('ha già sparato'); await see(/· Terrazza/);
     await as(other); await see(sheriff); await tab('Partita');
     await as('Mastermind'); await tab('Giocatori'); for (const n of [mate, voice, saboteur, forger]) {
@@ -273,7 +273,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await see('Nessun Maniac è vivo'); await check('fine-proposta'); await tap('Concludi: vincono i Superstiti'); await see('Hanno vinto i Superstiti');
     await as(other); await see('Vincono i Superstiti'); await see('Premi finali'); await see('Chi era chi'); await check('fine');
     await page.locator('.film-poster').click(); const film = page.getByRole('dialog', { name: 'Video: Il film della partita' }); await film.waitFor(); let told = '';
-    for (let i = 0; i < 60; i++) { const text = await film.locator('.video-text').innerText(); told += text; await check(`film-${text.split(/[\s,:]/).slice(0, 2).join('-').toLowerCase()}`); const more = film.getByRole('button', { name: 'Scena successiva' }); if (await more.isDisabled()) break; await more.click(); }
+    for (let i = 0; i < 60; i++) { const text = await film.locator('.video-text .sr').innerText(); told += text; await check(`film-${text.split(/[\s,:]/).slice(0, 2).join('-').toLowerCase()}`); const more = film.getByRole('button', { name: 'Scena successiva' }); if (await more.isDisabled()) break; await more.click(); }
     for (const t of ['sorteggio', maniac, 'Blackout', 'Momenti migliori', 'Vincono i Superstiti']) if (!told.includes(t)) problems.add(`nel film manca: ${t}`);
     await page.keyboard.press('Escape'); await film.waitFor({ state: 'detached' });
     await page.getByRole('link', { name: 'Guarda la classifica' }).click(); await see('Tutti i punti'); await page.locator('.table summary').first().click(); await page.locator('.archive summary').first().click(); await check('classifica');

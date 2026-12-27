@@ -17,6 +17,7 @@ const path = require('node:path');
     page.on('pageerror', (e) => problems.push(`errore: ${e.message}`));
     await page.addInitScript((mute) => {
       if (mute) for (const k of ['mm-sound', 'mm-music']) localStorage.setItem(k, 'off');
+      localStorage.setItem('mm-intro', 'off');
       window.notes = 0;
       // Come su un telefono: i clic finti degli script non sbloccano l'audio, i tocchi veri sì.
       let touched = false;

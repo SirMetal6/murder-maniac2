@@ -91,6 +91,17 @@ export const SCENE_SOUND = {
 } satisfies Record<string, Draw>;
 export type SceneSound = keyof typeof SCENE_SOUND;
 
+/** L'intro: battiti nel buio, il respiro che sale, la lama, il titolo che cade a pezzi, la campana. */
+export const introSound: Draw = (c, o, t) => {
+  [0.35, 1.15, 1.75].forEach((d, i) => heart(c, o, t + d, 0.45 + i * 0.12));
+  burst(c, o, t + 0.9, 1.35, 'bandpass', 300, 2600, 0.16, 1.2);
+  burst(c, o, t + 2.2, 0.18, 'highpass', 7000, 2600, 0.35, 0.03);
+  metal(c, o, t + 2.24, 0.08);
+  drum(c, o, t + 2.36, 0.75);
+  for (let i = 0; i < 12; i++) drum(c, o, t + 2.45 + i * 0.055, 0.16);
+  play(c, o, t, [[2.4, -12, 1.8], [2.4, -5, 1.8], [2.4, 0, 1.8], [2.4, 3, 1.8]], 0.07, 'sawtooth', 0.03);
+  bell(c, o, t + 3.2, -9, 0.16, 1.6);
+};
 /** Radar e telescrivente per tutte, poi la regola. */
 export const intelSound = (id: IntelId): Draw => (c, o, t) => {
   tone(c, o, t, 0.5, 1180, 1170, 0.12);

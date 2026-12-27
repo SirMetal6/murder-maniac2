@@ -26,8 +26,9 @@ self.addEventListener('fetch', (e) => {
     // Il nome cambia a ogni versione: se c'è, è quello giusto.
     e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request).then((r) => keep(request, r))));
   } else {
+    // La pagina si chiede sempre alla rete, mai alla memoria del browser: è lei che dice quale versione aprire.
     const key = request.mode === 'navigate' ? HOME : request;
-    e.respondWith(fetch(request).then((r) => keep(key, r)).catch(async () => (await caches.match(key)) ?? Response.error()));
+    e.respondWith(fetch(request.mode === 'navigate' ? new Request(request.url, { cache: 'no-store', credentials: 'same-origin' }) : request).then((r) => keep(key, r)).catch(async () => (await caches.match(key)) ?? Response.error()));
   }
 });
 

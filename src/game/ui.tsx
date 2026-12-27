@@ -62,7 +62,7 @@ export const Face = ({ role, dead }: { role: RoleId; dead?: boolean }) => (
   <span className="face" style={{ ['--field' as string]: `var(--role-${role})` }}><Figure id={role} dead={dead} /></span>
 );
 
-const icons = {
+export const icons = {
   game: 'M12 3 2 11h3v9h5v-6h4v6h5v-9h3z',
   me: 'M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10M3 21q0-7 9-7t9 7z',
   role: 'M5 3h9l5 5v13H5zM8 12h8v2H8zm0 4h6v2H8z',
@@ -74,6 +74,12 @@ const icons = {
   mail: 'M2 5h20v2l-10 6L2 7zM2 9.500l10 6 10-6V19H2z',
   gear: 'M10 2h4l.6 3 2.400 1 2.600-1.700 2.700 2.700L20.700 9.600l1 2.400-1 2.400 1.600 2.600-2.700 2.700L17 18l-2.400 1-.6 3h-4l-.6-3L7 18l-2.600 1.700L1.700 17l1.600-2.600-1-2.400 1-2.400L1.700 7l2.700-2.700L7 6l2.400-1zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7',
 };
+/** Da che parte entra la pagina nuova: da destra andando avanti nella barra, da sinistra tornando indietro, da sotto se è una pagina dentro un'altra. */
+export function useSlide(place: number, deep = false) {
+  const seen = useRef({ place, deep, slide: '' });
+  if (seen.current.place !== place || seen.current.deep !== deep) seen.current = { place, deep, slide: seen.current.deep !== deep ? (deep ? ' goes-in' : ' goes-out') : place > seen.current.place ? ' goes-next' : ' goes-back' };
+  return seen.current.slide;
+}
 export type IconName = keyof typeof icons;
 
 export function Tabs<T extends string>({ items, value, onChange }: { items: { id: T; label: string; icon: IconName; alert?: boolean }[]; value: T; onChange: (id: T) => void }) {

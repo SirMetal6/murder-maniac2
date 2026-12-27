@@ -13,6 +13,7 @@ const problems = [];
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Rome', locale: 'it' });
   page.setDefaultTimeout(6000);
   page.on('pageerror', (e) => problems.push(`errore: ${e.message}`));
+  await page.addInitScript(() => localStorage.setItem('mm-intro', 'off'));
   await page.goto(`file://${demo}#/gioco`);
   await page.locator('.master').waitFor();
   const roles = await page.locator('.people > li').evaluateAll((l) => l.map((x) => [x.querySelector('b').textContent, x.querySelector('small').textContent.trim()]));

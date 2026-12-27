@@ -18,7 +18,7 @@ export function startApp() {
     changed(e as InstallEvent);
   });
   addEventListener('appinstalled', () => changed(null));
-  if ('serviceWorker' in navigator) addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => {}));
+  if ('serviceWorker' in navigator) addEventListener('load', () => void navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}));
 }
 
 /** Pulsante di installazione dove il browser lo permette. */

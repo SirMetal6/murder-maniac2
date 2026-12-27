@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { When } from '../ui/When';
 import type { Act } from './useGame';
 import { local, type Ask } from './ui';
 
@@ -34,7 +35,7 @@ export function ShotForm({ targets, warning, busy, ask, now, onShot }: { targets
         <select id="shot-target" value={target} onChange={(e) => { setTarget(e.target.value); setError(''); }}><option value="">Scegli</option>{targets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       </label>
       <label className="field">Luogo dello sparo<input id="shot-place" maxLength={120} value={place} onChange={(e) => { setPlace(e.target.value); setError(''); }} /></label>
-      <label className="field">Data e ora<input id="shot-time" type="datetime-local" value={time || local(now)} onChange={(e) => { setTime(e.target.value); setError(''); }} /></label>
+      <When id="shot-time" label="Data e ora" value={time || local(now)} max={now} onChange={(v) => { setTime(v); setError(''); }} />
       <p className="shot-error" role="alert">{error}</p>
       <button className="btn btn-ink" disabled={busy}>{busy ? 'Un attimo…' : name ? `Spara a ${name}` : 'Spara'}</button>
     </form>

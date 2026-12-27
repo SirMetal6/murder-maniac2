@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { read, write } from '../storage';
 
-const KEY = 'mm-motion';
-
-/** Interruttore delle animazioni, ricordato sul telefono. */
-export function useMotion() {
-  const [on, setOn] = useState(() => read(KEY) !== 'off');
-  useEffect(() => {
-    document.documentElement.dataset.motion = on ? 'on' : 'off';
-    write(KEY, on ? 'on' : 'off');
-  }, [on]);
-  return { on, toggle: () => setOn(!on) };
+/** Tutte le animazioni, l'intro all'avvio, le schermate tra una pagina e l'altra. Accese finché non si spengono, ricordate sul telefono. */
+type Key = 'mm-motion' | 'mm-intro' | 'mm-passage';
+const listeners = new Set<() => void>();
+export const isWanted = (key: Key) => read(key) !== 'off';
+export const startMotion = () => {
+  document.documentElement.dataset.motion = isWanted('mm-motion') ? 'on' : 'off';
+};
+export function useWanted(key: Key) {
+  const on = useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f); }; }, () => isWanted(key));
+  return [on, (next: boolean) => {
+    write(key, next ? null : 'off');
+    startMotion();
+    listeners.forEach((f) => f());
+  }] as const;
 }
 
 export const isStill = () => document.documentElement.dataset.motion === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;

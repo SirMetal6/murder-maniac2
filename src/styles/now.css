@@ -15,7 +15,7 @@
 .persona { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; padding: 24px 20px 0; overflow: clip; border-radius: 40px; background: var(--field); color: var(--ink); text-align: center; }
 .persona::before { content: ''; position: absolute; left: 50%; bottom: -150px; width: 460px; height: 460px; margin-left: -230px; border-radius: 50%; background: #ffffff3d; }
 .persona > * { position: relative; } .persona h2 { max-width: 100%; font-size: clamp(3rem, 15vw, 4.75rem); font-stretch: 70%; line-height: 0.88; letter-spacing: -0.02em; }
-.persona .stage-figure { width: min(78%, 290px); margin: 0 0 -34px; } .persona .portrait { width: 100%; border-radius: 0; background: none; } .persona .bubble { position: absolute; bottom: auto; top: 46%; left: 16px; text-align: left; }
+.persona .stage-figure { width: min(78%, 290px); margin: 0 0 -34px; } .persona .portrait { width: 100%; border-radius: 0; background: none; }
 .persona-edit { z-index: 2; margin-bottom: 20px; }
 .persona.is-ghost { color: var(--cream); } .persona.is-ghost::before { background: #ffffff14; }
 

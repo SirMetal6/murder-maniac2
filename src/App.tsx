@@ -3,11 +3,15 @@ import { getToken, isReady } from './game/client';
 import { readInvite } from './game/invite';
 import { Login } from './game/Login';
 import { Play } from './game/Play';
+import { icons } from './game/ui';
 import { Enter } from './pages/Enter';
 import { RankingPage } from './pages/Ranking';
 import { Home } from './pages/Home';
 import { UpdatesPage } from './pages/Updates';
-import { useMotion } from './ui/motion';
+import { Intro, wantsIntro } from './ui/Intro';
+import { isStill, isWanted } from './ui/motion';
+import { Passage, type Kind } from './ui/Passage';
+import { SettingsSheet } from './ui/Settings';
 import { setMood } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
 import { NewVersion } from './ui/version';
@@ -19,10 +23,31 @@ export const routeFrom = (hash: string): Route => (hash.startsWith('#/entra/') ?
 
 export function App() {
   const [route, setRoute] = useState<Route>(() => routeFrom(location.hash));
-  const motion = useMotion();
+  const [intro, setIntro] = useState<'on' | 'out' | null>(() => (wantsIntro() ? 'on' : null));
+  const [pass, setPass] = useState<{ kind: Kind; out: boolean; key: number } | null>(null);
+  const [settings, setSettings] = useState(false);
   const [round, setRound] = useState(0);
   const [invite, setInvite] = useState(() => readInvite(location.hash));
   const main = useRef<HTMLElement>(null);
+  const timers = useRef<number[]>([]);
+  const last = useRef(route);
+  /** Quello che deve cambiare insieme alla prossima pagina, mentre lo schermo è coperto. */
+  const after = useRef<{ kind: Kind; run: () => void } | null>(null);
+
+  const travel = (kind: Kind, change: () => void) => {
+    timers.current.forEach(clearTimeout);
+    if (isStill() || !isWanted('mm-passage')) {
+      setPass(null);
+      return change();
+    }
+    const key = Date.now();
+    setPass({ kind, out: false, key });
+    timers.current = [
+      window.setTimeout(change, 420),
+      window.setTimeout(() => setPass({ kind, out: true, key }), kind === 'home' ? 480 : 820),
+      window.setTimeout(() => setPass(null), kind === 'home' ? 960 : 1300),
+    ];
+  };
 
   // Il codice non resta nell'indirizzo, dove si vedrebbe o si copierebbe per sbaglio.
   useEffect(() => {
@@ -31,11 +56,20 @@ export function App() {
 
   useEffect(() => {
     const change = () => {
-      const next = readInvite(location.hash);
-      if (next) setInvite(next);
-      setRoute(routeFrom(location.hash));
-      scrollTo(0, 0);
-      main.current?.focus({ preventScroll: true });
+      const [next, to] = [readInvite(location.hash), routeFrom(location.hash)];
+      const extra = after.current;
+      after.current = null;
+      const turn = () => {
+        extra?.run();
+        if (next) setInvite(next);
+        setSettings(false);
+        setRoute(to);
+        scrollTo(0, 0);
+        main.current?.focus({ preventScroll: true });
+      };
+      if (to === last.current && !extra) return turn();
+      last.current = to;
+      travel(extra?.kind ?? to, turn);
     };
     // La demo cambia giocatore senza ricaricare la pagina.
     const swap = () => setRound((n) => n + 1);
@@ -51,9 +85,9 @@ export function App() {
   useEffect(() => setMood(playing ? 'game' : 'home'), [playing]);
 
   const enter = () => {
-    setInvite(null);
-    if (location.hash === '#/gioco') setRound((n) => n + 1);
-    else location.hash = '#/gioco';
+    if (location.hash === '#/gioco') return travel('play', () => { setInvite(null); setRound((n) => n + 1); });
+    after.current = { kind: 'play', run: () => setInvite(null) };
+    location.hash = '#/gioco';
   };
 
   // Chi ha già una sessione va dritto alla partita; chi non ce l'ha passa dall'ingresso.
@@ -64,20 +98,23 @@ export function App() {
     if (!isReady()) return <Enter />;
     if (invite) return <Login key={`${invite.name}/${invite.code}`} invite={invite} onEnter={enter} onRefuse={enter} />;
     if (!getToken()) return <Login onEnter={enter} />;
-    return <Play key={round} onExit={() => setRound((n) => n + 1)} />;
+    return <Play key={round} onExit={() => travel('exit', () => setRound((n) => n + 1))} />;
   };
 
   return (
     <>
-      {((route !== 'play' && route !== 'enter') || !isReady() || invite || !getToken()) && <header className={`top${route === 'updates' ? ' on-night' : ''}`}>
+      {intro !== 'on' && ((route !== 'play' && route !== 'enter') || !isReady() || invite || !getToken()) && <header className={`top${route === 'updates' ? ' on-night' : ''}`}>
         <a className="brand" href="#/" aria-label="Murder Maniac, home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1Q31 13 28 31H4Q1 13 17 1Z" fill="var(--ink)" /><path d="M14 20Q9 17 6 14Q6 22 10 22T14 20ZM18 20Q23 17 26 14Q26 22 22 22T18 20Z" fill="var(--cream)" /></svg>
         </a>
-        <div className="top-keys"><SoundButton /><button type="button" className="round" aria-label={motion.on ? 'Ferma le animazioni' : 'Riattiva le animazioni'} onClick={motion.toggle}>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d={motion.on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'} /></svg>
+        <div className="top-keys"><SoundButton /><button type="button" className="round" aria-label="Impostazioni" onClick={() => setSettings(true)}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" fillRule="evenodd" aria-hidden="true"><path d={icons.gear} /></svg>
         </button></div>
       </header>}
-      <main ref={main} tabIndex={-1}>{page()}</main>
+      <main ref={main} tabIndex={-1}>{intro !== 'on' && page()}</main>
+      {settings && <SettingsSheet onClose={() => setSettings(false)} />}
+      {pass && <Passage key={pass.key} kind={pass.kind} out={pass.out} />}
+      {intro && <Intro onOpen={() => setIntro('out')} onDone={() => setIntro(null)} />}
       <NewVersion />
     </>
   );

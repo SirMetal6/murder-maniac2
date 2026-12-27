@@ -10,6 +10,8 @@ import { Notifications } from './Notifications';
 import { ShotForm } from './ShotForm';
 import { PhotoField } from './PhotoField';
 import { Photo } from './Letters';
+import { Shows } from '../ui/Settings';
+import { When } from '../ui/When';
 import { Senses } from './Senses';
 import { Restart } from './Restart';
 import { Backups } from './Backups';
@@ -90,7 +92,7 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             </label>
             {!weapon && <label className="field">Quale arma?<input required maxLength={80} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
             <label className="field">Luogo, si scopre solo con un potere<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
-            <label className="field">Ora del delitto<input type="datetime-local" required value={time} onChange={(e) => setTime(e.target.value)} /></label>
+            <When label="Ora del delitto" value={time} max={Date.now()} onChange={setTime} />
             {saved && <p className="flag">{saved}: il delitto fallirà. Tutti sapranno che un agguato è andato male, non contro chi.</p>}
             {from?.fake && !pollute && <p className="flag">Il Falsario cambia il bollettino: tutti leggeranno {from.fake.weapon}, {when(from.fake.time)}. Qui sopra lascia i dati veri.</p>}
             {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma, ora e luogo restano nascosti' : 'e rivela anche il luogo'}.</p> : (
@@ -279,8 +281,8 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
         <Switch label="Coprifuoco" hint="Segnala i delitti commessi in quelle ore." on={rules.curfew} disabled={busy} onChange={(curfew) => set({ curfew })} />
         {rules.curfew && (
           <div className="pair">
-            <label className="field">Dalle<input type="time" required value={rules.curfewFrom} onChange={(e) => e.target.value && set({ curfewFrom: e.target.value })} /></label>
-            <label className="field">Alle<input type="time" required value={rules.curfewTo} onChange={(e) => e.target.value && set({ curfewTo: e.target.value })} /></label>
+            <When clock label="Dalle" value={rules.curfewFrom} onChange={(curfewFrom) => set({ curfewFrom })} />
+            <When clock label="Alle" value={rules.curfewTo} onChange={(curfewTo) => set({ curfewTo })} />
           </div>
         )}
         <div className="stepper"><span>Richieste per il Tribunale</span>
@@ -308,6 +310,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
       </section>
       <div className="shortcuts"><button type="button" className="btn btn-cream" onClick={() => onOpen('roles')}>Ruoli in partita</button><button type="button" className="btn btn-quiet" onClick={() => onOpen('guide')}>Tutorial</button><a className="btn btn-quiet" href="#/novita">Novità del sito</a></div>
       <Notifications />
+      <Shows />
       <Senses />
       <Backups onRestore={onRestore} ask={ask} />
       <Panel fold="closed" title="Registro">

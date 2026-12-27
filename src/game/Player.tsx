@@ -15,17 +15,18 @@ import { SCENE_SOUND } from '../ui/scores';
 import { play, useAwake } from '../ui/sound';
 import { FalseAlarm, ScareScene } from './Scares';
 import { Senses } from './Senses';
+import { Shows } from '../ui/Settings';
 import { SoundButton } from '../ui/SoundButton';
 import { useSeen } from './seen';
 import { Avatar } from '../ui/Avatar';
-import { Tabs, useConfirm, useNow } from './ui';
+import { Tabs, useConfirm, useNow, useSlide } from './ui';
 import type { Act } from './useGame';
 
 type Tab = 'now' | 'me' | 'people';
 /** Una pagina sopra le tre schede. Persone e conversazioni portano con sé il loro id. */
 export type Page = 'court' | 'intel' | 'suspects' | 'alibis' | 'words' | 'notes' | 'settings' | `person:${string}` | `chat:${string}`;
 export type Go = (page: Page) => void;
-const TITLES: Record<string, string> = { court: 'Tribunale', intel: 'Intelligence', suspects: 'Sospetti', alibis: 'Alibi', words: 'Ultime parole', notes: 'Appunti', settings: 'Notifiche e suoni' };
+const TITLES: Record<string, string> = { court: 'Tribunale', intel: 'Intelligence', suspects: 'Sospetti', alibis: 'Alibi', words: 'Ultime parole', notes: 'Appunti', settings: 'Impostazioni' };
 
 /** Il tasto Indietro del telefono chiude la pagina, invece di uscire dal gioco. */
 function usePage() {
@@ -116,6 +117,7 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
     close();
   };
   // Votare contro qualcuno dalla sua pagina porta in aula con il nome già scelto.
+  const slide = useSlide(['now', 'me', 'people'].indexOf(tab), page !== null);
   const [accused, setAccused] = useState<string | undefined>(undefined);
   const court = (who?: string) => {
     setAccused(who);
@@ -151,7 +153,7 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
       ) : tab === 'me' && !chatting ? <header className="game-top"><h1>Profilo</h1></header> : (
         <header className="game-top"><Avatar look={me.avatar} dead={!me.alive} /><h1>{me.name}</h1><span className="state">{me.alive ? 'In vita' : 'Fantasma'}</span>{!chatting && <SoundButton />}</header>
       )}
-      <div className="sheet" key={page ?? tab}>
+      <div className={`sheet${slide}`} key={page ?? tab}>
         {page === null && tab === 'now' && <Now view={view} act={act} busy={busy} ask={ask} now={now} unread={threads.unread} fresh={unopened} onVote={() => court()} onRole={() => go('me')} go={open} />}
         {page === null && tab === 'me' && <Me view={view} act={act} busy={busy} seen={seen} secret={threads.unread.maniac ?? 0} go={open} onLeave={leave} />}
         {((page === null && tab === 'people') || chatting) && <People view={view} act={act} now={now} threads={threads} onPerson={(x) => (x === me.id ? go('me') : open(`person:${x}`))} />}
@@ -162,7 +164,7 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
         {page === 'alibis' && <Alibis view={view} act={act} busy={busy} />}
         {page === 'words' && <LastWords view={view} act={act} busy={busy} />}
         {page === 'notes' && <Notes view={view} act={act} busy={busy} />}
-        {page === 'settings' && <><Notifications /><Senses /></>}
+        {page === 'settings' && <><Notifications /><Shows /><Senses /></>}
       </div>
       <Tabs value={tab} onChange={go} items={[
         { id: 'now', label: 'Home', icon: 'game', alert: canCast(view) || unopened },

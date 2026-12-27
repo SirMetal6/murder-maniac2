@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react';
 import type { View } from '../../supabase/functions/_shared/views.ts';
 import { FACTIONS, ROLES, type Faction } from '../content/game';
 import { Figure } from '../ui/Figure';
 import { Presentation } from '../ui/Presentation';
-import { Videos } from '../ui/Videos';
+import { TUTORIAL } from '../content/videos';
+import { TutorialPoster, VideoPlayer, Videos } from '../ui/Videos';
 import { Sheet } from './Sheet';
 
 /** Tutti i ruoli della partita: quali, quanti e cosa fanno. Mai chi li ha. */
@@ -33,9 +35,20 @@ export function RolesSheet({ view, onClose }: { view: View; onClose: () => void 
   );
 }
 
-export const GuideSheet = ({ onClose }: { onClose: () => void }) => (
-  <Sheet title="Tutorial" onClose={onClose}>
-    <Presentation />
-    <Videos />
-  </Sheet>
-);
+/** Prima il video, poi tutto il resto. */
+export function GuideSheet({ onClose }: { onClose: () => void }) {
+  const [film, setFilm] = useState<string | null>(null);
+  // Dopo la pagina, così il video le sta sopra.
+  useEffect(() => {
+    const timer = setTimeout(() => setFilm(TUTORIAL), 0);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Sheet title="Tutorial" onClose={onClose}>
+      <TutorialPoster onPlay={() => setFilm(TUTORIAL)} />
+      <Presentation />
+      <Videos />
+      {film && <VideoPlayer id={film} onChange={setFilm} onClose={() => setFilm(null)} />}
+    </Sheet>
+  );
+}

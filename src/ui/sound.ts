@@ -79,7 +79,7 @@ export function startSound() {
   });
 }
 const SCENE: Record<string, Tick> = {
-  'fx-pop': 'pop', 'fx-up': 'pop', 'fx-rise': 'whoosh', 'fx-left': 'whoosh', 'fx-right': 'whoosh', 'fx-stamp': 'stamp', 'fx-hit': 'hit', 'fx-drop': 'clank', 'fx-turn-in': 'flip', 'fx-sneak': 'whoosh',
+  'fx-pop': 'pop', 'fx-up': 'pop', 'fx-rise': 'whoosh', 'fx-left': 'whoosh', 'fx-right': 'whoosh', 'fx-stamp': 'stamp', 'fx-hit': 'hit', 'fx-drop': 'clank', 'fx-turn-in': 'flip', 'fx-sneak': 'whoosh', 'pop-in': 'pop', 'cut-out': 'whoosh', 'pane-in': 'whoosh', 'slam-in': 'stamp',
   'cast-stab': 'stab', 'cast-rise': 'whoosh', 'cast-jail': 'clank', 'cast-say': 'pop', stamp: 'stamp', draw: 'flip', notify: 'pop', 'spin-in': 'whoosh', deliver: 'whoosh', unfold: 'flip',
 };
 

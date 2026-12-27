@@ -2,6 +2,7 @@ import { ROLE_SOUND } from '../ui/scores';
 import { play } from '../ui/sound';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { FACTIONS, ROLES } from '../content/game';
+import { TUTORIAL } from '../content/videos';
 import { Brief } from '../ui/Brief';
 import { Figure } from '../ui/Figure';
 import { Lineup } from '../ui/Lineup';
@@ -19,6 +20,14 @@ export function Home() {
   const [visible, setVisible] = useState(false);
   const [held, setHeld] = useState(false);
   const [video, setVideo] = useState<string | null>(null);
+  // Dal pulsante Tutorial: prima il video, poi si arriva al resto delle spiegazioni.
+  const tour = useRef(false);
+  const leave = () => {
+    setVideo(null);
+    if (!tour.current) return;
+    tour.current = false;
+    requestAnimationFrame(() => document.getElementById('storia')?.scrollIntoView({ behavior: isStill() ? 'auto' : 'smooth' }));
+  };
   const role = ROLES[drawn];
   const card = useRef<HTMLDivElement>(null);
   // Il posto della carta cresce e non cala più: cambiando ruolo la pagina sotto non balla.
@@ -84,13 +93,13 @@ export function Home() {
           <p className="tagline">Uno di voi è l’assassino.</p>
           <div className="actions">
             <a data-enter className="btn btn-ink" href="#/entra">Entra in partita</a>
-            <button type="button" className="btn btn-line" onClick={() => document.getElementById('storia')?.scrollIntoView({ behavior: isStill() ? 'auto' : 'smooth' })}>Tutorial</button>
+            <button type="button" className="btn btn-line" onClick={() => { tour.current = true; setVideo(TUTORIAL); }}>Tutorial</button>
           </div>
         </div>
         <Lineup />
       </section>
 
-      <div id="storia"><Brief /><Presentation /><Videos /></div>
+      <div id="storia"><Brief onPlay={() => setVideo(TUTORIAL)} /><Presentation /><Videos /></div>
 
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">
@@ -117,7 +126,7 @@ export function Home() {
         <div className="peek" data-pop><Figure id="maniac" /></div>
       </section>
 
-      {video && <VideoPlayer id={video} onChange={setVideo} onClose={() => setVideo(null)} />}
+      {video && <VideoPlayer id={video} onChange={setVideo} onClose={leave} />}
       {sticky && <div className="sticky"><a className="btn btn-red" href="#/entra">Entra in partita</a></div>}
     </>
   );

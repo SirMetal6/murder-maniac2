@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { TutorialPoster } from './Videos';
 import { ClockArt, WEAPON_ART } from './Props';
 
 const Icon = ({ children }: { children: ReactNode }) => <svg viewBox="0 0 120 120" aria-hidden="true">{children}</svg>;
@@ -13,10 +14,12 @@ export const BRIEF: { title: string; text: string; field: string; art: ReactNode
   { title: 'Chi vince?', text: 'La città, se scopre tutti i Maniac. Se no, vincono loro.', field: 'var(--role-spia)', art: <Icon><path d="M30 12H90V44Q90 74 60 74T30 44Z" fill="var(--ink)" /><path d="M30 22H12Q12 50 34 52M90 22H108Q108 50 86 52" fill="none" stroke="var(--ink)" strokeWidth="9" /><path d="M52 70H68V92H88V108H32V92H52Z" fill="var(--ink)" /><path d="M60 24L65 36 78 37 68 45 71 58 60 51 49 58 52 45 42 37 55 36Z" fill="var(--cream)" /></Icon> },
 ];
 
-export const Brief = () => (
+export const Brief = ({ onPlay }: { onPlay: () => void }) => (
   <section className="brief wrap" aria-labelledby="in-breve" data-quiet>
     <h2 id="in-breve">Tutorial</h2>
-    <p className="story-lead">Prima in breve, poi con la presentazione e i video.</p>
+    <p className="story-lead">Un minuto e mezzo, e sai giocare.</p>
+    <TutorialPoster onPlay={onPlay} />
+    <h3 className="brief-title">In breve</h3>
     <ul>{BRIEF.map((b) => <li key={b.title} style={{ background: b.field }}>{b.art}<h3>{b.title}</h3><p>{b.text}</p></li>)}</ul>
   </section>
 );

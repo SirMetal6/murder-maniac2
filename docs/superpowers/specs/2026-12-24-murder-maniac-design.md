@@ -256,3 +256,11 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Intelligence:** dodici regole. Silenzio Radio dura 6 ore, Cessate il Fuoco 12, Rinascita dello Spettro 24; le altre fino alla successiva.
 - **Audio all'apertura:** si prova subito; dove il browser lo vieta parte al primo tocco, ovunque sia. Niente schermate prima della home: provate e scartate.
 - **Presentazione:** è il regolamento, per tutti: in home e nel Tutorial, e proposta al Mastermind mentre prepara la partita (`src/content/deck.tsx`, `src/ui/Deck.tsx`). Sostituisce quella a 16 scene, che ora è l'ultimo video (`MATCH_VIDEO`). Tutta vettoriale e in em, uguale da 720p al 4K; in verticale diventa una colonna. Non dice niente della partita in corso.
+
+## Versione 1.1
+
+- **Aggiornamento**: l'app confronta `version.json` all'apertura e quando torna in primo piano, e si ricarica da sola. Non lo fa se c'è una finestra aperta, un testo a metà o dei codici da copiare; se è in uso aspetta 20 secondi senza tocchi. Il pulsante "Aggiorna" resta solo se il tentativo non riesce.
+- **Intro e cambi pagina**: `src/ui/Intro.tsx`, `src/ui/Passage.tsx`. Si spengono dalle Impostazioni e con le animazioni ridotte.
+- **Partita in Corso**: `src/game/Idle.tsx`, scene a rotazione. Mostra solo chi è già morto, mai indizi sui vivi o sui ruoli.
+- **Data e ora**: `src/ui/When.tsx`. Mai i selettori del telefono.
+- **Video**: un solo orologio guida scene, tagli, cartellini e barra. "Come si gioca" è il primo, "Una partita intera" l'ultimo.
