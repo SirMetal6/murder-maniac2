@@ -158,11 +158,11 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
 /** Ogni video comincia con il suo suono; quelli dei ruoli con il motivo del ruolo. */
 const OPENING: Record<string, Draw> = { gioco: EFFECTS.knock, delitto: EFFECTS.thunder, armi: EFFECTS.glass, indagini: SCENE_SOUND.photo, tribunale: EFFECTS.gavel, intelligence: EFFECTS.signal, fantasma: SCENE_SOUND.bell, partita: SCENE_SOUND.stab, trucchi: EFFECTS.zap, punti: EFFECTS.fanfare };
 
-export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (id: string) => void; onClose: () => void }) {
+export function VideoPlayer({ id, onChange, onClose, back }: { id: string; onChange?: (id: string) => void; onClose: () => void; /** Un video solo: alla fine si torna da dove si è venuti. */ back?: string }) {
   const video = VIDEOS.find((v) => v.id === id)!;
   const steps = video.steps.map((x, i) => (i ? x : { ...x, sound: OPENING[id] ?? ROLE_SOUND[id as RoleId] }));
   const next = VIDEOS[(VIDEOS.indexOf(video) + 1) % VIDEOS.length];
-  return <Cinema id={id} title={video.title} steps={steps} field={video.field} light={video.light} next={{ label: `Prossimo: ${next.title}`, go: () => onChange(next.id) }} onClose={onClose} />;
+  return <Cinema id={id} title={video.title} steps={steps} field={video.field} light={video.light} next={back ? { label: back, go: onClose } : { label: `Prossimo: ${next.title}`, go: () => onChange?.(next.id) }} onClose={onClose} />;
 }
 
 /** Il video da guardare per primo. */

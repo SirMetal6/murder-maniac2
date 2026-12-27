@@ -126,7 +126,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
     await page.locator('.file').click(); await page.getByRole('dialog').waitFor(); await check('scoperta-ruolo'); await tap('Ricevuto'); await see('I tuoi complici'); await see(mate); await check('fascicolo-maniac');
     await as(spy); await file(); if ((await page.locator('.panel', { hasText: 'Linea con il Mastermind' }).evaluate((e) => getComputedStyle(e).backgroundColor)) !== 'rgb(79, 211, 156)') problems.add('la linea non ha il colore della Spia');
     await page.getByLabel('La domanda di oggi').fill('Dov’era Bruno alle nove?'); await tap('Invia la domanda'); await see('In attesa di risposta.');
-    await check('fascicolo-spia');
+    await check('fascicolo-spia'); await tap('Guarda il video del ruolo'); await page.getByRole('dialog', { name: 'Video: La Spia' }).waitFor(); await check('video-ruolo'); for (const more = page.getByRole('button', { name: 'Scena successiva' }); !(await more.isDisabled());) await more.click(); await page.getByRole('button', { name: 'Chiudi il video' }).click(); await see('Guarda il video del ruolo');
 
     // Orientarsi: ruoli in partita, guida e avatar.
     await tab('Partita'); await check('adesso'); await bar('Profilo'); await check('io'); await tap('Ruoli in partita'); await page.locator('.page').waitFor(); if ((await page.locator('.role-list li').count()) !== 20) problems.add('non si vedono tutti i ruoli'); if (await page.locator('.page').getByText(new RegExp(`\\b(${Object.keys(roles).join('|')})\\b`)).count()) problems.add('l’elenco dei ruoli fa nomi'); await check('ruoli-in-partita'); await tap('Chiudi');

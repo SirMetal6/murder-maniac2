@@ -3,6 +3,7 @@ import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { FACTIONS, ROLES } from '../content/game';
 import { GUIDE } from '../content/guide';
 import { Figure } from '../ui/Figure';
+import { VideoPlayer } from '../ui/Videos';
 import { ActScene, secrets, type Show } from './Acts';
 import { Report } from './Report';
 import { Reveal } from './Reveal';
@@ -24,6 +25,7 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret, onOpen }: { 
   const [scene, setScene] = useState(false);
   const [show, setShow] = useState<Show | null>(null);
   const [roles, setRoles] = useState(false);
+  const [film, setFilm] = useState(false);
   const { ask, dialog } = useConfirm();
   const reveal = () => {
     if (!seen.has(mark)) {
@@ -62,7 +64,8 @@ export function RoleFile({ view, act, busy, seen, secret, onSecret, onOpen }: { 
         <p className="goal">{GUIDE[role.id].goal}</p>
         <div className="role-stage"><i className="rays" aria-hidden="true" /><Figure id={role.id} /></div>
       </article>
-      <div className="role-buttons"><button type="button" className="btn btn-red" onClick={() => setOpen(false)}>Chiudi il fascicolo</button><button type="button" className="btn btn-quiet" onClick={() => setScene(true)}>Rivedi la scena</button><button type="button" className="btn btn-quiet" onClick={() => setRoles(true)}>Tutti i ruoli</button></div>
+      <div className="role-buttons"><button type="button" className="btn btn-red" onClick={() => setOpen(false)}>Chiudi il fascicolo</button><button type="button" className="btn btn-cream" onClick={() => setFilm(true)}>Guarda il video del ruolo</button><button type="button" className="btn btn-quiet" onClick={() => setScene(true)}>Rivedi la scena</button><button type="button" className="btn btn-quiet" onClick={() => setRoles(true)}>Tutti i ruoli</button></div>
+      {film && <VideoPlayer id={role.id} back="Torna al fascicolo" onClose={() => setFilm(false)} />}
       {roles && <RolesSheet view={view} onClose={() => setRoles(false)} />}
       <Powers view={view} act={act} busy={busy} ask={ask} onShow={setShow} />
       {dialog}
