@@ -263,4 +263,8 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Intro e cambi pagina**: `src/ui/Intro.tsx`, `src/ui/Passage.tsx`. Si spengono dalle Impostazioni e con le animazioni ridotte.
 - **Partita in Corso**: `src/game/Idle.tsx`, scene a rotazione. Mostra solo chi è già morto, mai indizi sui vivi o sui ruoli.
 - **Data e ora**: `src/ui/When.tsx`. Mai i selettori del telefono.
-- **Video**: un solo orologio guida scene, tagli, cartellini e barra. "Come si gioca" è il primo, "Una partita intera" l'ultimo.
+- **Video**: un solo orologio guida scene, passaggi, cartellini e barra. Nel passaggio la scena nuova entra sopra la vecchia, senza nero in mezzo. In home c'è solo "Come si gioca"; tutti gli altri e la presentazione stanno nella raccolta `#/video` (`src/ui/Collection.tsx`), che nel gioco si apre dal Tutorial.
+- **Scelte**: `src/ui/Choose.tsx`. Mai gli elenchi del telefono, né per le persone né per il resto.
+- **Morti validate**: lo sparo dello Sceriffo è una segnalazione (`shot`) come i delitti. Nessuno muore e niente si svela finché il Mastermind non conferma. Il colpo confermato vale anche se intanto lo Sceriffo è morto.
+- **Legge Marziale**: il modulo del delitto è in Home per ogni vivo, uguale per tutti.
+- **Gara dei fantasmi**: chi è morto indica il ruolo dei vivi (mai dei morti; un Maniac mai dei complici) e può cambiare idea finché quella persona è viva. Alla fine 4, 3 e 2 punti ai primi tre, 1 agli altri; serve almeno un ruolo giusto. In parità sta davanti chi è morto per ultimo.

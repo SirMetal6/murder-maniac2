@@ -99,7 +99,7 @@ export function RankingPage() {
                 <li key={m.id}>
                   <details>
                     <summary><time dateTime={new Date(m.end).toISOString()}>{new Intl.DateTimeFormat('it', { dateStyle: 'long' }).format(m.end)}</time><b>{m.winner === 'maniac' ? 'Hanno vinto i Maniac' : 'Hanno vinto i Superstiti'}</b><small>{many(m.crimes, 'delitto', 'delitti')}, {many(m.players.length, 'giocatore', 'giocatori')}</small></summary>
-                    <ul>{m.players.map((p) => <li key={p.name}><Avatar look={p.avatar ?? face(rows.find((r) => r.name === p.name) ?? p)} dead={!p.alive} /><span className="who"><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && ', fantasma'}</small></span><b>+{p.points}</b></li>)}</ul>
+                    <ul>{m.players.map((p) => <li key={p.name}><Avatar look={p.avatar ?? face(rows.find((r) => r.name === p.name) ?? p)} dead={!p.alive} /><span className="who"><b>{p.name}</b><small>{roleName(p.role)}{!p.alive && ', fantasma'}{!!p.guessed && `, ${p.guessed} ${p.guessed === 1 ? 'ruolo indovinato' : 'ruoli indovinati'}`}</small></span><b>+{p.points}</b></li>)}</ul>
                   </details>
                 </li>
               ))}
@@ -112,7 +112,8 @@ export function RankingPage() {
               <div><dt>Lo Sceriffo colpisce un Maniac</dt><dd>+{POINTS.hit}</dd></div>
               <div><dt>Arrivi in vita alla fine</dt><dd>+{POINTS.alive}</dd></div>
               <div><dt>Voti contro un vero Maniac</dt><dd>+{POINTS.vote}</dd></div>
-              <div><dt>Da fantasma indovini un Maniac</dt><dd>+{POINTS.bet}</dd></div>
+              <div><dt>Gara dei fantasmi: primo, secondo, terzo</dt><dd>+{POINTS.ghosts.join(', +')}</dd></div>
+              <div><dt>Gara dei fantasmi: gli altri con almeno un ruolo giusto</dt><dd>+1</dd></div>
               <div><dt>Commetti un delitto</dt><dd>+{POINTS.kill}</dd></div>
             </dl>
           </section>

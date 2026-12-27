@@ -71,6 +71,15 @@ const say = (ok, text) => ok || problems.push(text);
     await bar.focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
     say(Number(await bar.inputValue()) >= 10, 'la barra del video non porta avanti');
+    // Le scene si danno il cambio con un movimento unico: per un attimo ci sono tutte e due, poi resta solo la nuova.
+    const move = await page.evaluate(async () => {
+      document.querySelector('.video [aria-label="Scena successiva"]').click();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const layers = [...document.querySelectorAll('.film-layer')];
+      return { n: layers.length, ms: layers.map((l) => l.getAnimations()[0]?.effect.getTiming().duration ?? 0) };
+    });
+    say(move.n === 2 && move.ms.every((t) => t >= 700), `il passaggio tra le scene non è fluido: ${JSON.stringify(move)}`);
+    await page.waitForFunction(() => document.querySelectorAll('.film-layer').length === 1).catch(() => problems.push('la scena vecchia non se ne va'));
     await page.getByRole('button', { name: 'Chiudi il video' }).click();
     await page.waitForFunction(() => document.getElementById('storia').getBoundingClientRect().top < 200).catch(() => problems.push('chiuso il video non si arriva al Tutorial'));
   };

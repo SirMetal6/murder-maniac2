@@ -23,7 +23,7 @@ export function Death({ name, role, cause, onWatch }: { name: string; role: Role
       <div className="show-text">
         <p className="kicker">{LAST_WORDS[cause]}</p>
         <h1 style={{ ['--len' as string]: longest(name) }}>R.I.P. <Letters text={name} /></h1>
-        <p className="after">Da ora sei un fantasma: niente parole, gesti o indizi ai vivi. Nemmeno sulla tua fine.</p>
+        <p className="after">Da ora sei un fantasma: niente parole, gesti o indizi ai vivi. Nemmeno sulla tua fine. In Home ti aspetta la gara dei fantasmi.</p>
         <button type="button" className="btn btn-ink" onClick={onWatch}>Resta a guardare</button>
       </div>
       <div className="grave">

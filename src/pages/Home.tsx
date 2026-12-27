@@ -7,8 +7,7 @@ import { Brief } from '../ui/Brief';
 import { Figure } from '../ui/Figure';
 import { Lineup } from '../ui/Lineup';
 import { isStill, usePop } from '../ui/motion';
-import { Presentation } from '../ui/Presentation';
-import { VideoPlayer, Videos } from '../ui/Videos';
+import { VideoPlayer } from '../ui/Videos';
 import { Wordmark } from '../ui/Wordmark';
 import { UPDATES } from '../content/updates';
 import { UpdateCard } from './Updates';
@@ -99,7 +98,7 @@ export function Home() {
         <Lineup />
       </section>
 
-      <div id="storia"><Brief onPlay={() => setVideo(TUTORIAL)} /><Presentation /><Videos /></div>
+      <div id="storia"><Brief onPlay={() => setVideo(TUTORIAL)} /></div>
 
       <section className="roles" aria-labelledby="ruoli">
         <div className="wrap roles-box">

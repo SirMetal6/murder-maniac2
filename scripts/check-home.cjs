@@ -40,11 +40,11 @@ const problems = [];
       if (zoom === 1 && (r.y < 0 || r.y + r.height > 844 || (width < 860 && Math.abs(r.x + r.width / 2 - width / 2) > 2))) fail(`il ruolo pescato non è al centro: ${JSON.stringify(r)}`);
       if (zoom === 1 && (await page.locator('.sticky').count())) fail('il pulsante fisso copre il ruolo pescato');
       if (new Set(await page.locator('.spot').evaluateAll((l) => l.map((e) => e.dataset.role))).size !== 7) fail('sul manifesto non ci sono sette ruoli diversi');
-      if ((await page.locator('.rules, .weapons, .facts').count()) || !(await page.evaluate(() => document.querySelector('.videos').getBoundingClientRect().bottom <= document.querySelector('.roles').getBoundingClientRect().top + 1))) fail('sotto il regolamento devono esserci solo i ruoli');
+      if ((await page.locator('.rules, .weapons, .facts').count()) || (await page.locator('.reel').count()) || (await page.locator('.film-poster').count()) !== 1) fail('sotto il regolamento devono esserci solo i ruoli');
       if ((await page.locator('.brief li').count()) !== 6) fail('mancano i riquadri in breve');
       // Su un telefono ogni sezione sta in uno schermo.
       if (width === 390 && zoom === 1) {
-        for (const q of ['.intro', '.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
+        for (const q of ['.rank-teaser']) { const h = await page.locator(q).evaluate((e) => e.offsetHeight); if (h > 844) fail(`${q} è alta ${h}`); }
         // Le descrizioni dei ruoli sono lunghe diverse: si guardano tutte.
         const tall = new Map();
         for (let i = 0; i < 400 && tall.size < 20; i++) { const [n, h] = await page.evaluate(async () => { document.querySelector('.card-tap').click(); await new Promise(requestAnimationFrame); return [document.querySelector('.roles-box h3').textContent, document.querySelector('.roles').offsetHeight]; }); tall.set(n, h); }
@@ -84,28 +84,19 @@ const problems = [];
     check(320), check(390), check(1280),
     check(320, { zoom: 2 }), check(390, { zoom: 2 }),
     check(390, { hash: '#/entra' }), check(320, { hash: '#/entra', zoom: 2 }),
+    check(390, { hash: '#/video' }), check(1280, { hash: '#/video' }), check(320, { hash: '#/video', zoom: 2 }),
     check(390, { hash: '#/novita' }), check(320, { hash: '#/novita', zoom: 2 }),
   ]);
   // Con le animazioni attive: tutto entra in scena.
   const page = await browser.newPage({ viewport: { width: 390, height: 1100 }, hasTouch: true });
   await page.addInitScript(() => localStorage.setItem('mm-intro', 'off'));
   await page.goto(url);
-  // La presentazione si apre dall'inizio o da un capitolo, e chiudendola si resta dov'era.
-  await page.locator('.intro').evaluate((e) => e.scrollIntoView({ block: 'center' }));
-  await page.waitForTimeout(300);
-  if (await page.locator('.sticky').count()) problems.push('il pulsante fisso copre la presentazione');
-  const y = await page.evaluate(() => scrollY);
-  await page.locator('.intro-poster').click();
-  if (!(await page.locator('.deck-count').textContent()).startsWith('1 di')) problems.push('la presentazione non parte dall\'inizio');
-  await page.keyboard.press('Escape');
-  if ((await page.locator('.deck').count()) || (await page.evaluate(() => scrollY)) !== y) problems.push('la presentazione non si chiude bene');
   for (const id of ['.finale .btn']) {
     await page.locator(id).scrollIntoViewIfNeeded();
     for (const li of await page.locator(`${id} > li`).all()) { await li.scrollIntoViewIfNeeded(); await page.waitForTimeout(80); }
   }
   // I video: partono, avanzano da soli, si fermano in pausa e si chiudono. Mai più larghi o più alti del telefono.
   await page.setViewportSize({ width: 390, height: 664 });
-  if ((await page.locator('.video-row button').count()) !== 28) problems.push('mancano dei video');
   await page.locator('.tutorial-poster').click();
   const text = page.locator('.video-text .sr'), first = await text.innerText();
   await page.evaluate(axe);
@@ -117,14 +108,19 @@ const problems = [];
   await page.waitForTimeout(150); const w = await held(); await page.waitForTimeout(600); if ((await held()) !== w) problems.push('la pausa non ferma il video');
   await page.keyboard.press('Escape'); if (await page.locator('.video').count()) problems.push('il video non si chiude');
   // La partita simulata è l'ultimo video: tutte le scene stanno nello schermo.
-  await page.locator('.videos button').last().click();
-  if ((await page.locator('.video h2').innerText()) !== 'Una partita intera') problems.push('la partita simulata non è l\'ultimo video');
+  await page.locator('.more-videos').click();
+  await page.locator('.collection').waitFor();
+  if ((await page.locator('.reel').count()) !== 30) problems.push('nella raccolta mancano dei video');
+  await page.locator('.passage').waitFor({ state: 'detached' });
+  await page.locator('.reel.is-match').click();
+  if ((await page.locator('.video h2').innerText()) !== 'Una partita intera') problems.push('la partita simulata non si apre');
   for (let i = 1; i <= 16; i++) {
     if (await page.locator('.video').evaluate((e) => e.scrollHeight > innerHeight + 1)) problems.push(`partita simulata, scena ${i}: non sta nello schermo`);
     if (shots) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `partita-${i}.png`) }); }
     if (i < 16) await page.getByRole('button', { name: 'Scena successiva' }).click();
   }
   await page.keyboard.press('Escape');
+  await page.goto(`${url.split('#')[0]}#/`); await page.locator('.finale .btn').waitFor();
   await page.setViewportSize({ width: 390, height: 1100 });
   await page.evaluate(() => scrollTo(0, 1e6));
   await page.waitForTimeout(500);

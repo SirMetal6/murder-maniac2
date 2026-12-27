@@ -17,7 +17,7 @@
 .panel.red { --field: var(--red); background: var(--red); }
 .panel.red p, .panel.red .side, .panel.red .switch small { color: var(--cream); }
 .panel.cream { background: var(--cream); color: var(--ink); }
-.panel.cream p { color: var(--ink-soft); }
+.panel.cream :is(p, .side) { color: var(--ink-soft); }
 .panel.cream :focus-visible { outline-color: var(--ink); }
 .panel form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .panel ul, .panel ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -254,3 +254,4 @@ em.mark { display: inline-grid; width: 30px; height: 30px; font-size: 1rem; } .l
 
 /* Avatar dei giocatori */
 .portrait { flex: none; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 32%; background: var(--field); } .portrait svg { display: block; width: 100%; } .portrait.is-dead { filter: grayscale(1); opacity: 0.6; }
+.panel.bright .btn-line { border-color: var(--ink); color: var(--ink); }

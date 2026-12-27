@@ -1,7 +1,7 @@
 import { avatarOf } from './avatar.ts';
-import { film, prizes, story } from './film.ts';
+import { film, ghostRace, prizes, story } from './film.ts';
 import { isManiac, ROLE_IDS } from './roles.ts';
-import { articleAt, canBlackout, canReport, canShoot, canVeto, clock, darkness, hasIntel, intelFreeAt, isBlocked, isOpenVote, mayRead, powers, powersOf, quorum, readyAt, scareAt, seemsAlive, threshold } from './engine.ts';
+import { articleAt, canBlackout, canReport, canShoot, canVeto, clock, darkness, hasIntel, intelFreeAt, isBlocked, isOpenVote, mayRead, pendingShot, powers, powersOf, quorum, readyAt, scareAt, seemsAlive, threshold } from './engine.ts';
 import type { Bulletin, Game, Message, Player, Reaction, RoleId } from './types.ts';
 
 export type PublicBulletin = {
@@ -61,7 +61,7 @@ const base = (g: Game, now: number, me?: Player) => ({
   roles: ROLE_IDS.map((id) => ({ id, count: g.players.filter((p) => p.role === id).length })).filter((r) => r.count > 0),
   letters: (g.letters ?? []).filter((x) => !me || x.to === 'players' || x.to === me.id).reverse(),
   /** Il film, i premi e i ruoli escono solo a partita finita. */
-  finale: g.status !== 'ended' ? null : { film: film(g), story: story(g), prizes: prizes(g), cast: g.players.filter((p) => p.role).map((p) => ({ id: p.id, name: p.name, role: p.role as RoleId, alive: p.alive })), jesters: winners(g, 'giullare'), hunters: winners(g, 'cacciatore') },
+  finale: g.status !== 'ended' ? null : { film: film(g), story: story(g), prizes: prizes(g), ghosts: ghostRace(g), cast: g.players.filter((p) => p.role).map((p) => ({ id: p.id, name: p.name, role: p.role as RoleId, alive: p.alive })), jesters: winners(g, 'giullare'), hunters: winners(g, 'cacciatore') },
   intel: {
     asked: g.players.filter((p) => p.askedIntel).length,
     needed: quorum(g, now),
@@ -111,7 +111,7 @@ export function playerView(g: Game, id: string, now: number) {
       lastWords: me.lastWords ?? null,
       alibis: [...(me.alibis ?? [])].reverse(),
       canBlackout: canBlackout(g, me),
-      canShoot: canShoot(g, me, now),
+      canShoot: canShoot(g, me, now) && !pendingShot(g, me.id),
       canVeto: canVeto(g, me, now),
       askedTribunal: me.askedTribunal,
       askedIntel: me.askedIntel,
@@ -140,8 +140,8 @@ export function playerView(g: Game, id: string, now: number) {
       scares: (me.scares ?? []).filter((x) => x.at > now - 12 * 3_600_000),
       canScare: isManiac(me) && me.alive && g.status === 'running' && g.rules.scares !== false,
       scareAt: scareAt(g, me, now),
-      bet: me.bet ?? null,
-      canBet: !me.alive && !isManiac(me) && !me.bet && g.status === 'running',
+      guesses: me.guesses ?? {},
+      canGuess: !me.alive && g.status === 'running',
       jester: !!g.jesters?.includes(me.id),
     },
   };
@@ -155,7 +155,7 @@ export function masterView(g: Game, now: number, reachable: string[] = []) {
     kind: 'master' as const,
     ...base(g, now),
     players: g.players.map((p) => {
-      const { codeHash: _code, notes: _notes, marks: _marks, alibis: _alibis, seen: _seen, findings: _findings, scares: _scares, ...rest } = p;
+      const { codeHash: _code, notes: _notes, marks: _marks, alibis: _alibis, seen: _seen, findings: _findings, scares: _scares, guesses: _guesses, ...rest } = p;
       const shield = (g.shields ?? []).find((x) => x.target === p.id && x.until > clock(g, now));
       const drink = (g.effects ?? []).find((x) => x.kind === 'drink' && x.target === p.id && x.until > clock(g, now));
       return { ...rest, avatar: avatarOf(p), drink: drink ? { at: drink.at, until: drink.until } : null, shield: shield ? { at: shield.at, until: shield.until } : null, pending: !p.alive && seemsAlive(g, p, now) };

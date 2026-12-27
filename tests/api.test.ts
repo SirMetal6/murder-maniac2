@@ -200,7 +200,9 @@ describe.each(stores)('server su %s', (_name, make) => {
     const [one, two] = players.filter((p: { role: string }) => p.role === 'sceriffo');
     const [a, b] = players.filter((p: { role: string }) => p.role !== 'sceriffo');
     const me = (await login(one.name, codes.find((c: { id: string }) => c.id === one.id)!.code)).token;
-    expect(await act(me, { type: 'fire', target: a.id, place: 'Orto', time: now })).toMatchObject({ status: 200, view: { me: { canShoot: false }, bulletins: [{ kind: 'shot', place: 'Orto' }] } });
+    expect(await act(me, { type: 'fire', target: a.id, place: 'Orto', time: now })).toMatchObject({ status: 200, view: { me: { canShoot: false }, bulletins: [] } });
+    const [asked] = (await call({ type: 'state' }, master)).view.reports;
+    expect(await act(master, { type: 'shoot', target: a.id, report: asked.id })).toMatchObject({ status: 200, view: { allBulletins: [{ kind: 'shot', place: 'Orto' }] } });
     expect(await act(master, { type: 'shoot', by: two.id, target: b.id, place: 'Molo', time: now })).toMatchObject({ status: 200 });
     expect((await store.load())!.state.players.filter((p) => !p.alive)).toHaveLength(2);
   });

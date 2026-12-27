@@ -1,3 +1,4 @@
+import { Choose, roleOptions, texts } from '../ui/Choose';
 import { Fragment, useEffect, useState } from 'react';
 import type { NewCode } from '../../supabase/functions/_shared/api.ts';
 import { DAY, suggestRoles } from '../../supabase/functions/_shared/engine.ts';
@@ -67,12 +68,7 @@ function Edit({ p, prey, powers, act, busy, ask, onCodes }: { p: MPlayer; prey?:
         <label className="field">Nome<input value={name} maxLength={24} required onChange={(e) => setName(e.target.value)} /></label>
         <button className="btn btn-quiet" disabled={busy || name.trim() === p.name}>Salva</button>
       </form>
-      <label className="field">Ruolo
-        <select value={p.role ?? ''} onChange={(e) => edit({ role: e.target.value || null })}>
-          <option value="">Senza ruolo</option>
-          {(Object.keys(FACTIONS) as Faction[]).map((f) => <optgroup key={f} label={FACTIONS[f].name}>{ROLES.filter((r) => r.faction === f).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</optgroup>)}
-        </select>
-      </label>
+      <Choose label="Ruolo" value={p.role ?? ''} options={[{ id: '', name: 'Senza ruolo' }, ...(Object.keys(FACTIONS) as Faction[]).flatMap((f) => roleOptions(ROLES.filter((r) => r.faction === f).map((r) => r.id)).map((o) => ({ ...o, group: FACTIONS[f].name })))]} onChange={(role) => edit({ role: (role || null) as RoleId | null })} />
       <Switch label="In vita" hint={p.alive ? undefined : 'Riportandolo in vita, un delitto non ancora annunciato viene cancellato.'} on={p.alive} disabled={busy} onChange={async (alive) => {
         if (alive || (await ask({ title: `Eliminare ${p.name}?`, text: 'Diventa subito un fantasma, senza un bollettino.', yes: 'Elimina' }))) void edit({ alive });
       }} />
@@ -140,9 +136,7 @@ export function MasterPlayers({ view, act, busy, ask, onCodes }: AreaProps & { o
       )}
       {setup && ready && (
         <Panel title="3. Si comincia">
-          <label className="field">Durata
-            <select value={days} onChange={(e) => setDays(e.target.value)}><option value="1">24 ore</option><option value="3">3 giorni</option><option value="7">7 giorni</option><option value="">Senza limite</option></select>
-          </label>
+          <Choose label="Durata" value={days} options={texts([['1', '24 ore'], ['3', '3 giorni'], ['7', '7 giorni'], ['', 'Senza limite']])} onChange={setDays} />
           <button type="button" className="btn btn-red" disabled={busy} onClick={() => act({ type: 'start', durationMs: days ? Number(days) * DAY : null })}>Inizia la partita</button>
         </Panel>
       )}

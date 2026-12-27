@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import type { PlayerView, View } from '../../supabase/functions/_shared/views.ts';
+import type { View } from '../../supabase/functions/_shared/views.ts';
 import { ROLES } from '../content/game';
 import { Avatar } from '../ui/Avatar';
 import { Figure } from '../ui/Figure';
 import { filmSteps } from '../ui/FilmArt';
 import { Cinema } from '../ui/Videos';
-import type { Act } from './useGame';
-import { Face, Panel, type Ask } from './ui';
+import { GhostBoard } from './GhostRace';
+import { Face, Panel } from './ui';
 
 const roleName = (id: string | null) => ROLES.find((r) => r.id === id)?.name ?? 'Senza ruolo';
 const list = (names: string[]) => new Intl.ListFormat('it').format(names);
@@ -40,23 +40,8 @@ export function Finale({ view }: { view: View }) {
           {open && <Cinema id="film" title="Il film della partita" steps={steps} next={{ label: 'Rivedi dall’inizio', go: () => {} }} onClose={() => setOpen(false)} />}
         </section>
       )}
+      <GhostBoard view={view} rows={finale.ghosts ?? []} />
       <Panel title="Chi era chi"><ul className="cast">{cast.map((p) => <li key={p.id} className={p.alive ? undefined : 'gone'}><Face role={p.role} dead={!p.alive} /><b>{p.name}</b><small>{roleName(p.role)}</small></li>)}</ul></Panel>
     </>
-  );
-}
-
-/** I fantasmi guardano, e puntano. */
-export function GhostBet({ view, act, busy, ask }: { view: PlayerView; act: Act; busy: boolean; ask: Ask }) {
-  const { me } = view;
-  const [pick, setPick] = useState('');
-  const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? 'un giocatore uscito';
-  if (me.bet) return <Panel title="La tua scommessa"><p>Hai puntato su <b>{name(me.bet)}</b>. {view.game.status === 'ended' ? 'La classifica dice com’è andata.' : 'Si scopre alla fine.'}</p></Panel>;
-  if (!me.canBet) return null;
-  return (
-    <Panel title="Scommessa del fantasma" tone="cream">
-      <p>Chi è un Maniac? Se indovini, un punto in classifica. Una puntata sola, e chi ha ucciso proprio te non vale.</p>
-      <label className="field">Punti su<select value={pick} onChange={(e) => setPick(e.target.value)}><option value="">Scegli</option>{view.players.filter((p) => p.id !== me.id).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <button type="button" className="btn btn-ink" disabled={busy || !pick} onClick={async () => { if (await ask({ title: `Punti su ${name(pick)}?`, text: 'Non si cambia idea. I vivi non lo sapranno.', yes: 'Scommetti' })) void act({ type: 'bet', target: pick }); }}>{pick ? `Scommetti su ${name(pick)}` : 'Scegli un nome'}</button>
-    </Panel>
   );
 }

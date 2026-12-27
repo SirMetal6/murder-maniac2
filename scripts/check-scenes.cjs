@@ -26,7 +26,12 @@ const problems = [];
     if (name === 'Tribunale') await page.locator('.contact', { hasText: name }).click();
   };
   const tap = (name) => page.getByRole('button', { name, exact: true }).last().click();
-  const pick = (label, name) => page.getByLabel(label).selectOption({ label: name });
+  const pick = async (label, what) => {
+    await page.getByRole('button').and(page.getByLabel(label)).click();
+    const list = page.locator('.choice button');
+    await (typeof what === 'number' ? list.nth(what) : list.filter({ has: page.getByText(what, { exact: true }) })).click();
+    await page.locator('.choice').waitFor({ state: 'detached' });
+  };
   const act = page.locator('dialog.act');
   const event = page.locator('dialog.event:not(.act)');
   /** Fotogrammi della scena, poi si chiude. Alla fine tutto deve essere fermo al suo posto e leggibile. */
@@ -86,7 +91,7 @@ const problems = [];
       await as(seer); await file(); await pick('La prima persona', maniac); await pick('La seconda persona', judge); await tap('Senti il legame'); await tap('Concentrati'); await film('legame');
       await as(press); await file(); await page.getByLabel('Il tuo articolo').fill('Qualcuno ha visto una luce in cantina, alle tre di notte.'); await tap('Pubblica senza firma'); await tap('In stampa'); await film('giornale');
       await as(forger); await file(); await pick('Vittima', notary); await page.getByLabel('Luogo').fill('Cantina'); await page.getByRole('switch', { name: /Bollettino falso/ }).click(); await tap('Invia la segnalazione'); await film('falso');
-      await as('Mastermind'); await tab('Delitti'); await tap('Controlla e registra'); await page.getByLabel('Il bollettino esce').selectOption({ index: 0 }); await tap('Registra il delitto'); await tap('Registra il delitto');
+      await as('Mastermind'); await tab('Delitti'); await tap('Controlla e registra'); await pick('Il bollettino esce', 0); await tap('Registra il delitto'); await tap('Registra il delitto');
       await page.waitForTimeout(400);
       await as(press); await event.waitFor(); await event.getByRole('button', { name: 'Salta' }).click(); await event.locator('.show-text .btn').click(); await film('testamento', event);
       await file(); await pick('Il delitto', notary); await tap('Vai sul posto'); await tap('Indaga'); await film('inchiesta');

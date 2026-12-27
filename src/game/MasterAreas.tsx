@@ -11,6 +11,7 @@ import { ShotForm } from './ShotForm';
 import { PhotoField } from './PhotoField';
 import { Photo } from './Letters';
 import { Shows } from '../ui/Settings';
+import { Choose, faces, texts } from '../ui/Choose';
 import { When } from '../ui/When';
 import { Senses } from './Senses';
 import { Restart } from './Restart';
@@ -23,12 +24,7 @@ const nameOf = (view: AreaProps['view']) => (id: string | null) => (id === null 
 
 function Pick({ view, label, value, onChange }: { view: AreaProps['view']; label: string; value: string; onChange: (id: string) => void }) {
   return (
-    <label className="field">{label}
-      <select required value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Scegli</option>
-        {view.players.filter((p) => p.alive).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </select>
-    </label>
+    <Choose required label={label} value={value} options={faces(view.players.filter((p) => p.alive))} onChange={onChange} />
   );
 }
 
@@ -63,7 +59,17 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
   return (
     <>
       {!live && <Panel title="Tutto fermo"><p>I delitti si registrano solo a partita in corso.</p></Panel>}
-      {waiting.map((r) => {
+      {waiting.filter((r) => r.shot).map((r) => {
+        const alive = view.players.some((p) => p.id === r.victim && p.alive);
+        return (
+          <Panel key={r.id} title={`${name(r.by)} vuole sparare`} side={when(r.at)} role="sceriffo">
+            <p>Lo Sceriffo ha colpito <b>{name(r.victim)}</b>: {r.place && `${r.place}, `}{when(r.time)}. {alive ? 'Nessuno muore finché non confermi.' : 'Ma è già un fantasma: puoi solo rifiutare.'}</p>
+            {alive && <button type="button" className="btn btn-ink" disabled={busy || !live} onClick={async () => { if (await ask({ title: `Confermi lo sparo a ${name(r.victim)}?`, text: `Muore subito e il bollettino svela che lo Sceriffo è ${name(r.by)}. Se la vittima è innocente, lo Sceriffo perde il voto.`, yes: 'Conferma il colpo' })) void act({ type: 'shoot', target: r.victim, by: r.by, report: r.id }); }}>Conferma il colpo</button>}
+            <button type="button" className="btn btn-line" disabled={busy} onClick={async () => { if (await ask({ title: 'Rifiutare il colpo?', text: `${name(r.by)} lo saprà e potrà sparare di nuovo.`, yes: 'Rifiuta' })) void act({ type: 'refuseReport', id: r.id }); }}>Rifiuta</button>
+          </Panel>
+        );
+      })}
+      {waiting.filter((r) => !r.shot).map((r) => {
         const alive = view.players.some((p) => p.id === r.victim && p.alive);
         return (
           <Panel key={r.id} title={`${name(r.by)} segnala un delitto`} side={when(r.at)} tone="red">
@@ -87,31 +93,23 @@ export function MasterCrimes({ view, act, busy, ask }: AreaProps) {
             if (ok) { setVictim(''); setKiller(''); setReport(null); setPlace(''); setPollute(false); setTime(local(Date.now())); }
           }}>
             <Pick view={view} label="Vittima" value={victim} onChange={setVictim} />
-            <label className="field">Arma
-              <select value={weapon} onChange={(e) => setWeapon(e.target.value)}>{WEAPONS.map((w) => <option key={w.title}>{w.title}</option>)}<option value="">Altro</option></select>
-            </label>
+            <Choose label="Arma" value={weapon} options={texts([...WEAPONS.map((w) => [w.title, w.title] as const), ['', 'Altro']])} onChange={setWeapon} />
             {!weapon && <label className="field">Quale arma?<input required maxLength={80} value={other} onChange={(e) => setOther(e.target.value)} /></label>}
             <label className="field">Luogo, si scopre solo con un potere<input required maxLength={120} value={place} onChange={(e) => setPlace(e.target.value)} /></label>
             <When label="Ora del delitto" value={time} max={Date.now()} onChange={setTime} />
             {saved && <p className="flag">{saved}: il delitto fallirà. Tutti sapranno che un agguato è andato male, non contro chi.</p>}
             {from?.fake && !pollute && <p className="flag">Il Falsario cambia il bollettino: tutti leggeranno {from.fake.weapon}, {when(from.fake.time)}. Qui sopra lascia i dati veri.</p>}
-            {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma, ora e luogo restano nascosti' : 'e rivela anche il luogo'}.</p> : (
-              <label className="field">Il bollettino esce
-                <select value={delay} onChange={(e) => setDelay(e.target.value)}><option value="0">Subito</option><option value="15">Tra 15 minuti</option><option value="30">Tra 30 minuti</option><option value="60">Tra un’ora</option></select>
-              </label>
-            )}
+            {star ? <p className="flag">È la Celebrità: il bollettino esce subito, {pollute ? 'ma arma, ora e luogo restano nascosti' : 'e rivela anche il luogo'}.</p> : <Choose label="Il bollettino esce" value={delay} options={texts([['0', 'Subito'], ['15', 'Tra 15 minuti'], ['30', 'Tra 30 minuti'], ['60', 'Tra un’ora']])} onChange={setDelay} />}
             <Switch label="Occultamento" hint={view.polluted ? 'Già usato in questa partita.' : `Nasconde arma, ora e luogo, contro ogni potere.${view.powers.conceal ? ` Spetta a ${name(view.powers.conceal)}.` : ''}`} on={pollute} disabled={view.polluted} onChange={setPollute} />
-            <label className="field">Chi ha colpito, per la classifica
-              <select value={killer} onChange={(e) => setKiller(e.target.value)}><option value="">Non indicato</option>{view.players.filter((p) => p.id !== victim && (isManiac(p) || view.intel.active.some((x) => x.id === 'marziale'))).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-            </label>
+            <Choose label="Chi ha colpito, per la classifica" value={killer} options={[{ id: '', name: 'Non indicato' }, ...faces(view.players.filter((p) => p.id !== victim && (p.id === killer || isManiac(p) || view.intel.active.some((x) => x.id === 'marziale'))))]} onChange={setKiller} />
             <button className="btn btn-red" disabled={busy}>Registra il delitto</button>
           </form>
         </Panel>
       )}
       {live && sheriff && (
         <Panel title="Colpo dello Sceriffo" role="sceriffo">
-          <p>{sheriff.name} può sparare dal suo fascicolo. Se te lo chiede a voce, registralo qui: il suo nome diventerà pubblico.</p>
-          {armed.length > 1 && <label className="field">Chi spara<select value={sheriff.id} onChange={(e) => setShooter(e.target.value)}>{armed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+          <p>{sheriff.name} può sparare dal suo fascicolo, e tu confermi. Se te lo chiede a voce, registralo qui: il suo nome diventerà pubblico.</p>
+          {armed.length > 1 && <Choose label="Chi spara" value={sheriff.id} options={faces(armed)} onChange={setShooter} />}
           <ShotForm targets={view.players.filter((p) => p.alive && p !== sheriff)} warning={`Lo spara ${sheriff.name}. Chi è colpito muore subito, con un bollettino. Se è innocente, lo Sceriffo perde il voto.`} busy={busy} ask={ask} now={now} onShot={(shot) => act({ type: 'shoot', by: sheriff.id, ...shot })} />
         </Panel>
       )}
@@ -162,9 +160,7 @@ export function MasterCourt({ view, act, busy, ask }: AreaProps) {
         <Panel title="Apri una seduta">
           <Meter value={t.asked} max={t.needed} label="Richieste" />
           <p>{t.asked >= t.needed ? 'Le richieste bastano.' : 'Puoi aprirla anche senza abbastanza richieste.'}</p>
-          <label className="field">Durata
-            <select value={minutes} onChange={(e) => setMinutes(e.target.value)}><option value="15">15 minuti</option><option value="60">1 ora</option><option value="720">12 ore</option><option value="1440">24 ore</option></select>
-          </label>
+          <Choose label="Durata" value={minutes} options={texts([['15', '15 minuti'], ['60', '1 ora'], ['720', '12 ore'], ['1440', '24 ore']])} onChange={setMinutes} />
           <button type="button" className="btn btn-red" disabled={busy || !live} onClick={() => act({ type: 'openTribunal', minutes: Number(minutes) })}>Apri il Tribunale</button>
         </Panel>
       )}
@@ -204,9 +200,7 @@ export function MasterMessages({ view, act, busy, ask, threads }: AreaProps & { 
       <Panel fold="open" title="Notifica sul telefono" side={`${view.reachable.length} raggiungibili su ${view.players.length}`}>
         <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'notify', to, text: ping, photo: photo?.id ?? null })).ok) { setPing(''); setPhoto(null); } }}>
           <div className="buttons">{TEMPLATES.map((t) => <button key={t} type="button" className="mini" onClick={() => setPing(t)}>{t}</button>)}</div>
-          <label className="field">A chi
-            <select value={to} onChange={(e) => setTo(e.target.value)}><option value="players">Tutti</option>{view.players.map((p) => <option key={p.id} value={p.id}>{p.name}{!view.reachable.includes(p.id) && ' (notifiche spente)'}</option>)}</select>
-          </label>
+          <Choose label="A chi" value={to} options={[{ id: 'players', name: 'Tutti' }, ...faces(view.players).map((o) => (view.reachable.includes(o.id) ? o : { ...o, note: 'Notifiche spente' }))]} onChange={setTo} />
           <label className="field">Messaggio<input required maxLength={160} value={ping} onChange={(e) => setPing(e.target.value)} /></label>
           <PhotoField photo={photo} onChange={setPhoto} />
           <p>Il testo si legge anche a telefono bloccato: niente segreti. La foto si apre a tutto schermo nell’app; su Android si vede già nella notifica.</p>
@@ -301,9 +295,7 @@ export function MasterSettings({ view, act, busy, ask, onLogout, onRestore, onOp
         {intel.active.length > 0 && <ul className="orders">{intel.active.map((x) => <li key={x.id}><IntelArt id={x.id} /><div><h3>{INTEL[x.id].name}</h3><p>{INTEL[x.id].text}</p><button type="button" className="mini" disabled={busy} onClick={() => act({ type: 'removeIntel', id: x.id })}>Togli</button></div></li>)}</ul>}
         {!locked && game.status === 'running' && (
           <form onSubmit={async (e) => { e.preventDefault(); if ((await act({ type: 'addIntel', ...(forced ? { id: forced } : {}) })).ok) setForced(''); }}>
-            <label className="field">{intel.active.length ? 'Sostituiscila con' : 'Attiva una regola'}
-              <select value={forced} onChange={(e) => setForced(e.target.value as IntelId | '')}><option value="">A sorte</option>{free.map((id) => <option key={id} value={id}>{INTEL[id].name}</option>)}</select>
-            </label>
+            <Choose label={intel.active.length ? 'Sostituiscila con' : 'Attiva una regola'} value={forced} options={[{ id: '', name: 'A sorte' }, ...free.map((id) => ({ id, name: INTEL[id].name, note: INTEL[id].text }))]} onChange={(id) => setForced(id as IntelId | '')} />
             <button className="btn btn-signal" disabled={busy || game.pausedAt !== null}>Attiva</button>
           </form>
         )}

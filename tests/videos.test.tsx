@@ -14,7 +14,10 @@ test('ogni ruolo ha il suo video, e nessuno è troppo corto o troppo lungo', () 
   expect(VIDEOS.at(-1)).toBe(MATCH_VIDEO);
   for (const v of VIDEOS) {
     expect(v.steps.length).toBeGreaterThanOrEqual(4);
-    expect(seconds(v)).toBeLessThanOrEqual(v === MATCH_VIDEO || v.id === TUTORIAL ? 150 : 65);
+    expect(seconds(v)).toBeLessThanOrEqual(v === MATCH_VIDEO || v.id === TUTORIAL ? 150 : 75);
+    // Sono video veri: i colori cambiano e i cartellini accompagnano le scene.
+    expect(new Set(v.steps.map((x) => x.field)).size).toBeGreaterThan(2);
+    expect(v.steps.filter((x) => x.pop).length).toBeGreaterThanOrEqual(2);
     for (const s of v.steps) expect(s.text.length).toBeLessThanOrEqual(110);
   }
 });

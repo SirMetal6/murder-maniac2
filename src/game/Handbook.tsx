@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import type { View } from '../../supabase/functions/_shared/views.ts';
 import { FACTIONS, ROLES, type Faction } from '../content/game';
 import { Figure } from '../ui/Figure';
-import { Presentation } from '../ui/Presentation';
+import { Collection } from '../ui/Collection';
 import { TUTORIAL } from '../content/videos';
-import { TutorialPoster, VideoPlayer, Videos } from '../ui/Videos';
+import { TutorialPoster, VideoPlayer } from '../ui/Videos';
 import { Sheet } from './Sheet';
 
 /** Tutti i ruoli della partita: quali, quanti e cosa fanno. Mai chi li ha. */
@@ -46,8 +46,7 @@ export function GuideSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Tutorial" onClose={onClose}>
       <TutorialPoster onPlay={() => setFilm(TUTORIAL)} />
-      <Presentation />
-      <Videos />
+      <Collection level="h3" />
       {film && <VideoPlayer id={film} onChange={setFilm} onClose={() => setFilm(null)} />}
     </Sheet>
   );

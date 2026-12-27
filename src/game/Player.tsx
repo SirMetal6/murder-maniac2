@@ -1,3 +1,4 @@
+import { Report } from './Report';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { useThreads } from './Chat';
@@ -19,14 +20,14 @@ import { Shows } from '../ui/Settings';
 import { SoundButton } from '../ui/SoundButton';
 import { useSeen } from './seen';
 import { Avatar } from '../ui/Avatar';
-import { Tabs, useConfirm, useNow, useSlide } from './ui';
+import { Panel, Tabs, useConfirm, useNow, useSlide } from './ui';
 import type { Act } from './useGame';
 
 type Tab = 'now' | 'me' | 'people';
 /** Una pagina sopra le tre schede. Persone e conversazioni portano con sé il loro id. */
-export type Page = 'court' | 'intel' | 'suspects' | 'alibis' | 'words' | 'notes' | 'settings' | `person:${string}` | `chat:${string}`;
+export type Page = 'kill' | 'court' | 'intel' | 'suspects' | 'alibis' | 'words' | 'notes' | 'settings' | `person:${string}` | `chat:${string}`;
 export type Go = (page: Page) => void;
-const TITLES: Record<string, string> = { court: 'Tribunale', intel: 'Intelligence', suspects: 'Sospetti', alibis: 'Alibi', words: 'Ultime parole', notes: 'Appunti', settings: 'Impostazioni' };
+const TITLES: Record<string, string> = { court: 'Tribunale', intel: 'Intelligence', suspects: 'Sospetti', alibis: 'Alibi', words: 'Ultime parole', notes: 'Appunti', settings: 'Impostazioni', kill: 'Segnala un delitto' };
 
 /** Il tasto Indietro del telefono chiude la pagina, invece di uscire dal gioco. */
 function usePage() {
@@ -154,12 +155,13 @@ export function Player({ view, act, busy, onLogout, onChat }: { view: PlayerView
         <header className="game-top"><Avatar look={me.avatar} dead={!me.alive} /><h1>{me.name}</h1><span className="state">{me.alive ? 'In vita' : 'Fantasma'}</span>{!chatting && <SoundButton />}</header>
       )}
       <div className={`sheet${slide}`} key={page ?? tab}>
-        {page === null && tab === 'now' && <Now view={view} act={act} busy={busy} ask={ask} now={now} unread={threads.unread} fresh={unopened} onVote={() => court()} onRole={() => go('me')} go={open} />}
+        {page === null && tab === 'now' && <Now view={view} act={act} busy={busy} now={now} unread={threads.unread} fresh={unopened} onVote={() => court()} onRole={() => go('me')} go={open} />}
         {page === null && tab === 'me' && <Me view={view} act={act} busy={busy} seen={seen} secret={threads.unread.maniac ?? 0} go={open} onLeave={leave} />}
         {((page === null && tab === 'people') || chatting) && <People view={view} act={act} now={now} threads={threads} onPerson={(x) => (x === me.id ? go('me') : open(`person:${x}`))} />}
         {person && <Person view={view} act={act} person={person} unread={threads.unread[person.id] ?? 0} onWrite={() => open(`chat:${person.id}`)} onVote={() => court(person.id)} />}
         {page === 'court' && <Court view={view} act={act} busy={busy} accused={accused} />}
         {page === 'intel' && <Intelligence view={view} act={act} busy={busy} now={now} />}
+        {page === 'kill' && (me.canReport && me.alive ? <Report view={view} act={act} busy={busy} /> : <Panel title="Tutto tranquillo"><p>La Legge Marziale è finita: qui non si segnala più niente.</p></Panel>)}
         {page === 'suspects' && <Suspects view={view} act={act} busy={busy} />}
         {page === 'alibis' && <Alibis view={view} act={act} busy={busy} />}
         {page === 'words' && <LastWords view={view} act={act} busy={busy} />}

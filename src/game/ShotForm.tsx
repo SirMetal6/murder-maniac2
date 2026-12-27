@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
+import type { Avatar } from '../../supabase/functions/_shared/avatar.ts';
+import { Choose, faces } from '../ui/Choose';
 import { When } from '../ui/When';
 import type { Act } from './useGame';
 import { local, type Ask } from './ui';
 
-type Person = { id: string; name: string };
+type Person = { id: string; name: string; avatar: Avatar };
 type Shot = { target: string; place: string; time: number };
 
 /** Il colpo dello Sceriffo, uguale per chi spara e per il Mastermind. Il pulsante risponde sempre: se manca qualcosa, lo dice. */
@@ -31,9 +33,7 @@ export function ShotForm({ targets, warning, busy, ask, now, onShot }: { targets
 
   return (
     <form ref={form} className="shot" noValidate onSubmit={(e) => { e.preventDefault(); void fire(); }}>
-      <label className="field">Bersaglio
-        <select id="shot-target" value={target} onChange={(e) => { setTarget(e.target.value); setError(''); }}><option value="">Scegli</option>{targets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-      </label>
+      <Choose id="shot-target" label="Bersaglio" value={target} options={faces(targets)} onChange={(v) => { setTarget(v); setError(''); }} />
       <label className="field">Luogo dello sparo<input id="shot-place" maxLength={120} value={place} onChange={(e) => { setPlace(e.target.value); setError(''); }} /></label>
       <When id="shot-time" label="Data e ora" value={time || local(now)} max={now} onChange={(v) => { setTime(v); setError(''); }} />
       <p className="shot-error" role="alert">{error}</p>

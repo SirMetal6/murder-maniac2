@@ -27,12 +27,28 @@ beforeEach(() => {
   g.outbox = [];
 });
 
+/** Lo Sceriffo spara e il Mastermind conferma. */
+const fire = (target: string, more: { place?: string; time?: number } = {}) => {
+  act('sce', { type: 'fire', target, ...more });
+  act('master', { type: 'shoot', target, report: g.reports!.at(-1)!.id });
+};
+
 test('lo Sceriffo spara dal suo telefono, una volta sola', () => {
   expect(me('sce').canShoot).toBe(true);
   expect(me('sup').canShoot).toBe(false);
   for (const id of ['sup', 'man', 'giu']) expect(() => act(id, { type: 'fire', target: 'bob' })).toThrow();
   expect(() => act('sce', { type: 'fire', target: 'sce' })).toThrow();
   act('sce', { type: 'fire', target: 'bob' });
+  // Finché il Mastermind non conferma, nessuno muore e il nome dello Sceriffo resta segreto.
+  expect(p('bob').alive).toBe(true);
+  expect(g.bulletins).toHaveLength(0);
+  expect(me('sce').canShoot).toBe(false);
+  expect(() => act('sce', { type: 'fire', target: 'man' })).toThrow(/aspetta/);
+  const [asked] = g.reports!;
+  expect(() => act('master', { type: 'crime', victim: 'bob', weapon: 'x', place: 'y', time: now, delayMin: 0, pollute: false, report: asked.id })).toThrow(/Segnalazione/);
+  act('master', { type: 'refuseReport', id: asked.id });
+  expect(me('sce').canShoot).toBe(true);
+  fire('bob');
   expect(p('bob').alive).toBe(false);
   expect(p('sce')).toMatchObject({ abilityUsed: true, canVote: false });
   expect(g.bulletins.at(-1)).toMatchObject({ kind: 'shot', victim: 'bob', killer: 'sce', announced: true });
@@ -43,7 +59,7 @@ test('lo Sceriffo spara dal suo telefono, una volta sola', () => {
 
 test('lo sparo dice a tutti luogo, data e ora', () => {
   const time = now - 20 * MIN;
-  act('sce', { type: 'fire', target: 'man', place: 'Terrazza', time });
+  fire('man', { place: 'Terrazza', time });
   expect(playerView(g, 'sup', now).bulletins[0]).toMatchObject({ kind: 'shot', place: 'Terrazza', time });
   act('master', { type: 'editPlayer', id: 'sce', patch: { abilityUsed: false } });
   expect(() => act('master', { type: 'shoot', target: 'bob', place: ' ', time })).toThrow(/luogo/);
@@ -62,7 +78,7 @@ test('uno Sceriffo morto non spara, e in pausa nemmeno', () => {
 
 test('sparare a chi è già morto in segreto non spreca il colpo: esce il bollettino', () => {
   crime('bob');
-  act('sce', { type: 'fire', target: 'bob' });
+  fire('bob');
   expect(p('sce')).toMatchObject({ abilityUsed: false, canVote: true });
   expect(playerView(g, 'sup', now).bulletins[0]).toMatchObject({ kind: 'crime' });
   expect(() => act('sce', { type: 'fire', target: 'bob' })).toThrow(/fantasma/);
@@ -182,4 +198,12 @@ test('una partita già in corso con più regole tiene solo l’ultima, con le su
   expect(g.intel.map((x) => x.id)).toEqual(['palese']);
   expect(playerView(g, 'sup', now).intel.nextAt).toBe(at + DAY);
   expect(settle(g, now)).toBe(g);
+});
+
+test('il colpo confermato vale anche se intanto lo Sceriffo è morto', () => {
+  act('sce', { type: 'fire', target: 'man', place: 'Orto', time: now });
+  crime('sce');
+  act('master', { type: 'shoot', target: 'man', report: g.reports![0].id });
+  expect(p('man').alive).toBe(false);
+  expect(() => act('master', { type: 'shoot', target: 'man', report: g.reports![0].id })).toThrow(/Segnalazione/);
 });

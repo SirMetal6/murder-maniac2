@@ -1,3 +1,4 @@
+import { Choose, faces } from '../ui/Choose';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { SCARE_IDS, SCARES, type ScareId } from '../../supabase/functions/_shared/scares.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
@@ -80,7 +81,7 @@ export function ScarePanel({ view, act, busy }: { view: PlayerView; act: Act; bu
       <p role="status">{sent && <b>{sent}</b>}</p>
       {!open ? <button type="button" className="btn btn-red" onClick={() => setOpen(true)}>Spaventa qualcuno</button> : (
         <>
-          <label className="field">Chi vuoi spaventare<select value={target} onChange={(e) => setTarget(e.target.value)}><option value="">Scegli</option>{victims.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <Choose label="Chi vuoi spaventare" value={target} options={faces(victims)} onChange={setTarget} />
           <ul className="scare-list">{SCARE_IDS.map((id) => (
             <li key={id}><b>{SCARES[id].name}</b><p>{SCARES[id].hint} L’avviso dice: “{SCARES[id].push[0]}”.</p><div className="buttons">
               <button type="button" className="mini" aria-label={`Prova ${SCARES[id].name}`} onClick={() => setTrial(id)}>Prova</button>

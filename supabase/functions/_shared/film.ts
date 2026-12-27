@@ -23,8 +23,22 @@ export function film(g: Game): FilmScene[] {
     .sort((a, b) => a.at - b.at);
 }
 
-/** Il fantasma ha puntato sul Maniac giusto. Riconoscere chi ti ha ucciso non vale. */
-export const wonBet = (g: Game, p: Player) => !!p.bet && !isManiac(p) && isManiac(g.players.find((x) => x.id === p.bet)) && !g.bulletins.some((b) => b.victim === p.id && b.killer === p.bet);
+/** Dal primo al terzo fantasma che indovina più ruoli; poi un punto a chi ne ha preso almeno uno. */
+export const GHOST_POINTS = [4, 3, 2];
+export type GhostRow = { id: string; name: string; right: number; guessed: number; points: number };
+const diedAt = (g: Game, p: Player) => {
+  const last = g.bulletins.filter((b) => b.victim === p.id).at(-1);
+  return p.diedAt ?? last?.time ?? last?.publishAt ?? 0;
+};
+/** La gara dei fantasmi: chi azzecca più ruoli sta davanti, e in parità chi è morto per ultimo. */
+export const ghostRace = (g: Game): GhostRow[] =>
+  g.players.filter((p) => p.role && !p.alive)
+    .map((p) => {
+      const list = Object.entries(p.guesses ?? {});
+      return { p, guessed: list.length, right: list.filter(([id, role]) => g.players.find((x) => x.id === id)?.role === role).length };
+    })
+    .sort((a, b) => b.right - a.right || diedAt(g, b.p) - diedAt(g, a.p) || a.p.name.localeCompare(b.p.name, 'it'))
+    .map(({ p, right, guessed }, i) => ({ id: p.id, name: p.name, right, guessed, points: right ? GHOST_POINTS[i] ?? 1 : 0 }));
 
 const hitsOf = (g: Game, p: Player) => g.bulletins.filter((b) => b.kind === 'shot' && b.killer === p.id && isManiac(g.players.find((x) => x.id === b.victim))).length;
 
@@ -45,7 +59,7 @@ export function prizes(g: Game): Prize[] {
   const [first] = film(g).filter((s) => !s.vetoed);
   if (first) out.push({ id: 'primo', title: 'Primo a morire', names: [first.victim], text: 'Qualcuno doveva pur cominciare.' });
   const good = g.players.filter((p) => p.role && !isManiac(p));
-  const score = (p: Player) => p.goodVotes + hitsOf(g, p) * 2 + Number(wonBet(g, p));
+  const score = (p: Player) => p.goodVotes + hitsOf(g, p) * 2;
   const found = good.length ? top(good, score) : [];
   if (found.length && score(found[0]) > 0) out.push({ id: 'detective', title: 'Detective', names: found.map((p) => p.name), text: 'Ha puntato il dito sui veri Maniac più di chiunque altro.'.replace('Ha', found.length > 1 ? 'Hanno' : 'Ha') });
   return out;

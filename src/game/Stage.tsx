@@ -19,7 +19,7 @@ export function mood(view: PlayerView, now: number, unopened = false): Mood {
   if (canCast(view)) return { id: 'court', yours: true, figure: 'giudice', field: '--role-giudice', title: 'Si vota!', text: 'Il Tribunale aspetta la tua scelta.' };
   if (unopened) return { id: 'role', yours: true, figure: 'superstite', field: '--role-superstite', title: 'Scopri chi sei', text: 'Il tuo ruolo è pronto. Aprilo quando nessuno guarda.' };
   if (game.status === 'setup') return { id: 'setup', figure: 'superstite', field: '--role-superstite', title: 'Manca poco', text: 'Il Mastermind sta preparando la partita.' };
-  if (!me.alive) return { id: 'ghost', figure: 'superstite', dead: true, field: '--role-superstite', title: 'Guardi dall’aldilà', text: 'Sai molte cose. Non dirle a nessuno.' };
+  if (!me.alive) return { id: 'ghost', figure: 'superstite', dead: true, field: '--role-superstite', title: 'Guardi dall’aldilà', text: 'Indovina i ruoli dei vivi, e non dire niente a nessuno.' };
   return { id: 'calm', figure: 'maniac', field: '--red', title: 'Partita in Corso', text: 'Tieni d’occhio tutti.' };
 }
 

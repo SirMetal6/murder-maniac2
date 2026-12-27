@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
+import type { Avatar } from '../../supabase/functions/_shared/avatar.ts';
 import { romeDay } from '../../supabase/functions/_shared/engine.ts';
 import type { Power } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { ROLES, type RoleId } from '../content/game';
+import { Choose, faces } from '../ui/Choose';
 import { PowerArt, type PowerId } from '../ui/PowerArt';
 import { showOf, type Show } from './Acts';
 import type { Act, SiteAction } from './useGame';
@@ -29,8 +31,8 @@ type Props = { view: PlayerView; act: Act; busy: boolean; ask: Ask; onShow: (sho
 const TIMED = ['medico', 'becchino', 'sensitiva', 'barista', 'portinaia', 'ventriloquo', 'sabotatore'];
 const ONCE = ['sceriffo', 'giudice'];
 
-function Who({ label, list, value, onChange }: { label: string; list: { id: string; name: string }[]; value: string; onChange: (id: string) => void }) {
-  return <label className="field">{label}<select value={value} onChange={(e) => onChange(e.target.value)}><option value="">Scegli</option>{list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>;
+function Who({ label, list, value, onChange }: { label: string; list: { id: string; name: string; avatar?: Avatar; alive?: boolean }[]; value: string; onChange: (id: string) => void }) {
+  return <Choose label={label} value={value} options={faces(list)} onChange={onChange} />;
 }
 
 /** I comandi dei ruoli che scelgono una o due persone, o scrivono un testo. */
@@ -42,7 +44,7 @@ function Use({ view, act, busy, ask, now, onShow }: Props & { now: number }) {
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '';
   const alive = view.players.filter((p) => p.alive && p.id !== me.id);
   const dead = view.players.filter((p) => !p.alive && p.id !== me.id);
-  const crimes = view.bulletins.filter((b) => b.kind === 'crime' && b.victim && !b.polluted).map((b) => ({ id: b.id, name: b.victim!.name }));
+  const crimes = view.bulletins.filter((b) => b.kind === 'crime' && b.victim && !b.polluted).map((b) => ({ id: b.id, name: b.victim!.name, avatar: view.players.find((p) => p.id === b.victim!.id)?.avatar, alive: false }));
   const outsiders = alive.filter((p) => !me.mates.some((m) => m.id === p.id));
   const go = async (question: Parameters<Ask>[0], action: SiteAction) => {
     if (!(await ask(question)) || !(await act(action)).ok) return;
@@ -86,13 +88,16 @@ export function Powers({ view, act, busy, ask, onShow }: Props) {
   if (role.id !== 'maniac') {
     const used = me.abilityUsed && ONCE.includes(role.id);
     const wait = me.readyAt === null ? 0 : me.readyAt - now;
+    const aimed = me.reports.filter((r) => r.shot && r.by === me.id).at(-1);
     const asked = me.spy.some((x) => x.kind === 'question' && romeDay(x.at) === romeDay(view.now));
     const timed = wait > 0 ? `Pronto tra ${left(wait)}` : 'Pronto';
-    const states: Partial<Record<RoleId, string>> = { sceriffo: used ? 'Colpo sparato' : 'Un colpo in canna', giudice: used ? 'Veto usato' : me.canVeto ? 'Puoi usarlo ora' : 'Veto disponibile', spia: asked ? 'Domanda di oggi fatta' : 'Una domanda oggi', sindaco: me.reserve === 1 ? '1 voto da parte' : `${me.reserve} voti da parte`, medico: timed, becchino: timed, sensitiva: timed, barista: timed, portinaia: timed, ventriloquo: timed, sabotatore: timed, giornalista: me.readyAt !== null && me.articleAt !== null ? 'In redazione' : 'C’è lavoro da fare', avvocato: me.defending ? 'Hai un cliente' : view.tribunal.open ? 'Puoi usarlo ora' : 'Aspetta una seduta', falsario: 'A ogni delitto', giullare: me.jester ? 'Hai vinto tu' : 'Da solo contro tutti', cacciatore: me.jester ? 'Hai vinto tu' : 'Da solo contro tutti' };
+    const states: Partial<Record<RoleId, string>> = { sceriffo: used ? 'Colpo sparato' : aimed?.status === 'waiting' ? 'Aspetta il Mastermind' : 'Un colpo in canna', giudice: used ? 'Veto usato' : me.canVeto ? 'Puoi usarlo ora' : 'Veto disponibile', spia: asked ? 'Domanda di oggi fatta' : 'Una domanda oggi', sindaco: me.reserve === 1 ? '1 voto da parte' : `${me.reserve} voti da parte`, medico: timed, becchino: timed, sensitiva: timed, barista: timed, portinaia: timed, ventriloquo: timed, sabotatore: timed, giornalista: me.readyAt !== null && me.articleAt !== null ? 'In redazione' : 'C’è lavoro da fare', avvocato: me.defending ? 'Hai un cliente' : view.tribunal.open ? 'Puoi usarlo ora' : 'Aspetta una seduta', falsario: 'A ogni delitto', giullare: me.jester ? 'Hai vinto tu' : 'Da solo contro tutti', cacciatore: me.jester ? 'Hai vinto tu' : 'Da solo contro tutti' };
     const usable = playing && !used && !jammed && !(TIMED.includes(role.id) && wait > 0);
     return <div className={`powers${role.faction === 'maniac' ? ' light' : ''}`}><h2 className="sr">Il tuo potere</h2>{jammed}<Card art={role.id} title={role.power} text={role.detail} state={states[role.id] ?? 'Sempre attivo'} used={used}>
+      {!used && aimed?.status === 'waiting' && <p className="power-hint" role="status">Hai sparato a {name(aimed.victim)}. Nessuno muore finché il Mastermind non conferma.</p>}
+      {me.canShoot && aimed?.status === 'refused' && <p className="power-hint">Il Mastermind ha rifiutato il colpo contro {name(aimed.victim)}. Ce l’hai ancora.</p>}
       {me.canShoot && (
-        <ShotForm targets={view.players.filter((p) => p.alive && p.id !== me.id)} warning="Muore subito e tutti sapranno che lo Sceriffo sei tu. Se è innocente, perdi il diritto di voto." busy={busy} ask={ask} now={now} onShot={(shot) => act({ type: 'fire', ...shot })} />
+        <ShotForm targets={view.players.filter((p) => p.alive && p.id !== me.id)} warning="Prima lo conferma il Mastermind. Poi la vittima muore e tutti sapranno che lo Sceriffo sei tu. Se è innocente, perdi il diritto di voto." busy={busy} ask={ask} now={now} onShot={(shot) => act({ type: 'fire', ...shot })} />
       )}
       {role.id === 'giudice' && !used && !jammed && (me.canVeto && last?.condemned
         ? <button type="button" className="btn btn-ink" disabled={busy} onClick={async () => { if (await ask({ title: last.condemned === me.id ? 'Salvi te stesso?' : `Salvi ${name(last.condemned!)}?`, text: 'La condanna è annullata per sempre. Il veto è uno solo.', yes: 'Usa il veto' })) void act({ type: 'useVeto' }); }}>{last.condemned === me.id ? 'Salvati' : `Salva ${name(last.condemned)}`}</button>

@@ -20,6 +20,12 @@ const condemn = (target: string) => {
   act('master', { type: 'closeTribunal' });
 };
 
+/** Lo Sceriffo spara e il Mastermind conferma. */
+const fire = (target: string, more: { place?: string; time?: number } = {}) => {
+  act('sce', { type: 'fire', target, ...more });
+  act('master', { type: 'shoot', target, report: g.reports!.at(-1)!.id });
+};
+
 beforeEach(() => {
   now = Date.UTC(2026, 11, 24, 12);
   g = newGame();
@@ -293,7 +299,7 @@ describe('fine partita', () => {
   test('film, premi e ruoli escono solo quando è finita', () => {
     crime('sup', { killer: 'man' });
     now += HOUR;
-    act('sce', { type: 'fire', target: 'sin', place: 'Orto', time: now });
+    fire('sin', { place: 'Orto', time: now });
     expect(view('giu').finale).toBe(null);
     act('master', { type: 'end', winner: 'maniac' });
     const { film, prizes } = view('giu').finale!;
@@ -301,16 +307,26 @@ describe('fine partita', () => {
     expect(prizes.find((x) => x.id === 'primo')!.names).toEqual(['SUP']);
     expect(prizes.some((x) => x.id === 'detective')).toBe(false);
   });
-  test('la scommessa del fantasma vale un punto, ma non su chi lo ha ucciso', () => {
-    crime('sup', { killer: 'man' });
-    crime('sce', { killer: 'man' });
-    act('sup', { type: 'bet', target: 'ven' });
-    act('sce', { type: 'bet', target: 'man' });
-    expect(() => act('sup', { type: 'bet', target: 'man' })).toThrow(/già/);
-    expect(() => act('giu', { type: 'bet', target: 'man' })).toThrow();
-    act('master', { type: 'end', winner: 'maniac' });
-    const points = (name: string) => record(g).players.find((x) => x.name === name)!.points;
-    expect([points('SUP'), points('SCE')]).toEqual([1, 0]);
+  test('la gara dei fantasmi: più ruoli azzeccati, più punti, e in parità chi è morto per ultimo', () => {
+    const bet = (who: string, target: string, role: RoleId | null) => act(who, { type: 'bet', target, role });
+    const dead = ['sup', 'med', 'bec', 'gio', 'sen', 'man'];
+    for (const id of dead) { now += HOUR; crime(id); }
+    expect(() => bet('giu', 'man', 'maniac')).toThrow(/fantasmi/);
+    expect(() => bet('sup', 'med', 'medico')).toThrow(/morto/); // su chi è morto non si scommette
+    expect(() => bet('sup', 'giu', 'celebrita')).toThrow(/non è in partita/);
+    expect(() => bet('man', 'ven', 'ventriloquo')).toThrow(/complici/);
+    bet('sup', 'giu', 'giudice'); bet('sup', 'spi', 'spia');
+    bet('med', 'giu', 'giudice'); bet('med', 'spi', 'sindaco');
+    bet('bec', 'giu', 'giudice');
+    bet('man', 'giu', 'spia'); bet('man', 'giu', 'giudice'); // si può cambiare idea
+    bet('gio', 'giu', 'spia');
+    expect(view('sup').me.guesses).toEqual({ giu: 'giudice', spi: 'spia' });
+    expect(JSON.stringify(masterView(g, now).players)).not.toContain('guesses');
+    crime('giu'); // la risposta data prima resta
+    expect(() => bet('sup', 'giu', null)).toThrow(/morto/);
+    act('master', { type: 'end', winner: 'superstiti' });
+    expect(view('sup').finale!.ghosts.map((x) => [x.name, x.right, x.points])).toEqual([['SUP', 2, 4], ['MAN', 1, 3], ['BEC', 1, 2], ['MED', 1, 1], ['GIU', 0, 0], ['SEN', 0, 0], ['GIO', 0, 0]]);
+    expect(record(g).players.find((x) => x.name === 'MAN')).toMatchObject({ points: 3, guessed: 1 });
   });
 });
 
@@ -327,7 +343,7 @@ test('le reazioni si contano senza nomi e i fantasmi non reagiscono', () => {
 
 describe('Annulla', () => {
   test('uno sparo sbagliato torna indietro, e il resto rimane', () => {
-    act('sce', { type: 'fire', target: 'sup', place: 'Orto', time: now });
+    fire('sup', { place: 'Orto', time: now });
     act('giu', { type: 'notes', text: 'appunto' });
     act('sin', { type: 'chat', text: 'ciao' });
     expect(masterView(g, now).undo!.label).toBe('sparo a SUP');
@@ -349,7 +365,7 @@ describe('Annulla', () => {
     expect(g.bulletins.at(-1)!.title).toBe('Uno');
   });
   test('rifiuta se nel frattempo è cambiato qualcosa', () => {
-    act('sce', { type: 'fire', target: 'sup', place: 'Orto', time: now });
+    fire('sup', { place: 'Orto', time: now });
     g = structuredClone(g);
     p('sce').canVote = true;
     expect(() => act('master', { type: 'undo' })).toThrow(/cambiata/);

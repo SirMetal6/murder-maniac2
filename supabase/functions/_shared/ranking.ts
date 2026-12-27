@@ -1,23 +1,24 @@
 import { avatarOf, type Avatar } from './avatar.ts';
 import { nameKey } from './engine.ts';
-import { wonBet } from './film.ts';
+import { GHOST_POINTS, ghostRace } from './film.ts';
 import { FACTION, isManiac, knownRole } from './roles.ts';
 import type { Faction, Game, Player, RoleId, Side } from './types.ts';
 
-export const POINTS = { win: 3, alive: 1, kill: 1, vote: 1, hit: 2, bet: 1 };
+export const POINTS = { win: 3, alive: 1, kill: 1, vote: 1, hit: 2, ghosts: GHOST_POINTS };
 
-export type Card = { name: string; role: RoleId; alive: boolean; won: boolean; kills: number; votes: number; hits: number; bet?: boolean; points: number; /** Manca nelle partite più vecchie. */ avatar?: Avatar };
+export type Card = { name: string; role: RoleId; alive: boolean; won: boolean; kills: number; votes: number; hits: number; /** Ruoli indovinati da fantasma. */ guessed?: number; points: number; /** Manca nelle partite più vecchie. */ avatar?: Avatar };
 export type Match = { id: string; start: number; end: number; winner: Side; crimes: number; players: Card[] };
 
 /** Il riassunto di una partita conclusa. */
 export function record(g: Game): Match {
+  const race = ghostRace(g);
   const players = g.players.filter((p) => p.role).map((p) => {
     const won = FACTION[p.role!] === 'neutrale' ? !!g.jesters?.includes(p.id) : isManiac(p) === (g.winner === 'maniac');
-    const bet = wonBet(g, p);
+    const ghost = race.find((x) => x.id === p.id);
     const kills = g.bulletins.filter((b) => b.kind === 'crime' && b.killer === p.id).length;
     const hits = g.bulletins.filter((b) => b.kind === 'shot' && b.killer === p.id && isManiac(g.players.find((x) => x.id === b.victim))).length;
-    const points = (won ? POINTS.win : 0) + (p.alive ? POINTS.alive : 0) + kills * POINTS.kill + p.goodVotes * POINTS.vote + hits * POINTS.hit + (bet ? POINTS.bet : 0);
-    return { name: p.name, role: p.role!, alive: p.alive, won, kills, votes: p.goodVotes, hits, bet, points, avatar: avatarOf(p) };
+    const points = (won ? POINTS.win : 0) + (p.alive ? POINTS.alive : 0) + kills * POINTS.kill + p.goodVotes * POINTS.vote + hits * POINTS.hit + (ghost?.points ?? 0);
+    return { name: p.name, role: p.role!, alive: p.alive, won, kills, votes: p.goodVotes, hits, ...(ghost?.right ? { guessed: ghost.right } : {}), points, avatar: avatarOf(p) };
   });
   return { id: g.matchId!, start: g.startedAt!, end: g.endedAt!, winner: g.winner!, crimes: g.kills, players: players.sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'it')) };
 }

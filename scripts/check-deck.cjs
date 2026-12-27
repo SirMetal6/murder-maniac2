@@ -18,8 +18,8 @@ const FORMATS = [[1280, 720], [1920, 1080], [3840, 2160], [844, 390], [390, 844]
     const fail = (m) => problems.add(`${width}x${height}: ${m}`);
     page.setDefaultTimeout(8000);
     page.on('pageerror', (e) => fail(`errore ${e.message}`));
-    await page.goto(`file://${demo}#/`);
-    await page.locator('.intro-poster').click();
+    await page.goto(`file://${demo}#/video`);
+    await page.locator('.reel.is-deck').click();
     if (zoom) await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
     await page.evaluate(axe);
     const next = page.getByRole('button', { name: 'Pagina successiva' });
@@ -45,7 +45,7 @@ const FORMATS = [[1280, 720], [1920, 1080], [3840, 2160], [844, 390], [390, 844]
     }
     // Tasti, capitoli, chiusura.
     await page.keyboard.press('ArrowLeft');
-    await page.getByLabel('Vai al capitolo').selectOption('Il Tribunale');
+    await page.getByRole('button').and(page.getByLabel('Vai al capitolo')).click(); await page.locator('.choice').getByRole('button', { name: 'Il Tribunale' }).click();
     if ((await page.locator('.deck h2').innerText()) !== 'Si va in Tribunale') fail('i capitoli non funzionano');
     await page.keyboard.press('Escape');
     if (await page.locator('.deck').count()) fail('non si chiude');
@@ -54,8 +54,9 @@ const FORMATS = [[1280, 720], [1920, 1080], [3840, 2160], [844, 390], [390, 844]
   const moving = async () => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.setDefaultTimeout(8000);
-    await page.goto(`file://${demo}#/`);
-    await page.locator('.intro-poster').click();
+    await page.goto(`file://${demo}#/video`);
+    await page.locator('.reel.is-deck').click();
+    await page.getByRole('button', { name: 'Ferma lo scorrimento' }).click(); await page.locator('.deck').focus();
     await page.keyboard.press(' ');
     if (!(await page.locator('.deck-count').innerText()).startsWith('2 ')) problems.add('la barra spaziatrice non va avanti');
     await page.getByRole('button', { name: 'Schermo intero' }).click();

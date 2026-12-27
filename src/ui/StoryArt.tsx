@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { Avatar as Look } from '../../supabase/functions/_shared/avatar.ts';
 import { POINTS } from '../../supabase/functions/_shared/ranking.ts';
@@ -117,7 +118,19 @@ export const Ghost = () => (
     <Who n="Carla" x={88} y={122} w={124} d={0} fx="rise" dead />
     <Say x={76} y={14} w={150} d={1}>È stato Bru…</Say>
     <Stamp x={66} y={62} w={170} d={2.1}>Silenzio!</Stamp>
-    <Tag x={36} y={258} w={228} d={3.2} tone="is-ink">Scommessa: chi è?</Tag>
+    <Tag x={36} y={258} w={228} d={3.2} tone="is-ink">Che ruolo hanno?</Tag>
+  </>
+);
+/** Un ruolo per ogni vivo. */
+export const Guess = () => (
+  <>
+    {([['Ada', 'Spia?'], ['Bruno', 'Maniac?'], ['Elsa', 'Medico?']] as const).map(([n, role], i) => <Fragment key={n}><Who n={n} x={14} y={6 + i * 98} w={68} d={0.2 + i * 0.5} bare /><Tag x={98} y={24 + i * 98} w={188} d={0.6 + i * 0.7} tone={i === 1 ? 'is-ink' : undefined}>{role}</Tag></Fragment>)}
+  </>
+);
+/** Il podio dei fantasmi. */
+export const Race = () => (
+  <>
+    {([['Dino', 8, 108, 3], ['Carla', 106, 54, 4], ['Ada', 204, 140, 2]] as const).map(([n, x, y, p], i) => <Fragment key={n}><Who n={n} x={x} y={y} w={88} d={0.3 + i * 0.4} fx="rise" dead /><Tag x={x} y={y + 124} w={88} d={0.9 + i * 0.4} tone="is-ink">{`+${p}`}</Tag></Fragment>)}
   </>
 );
 

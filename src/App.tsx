@@ -6,6 +6,7 @@ import { Play } from './game/Play';
 import { icons } from './game/ui';
 import { Enter } from './pages/Enter';
 import { RankingPage } from './pages/Ranking';
+import { CollectionPage } from './pages/Collection';
 import { Home } from './pages/Home';
 import { UpdatesPage } from './pages/Updates';
 import { Intro, wantsIntro } from './ui/Intro';
@@ -16,9 +17,9 @@ import { setMood } from './ui/sound';
 import { SoundButton } from './ui/SoundButton';
 import { NewVersion } from './ui/version';
 
-export type Route = 'home' | 'enter' | 'play' | 'ranking' | 'updates';
+export type Route = 'home' | 'enter' | 'play' | 'ranking' | 'updates' | 'videos';
 
-const PAGES: Record<string, Route> = { '#/entra': 'enter', '#/gioco': 'play', '#/classifica': 'ranking', '#/novita': 'updates' };
+const PAGES: Record<string, Route> = { '#/entra': 'enter', '#/gioco': 'play', '#/classifica': 'ranking', '#/novita': 'updates', '#/video': 'videos' };
 export const routeFrom = (hash: string): Route => (hash.startsWith('#/entra/') ? 'enter' : Object.hasOwn(PAGES, hash) ? PAGES[hash] : 'home');
 
 export function App() {
@@ -95,6 +96,7 @@ export function App() {
     if (route === 'home') return <Home />;
     if (route === 'ranking') return <RankingPage />;
     if (route === 'updates') return <UpdatesPage />;
+    if (route === 'videos') return <CollectionPage />;
     if (!isReady()) return <Enter />;
     if (invite) return <Login key={`${invite.name}/${invite.code}`} invite={invite} onEnter={enter} onRefuse={enter} />;
     if (!getToken()) return <Login onEnter={enter} />;
@@ -103,7 +105,7 @@ export function App() {
 
   return (
     <>
-      {intro !== 'on' && ((route !== 'play' && route !== 'enter') || !isReady() || invite || !getToken()) && <header className={`top${route === 'updates' ? ' on-night' : ''}`}>
+      {intro !== 'on' && ((route !== 'play' && route !== 'enter') || !isReady() || invite || !getToken()) && <header className={`top${route === 'updates' || route === 'videos' ? ' on-night' : ''}`}>
         <a className="brand" href="#/" aria-label="Murder Maniac, home">
           <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 1Q31 13 28 31H4Q1 13 17 1Z" fill="var(--ink)" /><path d="M14 20Q9 17 6 14Q6 22 10 22T14 20ZM18 20Q23 17 26 14Q26 22 22 22T18 20Z" fill="var(--cream)" /></svg>
         </a>

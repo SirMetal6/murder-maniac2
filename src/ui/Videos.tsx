@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { GAME_VIDEOS, lasts, MATCH_VIDEO, ROLE_VIDEOS, seconds, TUTORIAL, VIDEOS, type Pop, type Video } from '../content/videos';
+import { lasts, VIDEOS, type Pop } from '../content/videos';
 import type { RoleId } from '../content/game';
 import { Figure } from './Figure';
 import { isStill } from './motion';
@@ -11,15 +11,16 @@ const PLAY = 'M7 4l13 8-13 8z', PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z', AGAIN = 'M
 
 /** Una scena: disegno, frase, un cartellino e, se serve, un colore suo. */
 export type Step = { text: string; art: ReactNode; field?: string; light?: boolean; sound?: Effect | Draw; pop?: Pop };
-const CUTS = ['slash', 'iris', 'doors', 'stripes'];
-const CUT = 340;
+/** I passaggi: la scena nuova arriva sopra la vecchia, che intanto continua a muoversi. Mai un nero in mezzo. */
+const CUTS = ['slide', 'iris', 'sweep', 'rise'];
 const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 /** Un video a tutto schermo. Il tempo è uno solo e scorre di continuo: le scene, i tagli e i cartellini lo seguono, e trascinando la barra si va dove si vuole. Con le animazioni spente si va avanti a mano. */
 export function Cinema({ id, title, steps, field, light, next, onClose }: { id: string; title: string; steps: Step[]; field?: string; light?: boolean; /** Il pulsante alla fine. */ next: { label: string; go: () => void }; onClose: () => void }) {
   const still = isStill();
-  const [at, setAt] = useState(0);
-  const [take, setTake] = useState(0);
+  /** La ripresa di adesso e, finché dura il passaggio, quella che se ne va. */
+  const [{ at, take, old, back }, setShot] = useState<{ at: number; take: number; old: { at: number; take: number } | null; back: boolean }>({ at: 0, take: 0, old: null, back: false });
+  const cut = (n: number, soft: boolean) => setShot((x) => ({ at: n, take: x.take + 1, old: soft && !still ? { at: x.at, take: x.take } : null, back: n < x.at }));
   const [paused, setPaused] = useState(false);
   const [done, setDone] = useState(false);
   const [bare, setBare] = useState(false);
@@ -43,16 +44,15 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
     }
     if (told.current) told.current.textContent = clock(time.current);
   };
-  const seek = (ms: number) => {
+  const seek = (ms: number, soft = false) => {
     time.current = Math.min(Math.max(0, ms), total - 1);
     const n = sceneAt(time.current);
     from.current = time.current - starts[n];
-    setAt(n);
-    setTake((x) => x + 1);
+    cut(n, soft);
     setDone(false);
     show();
   };
-  const go = (n: number) => { seek(starts[n]); setPaused(false); };
+  const go = (n: number) => { seek(starts[n], true); setPaused(false); };
 
   // L'orologio del video.
   useEffect(() => {
@@ -70,8 +70,7 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
       const n = sceneAt(time.current);
       if (n !== old) {
         from.current = 0;
-        setAt(n);
-        setTake((x) => x + 1);
+        cut(n, true);
       }
       show();
       frame = requestAnimationFrame(tick);
@@ -113,11 +112,10 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
   useEffect(() => {
     if (step.sound && from.current === 0) return play(step.sound);
   }, [take]);
-  const pale = step.light ?? (step.field ? false : light);
-  const words = step.text.split(' ');
+  const layers = [...(old ? [{ ...old, gone: true }] : []), { at, take, gone: false }].filter((l) => steps[l.at]);
   const over = done || (still && last);
   return (
-    <dialog ref={box} tabIndex={-1} className={`video${pale ? ' light' : ''}${paused ? ' is-paused' : ''}${bare && !over ? ' is-bare' : ''}`} style={{ ['--field' as string]: step.field ?? field }} aria-label={`Video: ${title}`}
+    <dialog ref={box} tabIndex={-1} className={`video${paused ? ' is-paused' : ''}${bare && !over ? ' is-bare' : ''}`} aria-label={`Video: ${title}`}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onKeyDown={(e) => {
         if ((e.target as Element).tagName === 'INPUT') return;
@@ -126,13 +124,20 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
         if (e.key === ' ' && (e.target === box.current || e.target === screen.current) && !still && !done) { e.preventDefault(); setPaused(!paused); }
       }}>
       <div ref={screen} className="film-screen" tabIndex={0} role="group" aria-label="Scena" onClick={() => !over && setBare(!bare)}>
-        <div className="film-back" aria-hidden="true"><i /><i /><i /></div>
-        <div key={`${id}-${take}`} className={`film-scene cam-${at % 4}`} style={{ ['--long' as string]: `${lasts(step)}ms` }}>
-          <div className="film-top">{step.pop && <p className={`film-pop${at % 2 ? ' is-right' : ''}`}><b>{step.pop[0]}</b><span>{step.pop[1]}</span></p>}</div>
-          <div className="film-art" aria-hidden="true"><div className="film-cam"><div className="tale-set">{step.art}</div></div></div>
-          <p className="video-text"><span className="sr" aria-live="polite">{step.text}</span><span aria-hidden="true">{words.map((w, i) => <span key={i} style={{ ['--n' as string]: i }}>{w} </span>)}</span></p>
-          {!still && <>{at > 0 && <Cut kind={CUTS[(at - 1) % 4]} way="out" />}{!last && <Cut kind={CUTS[at % 4]} way="in" wait={lasts(step) - CUT} />}</>}
-        </div>
+        {layers.map((l) => {
+          const x = steps[l.at], pale = x.light ?? (x.field ? false : light);
+          const way = !old ? '' : l.gone ? ` leaves-${CUTS[at % 4]}` : ` enters-${CUTS[at % 4]}`;
+          return (
+            <div key={`${id}-${l.take}`} className={`film-layer${pale ? ' light' : ''}${l.gone ? ' is-gone' : ''}${way}`} aria-hidden={l.gone || undefined} style={{ ['--field' as string]: x.field ?? field, ['--way' as string]: back ? -1 : 1 }} onAnimationEnd={(e) => !l.gone && e.target === e.currentTarget && setShot((v) => ({ ...v, old: null }))}>
+              <div className="film-back" aria-hidden="true"><i /><i /><i /></div>
+              <div className={`film-scene cam-${l.at % 4}`} style={{ ['--long' as string]: `${lasts(x)}ms` }}>
+                <div className="film-top">{x.pop && <p className={`film-pop${l.at % 2 ? ' is-right' : ''}`}><b>{x.pop[0]}</b><span>{x.pop[1]}</span></p>}</div>
+                <div className="film-art" aria-hidden="true"><div className="film-cam"><div className="tale-set">{x.art}</div></div></div>
+                <p className="video-text">{!l.gone && <span key="sr" className="sr" aria-live="polite">{x.text}</span>}<span key="words" aria-hidden="true">{x.text.split(' ').map((w, i) => <span key={i} style={{ ['--n' as string]: i }}>{w} </span>)}</span></p>
+              </div>
+            </div>
+          );
+        })}
       </div>
       <header className="film-head"><h2>{title}</h2><button type="button" className="round" aria-label="Chiudi il video" onClick={onClose}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></header>
       <div className="film-bar">
@@ -150,11 +155,6 @@ export function Cinema({ id, title, steps, field, light, next, onClose }: { id: 
   );
 }
 
-/** Il taglio tra due scene: la prima si copre, la seconda si scopre. */
-const Cut = ({ kind, way, wait = 0 }: { kind: string; way: 'in' | 'out'; wait?: number }) => (
-  <div className={`cut is-${kind} goes-${way}`} style={{ ['--wait' as string]: `${wait}ms` }} aria-hidden="true">{Array.from({ length: kind === 'stripes' ? 5 : kind === 'doors' ? 2 : 1 }, (_, i) => <i key={i} style={{ ['--i' as string]: i }} />)}</div>
-);
-
 /** Ogni video comincia con il suo suono; quelli dei ruoli con il motivo del ruolo. */
 const OPENING: Record<string, Draw> = { gioco: EFFECTS.knock, delitto: EFFECTS.thunder, armi: EFFECTS.glass, indagini: SCENE_SOUND.photo, tribunale: EFFECTS.gavel, intelligence: EFFECTS.signal, fantasma: SCENE_SOUND.bell, partita: SCENE_SOUND.stab, trucchi: EFFECTS.zap, punti: EFFECTS.fanfare };
 
@@ -165,37 +165,10 @@ export function VideoPlayer({ id, onChange, onClose }: { id: string; onChange: (
   return <Cinema id={id} title={video.title} steps={steps} field={video.field} light={video.light} next={{ label: `Prossimo: ${next.title}`, go: () => onChange(next.id) }} onClose={onClose} />;
 }
 
-const Row = ({ title, list, onOpen }: { title: string; list: Video[]; onOpen: (id: string) => void }) => (
-  <>
-    <h3>{title}</h3>
-    <ul className="video-row" tabIndex={0} aria-label={title}>{list.map((v) => (
-      <li key={v.id}><button type="button" className={v.light ? 'light' : undefined} style={{ ['--field' as string]: v.field }} onClick={() => onOpen(v.id)}>
-        <span className="video-thumb" aria-hidden="true">{v.thumb}<i><Icon d={PLAY} /></i></span><b>{v.title}</b><small>{seconds(v)} secondi</small>
-      </button></li>
-    ))}</ul>
-  </>
-);
-
 /** Il video da guardare per primo. */
 export const TutorialPoster = ({ onPlay }: { onPlay: () => void }) => (
   <button type="button" className="film-poster tutorial-poster" onClick={onPlay}>
-    <span className="film-frame" aria-hidden="true"><Figure id="spia" /><Figure id="maniac" /><Figure id="sceriffo" /><i><svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><path d={PLAY} /></svg></i><em>{clock(VIDEOS[0].steps.reduce((n, x) => n + lasts(x), 0))}</em></span>
+    <span className="film-frame" aria-hidden="true"><Figure id="maniac" /><Figure id="sceriffo" /><i><svg viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><path d={PLAY} /></svg></i><em>{clock(VIDEOS[0].steps.reduce((n, x) => n + lasts(x), 0))}</em></span>
     <span className="film-title">Come si gioca</span><span className="film-note">Guarda il video</span>
   </button>
 );
-
-export function Videos() {
-  const [open, setOpen] = useState<string | null>(null);
-  return (
-    <section className="videos wrap" aria-labelledby="i-video" data-quiet>
-      <h2 id="i-video">Altri video</h2>
-      <Row title="Nel dettaglio" list={GAME_VIDEOS.filter((v) => v.id !== TUTORIAL)} onOpen={setOpen} />
-      <Row title="I ruoli" list={ROLE_VIDEOS} onOpen={setOpen} />
-      <h3>Per finire</h3>
-      <button type="button" className="video-last" style={{ ['--field' as string]: MATCH_VIDEO.field }} onClick={() => setOpen(MATCH_VIDEO.id)}>
-        <span className="video-thumb" aria-hidden="true">{MATCH_VIDEO.thumb}<i><Icon d={PLAY} /></i></span><span><b>{MATCH_VIDEO.title}</b><small>Cinque amici, un Maniac: la simulazione dall’inizio alla fine. {Math.round(seconds(MATCH_VIDEO) / 60)} minuti</small></span>
-      </button>
-      {open && <VideoPlayer id={open} onChange={setOpen} onClose={() => setOpen(null)} />}
-    </section>
-  );
-}

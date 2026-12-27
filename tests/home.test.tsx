@@ -52,6 +52,7 @@ test('la home mostra un ruolo solo, e pescando ne esce sempre un altro', () => {
 
 test('gli aggiornamenti hanno la loro pagina, dal più recente', () => {
   expect(routeFrom('#/novita')).toBe('updates');
+  expect(routeFrom('#/video')).toBe('videos');
   render(<UpdatesPage />);
   expect(screen.getAllByRole('article')).toHaveLength(UPDATES.length);
   const dates = UPDATES.map((u) => u.date);

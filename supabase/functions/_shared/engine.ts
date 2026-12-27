@@ -173,6 +173,8 @@ export const readyAt = (g: Game, p: Player, now: number) => (p.usedAt !== undefi
 export const articleAt = (g: Game, p: Player, now: number) => (p.wroteAt !== undefined && p.wroteAt + DAY > clock(g, now) ? p.wroteAt + DAY : null);
 export const scareAt = (g: Game, p: Player, now: number) => (p.scaredAt !== undefined && p.scaredAt + SCARE_WAIT > clock(g, now) ? p.scaredAt + SCARE_WAIT : null);
 
+/** Il colpo chiesto e non ancora deciso dal Mastermind. */
+export const pendingShot = (g: Game, id: string) => g.reports?.find((r) => r.shot && r.by === id && r.status === 'waiting');
 export const canShoot = (g: Game, p: Player, now: number) => p.role === 'sceriffo' && p.alive && !p.abilityUsed && g.status === 'running' && !isBlocked(g, p, now);
 /** Il Giudice può salvare anche sé stesso, se è lui il condannato. */
 export const canVeto = (g: Game, p: Player, now: number) => {
@@ -251,6 +253,7 @@ function closeTribunal(g: Game, ctx: Ctx, at: number) {
   if (target && !target.alive && pending) pending.publishAt = at;
   if (condemned) {
     target!.alive = false;
+    target!.diedAt = at;
     // Era quello che voleva: la partita degli altri continua, senza saperlo.
     const winners = g.players.filter((p) => (p === target ? p.role === 'giullare' : p.role === 'cacciatore' && p.alive && p.prey === condemned && !g.jesters?.includes(p.id)));
     if (winners.length) g.jesters = [...(g.jesters ?? []), ...winners.map((p) => p.id)];
@@ -437,7 +440,7 @@ function moveName(g: Game, a: Action): string {
   const title = (id: unknown) => g.bulletins.find((b) => b.id === id)?.title ?? '?';
   switch (a.type) {
     case 'crime': return `delitto di ${name(a.victim)}`;
-    case 'fire': case 'shoot': return `sparo a ${name(a.target)}`;
+    case 'shoot': return `sparo a ${name(a.target)}`;
     case 'useVeto': case 'veto': return 'veto del Giudice';
     case 'editPlayer': return `modifica a ${name(a.id)}`;
     case 'removePlayer': return `${name(a.id)} tolto dalla partita`;
@@ -529,8 +532,16 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   if (mine && isBlocked(g, me, ctx.now)) stop('Il tuo potere è fuori uso: qualcuno lo ha sabotato.');
   if (a.type === 'fire') {
     if (!canShoot(g, me, ctx.now)) stop('Non hai un colpo da sparare.');
-    shoot(g, me, a, ctx);
-    tell(g, 'master', 'Uno sparo in città', 'Lo Sceriffo ha premuto il grilletto.');
+    if (pendingShot(g, me.id)) stop('Il tuo colpo aspetta già il Mastermind.');
+    const target = find(g, a.target);
+    if (target === me) stop('Lo Sceriffo non può colpire sé stesso.');
+    if (!seemsAlive(g, target, ctx.now)) stop(`${target.name} è già un fantasma.`);
+    // Le app non ancora aggiornate mandano solo il nome.
+    const place = a.place === undefined ? '' : clean(a.place, 120, 'il luogo');
+    const time = a.time === undefined ? ctx.now : whole(a.time, 0, ctx.now + 5 * MIN, 'ora dello sparo');
+    checkTruce(g, time);
+    (g.reports ??= []).push({ id: ctx.id(), at: ctx.now, by: me.id, victim: target.id, weapon: '', place, time, pollute: false, shot: true, status: 'waiting' });
+    tell(g, 'master', 'Nuova segnalazione', 'Apri l’app quando nessuno guarda.');
     return;
   }
   if (a.type === 'useVeto') {
@@ -546,7 +557,7 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
     if (victim === me) stop('La vittima non puoi essere tu.');
     if (!seemsAlive(g, victim, ctx.now)) stop(`${victim.name} è già un fantasma.`);
     const list = (g.reports ??= []);
-    if (list.some((r) => r.status === 'waiting' && (r.by === me.id || (r.victim === victim.id && isManiac(me) && isManiac(g.players.find((p) => p.id === r.by)))))) stop('C’è già una segnalazione in attesa.');
+    if (list.some((r) => r.status === 'waiting' && !r.shot && (r.by === me.id || (r.victim === victim.id && isManiac(me) && isManiac(g.players.find((p) => p.id === r.by)))))) stop('C’è già una segnalazione in attesa.');
     if (a.pollute && !isManiac(me)) stop('Solo i Maniac possono occultare le prove.');
     if (a.pollute && g.polluted) stop('L’Occultamento è già stato usato.');
     if (a.pollute && powers(g).conceal !== me.id) stop('L’Occultamento spetta a un complice.');
@@ -565,12 +576,15 @@ function asPlayer(g: Game, me: Player, a: PlayerAction, ctx: Ctx) {
   }
 
   if (a.type === 'bet') {
-    if (me.alive) stop('Scommettono solo i fantasmi.');
-    if (isManiac(me)) stop('Tu sai già chi sono i Maniac.');
-    if (me.bet) stop('Hai già scommesso.');
+    if (me.alive) stop('Indovinano solo i fantasmi.');
     const target = find(g, a.target);
-    if (target === me) stop('Non puoi puntare su te stesso.');
-    me.bet = target.id;
+    if (target === me) stop('Il tuo ruolo lo sai già.');
+    if (isManiac(me) && isManiac(target)) stop('Dei tuoi complici sai già tutto.');
+    if (!seemsAlive(g, target, ctx.now)) stop(`${target.name} è un fantasma: su chi è morto non si scommette più.`);
+    me.guesses ??= {};
+    if (a.role === null) delete me.guesses[target.id];
+    else if (g.players.some((p) => p.role && p.role === a.role)) me.guesses[target.id] = a.role;
+    else stop('Questo ruolo non è in partita.');
     return;
   }
   if (!me.alive) stop('I fantasmi tacciono.');
@@ -839,6 +853,7 @@ function shoot(g: Game, sheriff: Player, a: { target: string; place?: string; ti
   }
   sheriff.abilityUsed = true;
   target.alive = false;
+  target.diedAt = time;
   if (!isManiac(target)) sheriff.canVote = false;
   bulletin(g, ctx, { kind: 'shot', title: `Lo Sceriffo ha colpito ${target.name}`, text: join(`Sotto la stella c’era ${sheriff.name}.`, autopsy(g, target, ctx.now)), victim: target.id, killer: sheriff.id, place, time, showPlace: !!place, showTime: true });
   note(g, ctx, `${sheriff.name} spara a ${target.name}${place && `, ${place}`}${isManiac(target) ? '.' : ' e perde il diritto di voto.'}`);
@@ -849,6 +864,7 @@ function veto(g: Game, judge: Player, ctx: Ctx) {
   const saved = find(g, last.condemned);
   judge.abilityUsed = true;
   saved.alive = true;
+  delete saved.diedAt;
   const undone = (id: string) => id === saved.id || g.players.some((p) => p.id === id && p.role === 'cacciatore' && p.prey === saved.id);
   g.jesters = (g.jesters ?? []).filter((id) => !undone(id));
   last.vetoed = true;
@@ -917,7 +933,9 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (patch.abilityUsed !== undefined) p.abilityUsed = !!patch.abilityUsed;
       if (patch.alive !== undefined && !!patch.alive !== p.alive) {
         p.alive = !!patch.alive;
-        if (p.alive) {
+        if (!p.alive) p.diedAt = clock(g, ctx.now);
+        else {
+          delete p.diedAt;
           const waiting = g.bulletins.filter((b) => b.victim === p.id && b.kind === 'crime' && b.publishAt > clock(g, ctx.now));
           g.bulletins = g.bulletins.filter((b) => !waiting.includes(b));
           g.kills = Math.max(0, g.kills - waiting.length);
@@ -1052,7 +1070,7 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
       if (g.rules.cooldown && !hasIntel(g, 'marziale', ctx.now) && g.lastKillAt !== null && ctx.now < g.lastKillAt + DAY) stop('Devono passare 24 ore dal delitto precedente.');
       const killer = a.killer ? find(g, a.killer) : null;
       if (killer === victim) stop('La vittima non può essere chi ha colpito.');
-      const report = a.report ? (g.reports ?? []).find((r) => r.id === a.report && r.status === 'waiting') ?? stop('Segnalazione non trovata.') : null;
+      const report = a.report ? (g.reports ?? []).find((r) => r.id === a.report && r.status === 'waiting' && !r.shot) ?? stop('Segnalazione non trovata.') : null;
       if (report) report.status = 'done';
       const blocked = isBlocked(g, victim, ctx.now);
       const attacker = killer ?? g.players.find((p) => p.id === report?.by) ?? null;
@@ -1064,13 +1082,14 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
         if (shield) g.shields = g.shields!.filter((x) => x !== shield);
         else g.effects = g.effects!.filter((x) => x !== drink);
         victim.saved = { id: `saved-${ctx.id()}`, at: ctx.now, by: shield ? 'medico' : 'barista' };
-        bulletin(g, ctx, { kind: 'text', publishAt: darkness(g, ctx.now)?.until ?? ctx.now, due: ctx.now, title: 'Qualcuno respira ancora', text: 'Un Maniac ha colpito, ma la vittima è sopravvissuta. Il suo nome resta segreto.' });
+        bulletin(g, ctx, { kind: 'text', publishAt: darkness(g, ctx.now)?.until ?? ctx.now, due: ctx.now, title: 'Qualcuno respira ancora', text: 'Qualcuno ha colpito, ma la vittima è sopravvissuta. Il suo nome resta segreto.' });
         tellSecret(g, victim.id);
         note(g, ctx, `Delitto fallito: ${victim.name} si salva ${shield ? 'grazie al Medico' : `perché ${attacker!.name} aveva bevuto dal Barista`}.`);
         return;
       }
       const star = victim.role === 'celebrita' && !blocked;
       victim.alive = false;
+      victim.diedAt = time;
       g.kills++;
       g.lastKillAt = ctx.now;
       if (a.pollute) g.polluted = true;
@@ -1107,8 +1126,19 @@ function asMaster(g: Game, a: MasterAction, ctx: Ctx) {
     }
     case 'shoot': {
       running();
+      if (a.report) {
+        const report = g.reports?.find((r) => r.id === a.report && r.shot && r.status === 'waiting') ?? stop('Segnalazione non trovata.');
+        const by = find(g, report.by);
+        // Il colpo era partito allora: vale anche se nel frattempo chi ha sparato è morto o è stato sabotato.
+        if (by.abilityUsed) stop('Il colpo è già stato usato.');
+        shoot(g, by, { target: report.victim, place: report.place || undefined, time: report.time }, ctx);
+        report.status = 'done';
+        return;
+      }
       const sheriff = g.players.find((p) => canShoot(g, p, ctx.now) && (!a.by || p.id === a.by)) ?? stop('Nessuno Sceriffo vivo con il colpo in canna.');
       shoot(g, sheriff, a, ctx);
+      const asked = pendingShot(g, sheriff.id);
+      if (asked) asked.status = 'done';
       return;
     }
     case 'publish':

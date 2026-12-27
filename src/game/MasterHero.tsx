@@ -38,7 +38,7 @@ function todo(view: MasterView): { area: Area; text: string }[] {
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? 'Qualcuno';
   const reports = view.reports.filter((r) => r.status === 'waiting');
   return [
-    ...(reports.length ? [{ area: 'crimes' as const, text: reports.length === 1 ? `${name(reports[0].by)}: delitto da confermare` : `${reports.length} delitti da confermare` }] : []),
+    ...(reports.length ? [{ area: 'crimes' as const, text: reports.length === 1 ? `${name(reports[0].by)}: ${reports[0].shot ? 'colpo' : 'delitto'} da confermare` : `${reports.length} morti da confermare` }] : []),
     ...(!view.tribunal.open && view.tribunal.asked >= view.tribunal.needed ? [{ area: 'court' as const, text: 'Vogliono il Tribunale' }] : []),
     ...(view.spy.some((x) => x.kind === 'question' && !x.answer) ? [{ area: 'messages' as const, text: 'La Spia aspetta una risposta' }] : []),
   ];

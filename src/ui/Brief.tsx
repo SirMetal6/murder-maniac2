@@ -19,6 +19,7 @@ export const Brief = ({ onPlay }: { onPlay: () => void }) => (
     <h2 id="in-breve">Tutorial</h2>
     <p className="story-lead">Un minuto e mezzo, e sai giocare.</p>
     <TutorialPoster onPlay={onPlay} />
+    <a className="btn btn-line more-videos" href="#/video">Altri video</a>
     <h3 className="brief-title">In breve</h3>
     <ul>{BRIEF.map((b) => <li key={b.title} style={{ background: b.field }}>{b.art}<h3>{b.title}</h3><p>{b.text}</p></li>)}</ul>
   </section>

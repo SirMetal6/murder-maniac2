@@ -54,8 +54,10 @@ export type Player = {
   scares?: { id: string; kind: ScareId; at: number }[];
   /** Ultimo spavento mandato. */
   scaredAt?: number;
-  /** Da fantasma: chi è il Maniac, secondo lui. */
-  bet?: string;
+  /** Da fantasma: il ruolo dei vivi, secondo lui. */
+  guesses?: Record<string, RoleId>;
+  /** Quando è morto: decide i pareggi tra fantasmi. */
+  diedAt?: number;
   /** Voti ricevuti al Tribunale. */
   against?: number;
 };
@@ -99,7 +101,7 @@ export type Bulletin = {
 /** Notifica da spedire. I testi si leggono anche a telefono bloccato: mai segreti. */
 export type Notice = { to: 'players' | 'master' | string; title: string; body: string; photo?: string };
 
-/** Delitto comunicato da chi l'ha commesso: vale solo quando il Mastermind lo registra. */
+/** Delitto o sparo comunicato da chi l'ha commesso: nessuno muore finché il Mastermind non conferma. */
 export type Report = {
   id: string;
   at: number;
@@ -110,6 +112,8 @@ export type Report = {
   time: number;
   pollute: boolean;
   fake?: Fake;
+  /** È il colpo dello Sceriffo. */
+  shot?: boolean;
   status: 'waiting' | 'done' | 'refused';
 };
 
@@ -222,7 +226,7 @@ export type PlayerAction =
   | { type: 'mimic'; target: string; text: string }
   | { type: 'sabotage'; target: string }
   | { type: 'scare'; target: string; kind: ScareId }
-  | { type: 'bet'; target: string }
+  | { type: 'bet'; target: string; role: RoleId | null }
   | { type: 'react'; id: string; value: Reaction | null }
   | { type: 'avatar'; avatar: Avatar };
 
@@ -244,7 +248,7 @@ export type MasterAction =
   | { type: 'crime'; victim: string; weapon: string; place: string; time: number; delayMin: number; pollute: boolean; killer?: string | null; report?: string | null }
   | { type: 'refuseReport'; id: string }
   | { type: 'notify'; to: string; text: string; photo?: string | null }
-  | { type: 'shoot'; target: string; by?: string; place?: string; time?: number }
+  | { type: 'shoot'; target: string; by?: string; place?: string; time?: number; /** Conferma il colpo chiesto dallo Sceriffo, con i suoi dati. */ report?: string }
   | { type: 'publish'; title: string; text: string }
   | { type: 'editBulletin'; id: string; patch: { title?: string; text?: string; place?: string; publishNow?: boolean } }
   | { type: 'removeBulletin'; id: string }

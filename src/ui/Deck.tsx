@@ -1,3 +1,4 @@
+import { Choose } from './Choose';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DECK } from '../content/deck';
 import { isStill } from './motion';
@@ -8,10 +9,10 @@ const CHAPTERS = [...new Set(DECK.map((s) => s.chapter))];
 /** Il tempo per leggere con calma una pagina, quando va da sola. */
 const reading = (n: number) => 5000 + ((DECK[n].points ?? []).join(' ').split(' ').length || 14) * 330;
 
-/** La presentazione per tutti, da mostrare su una TV o un computer. È tutta disegno vettoriale: più lo schermo è grande, più è nitida. */
+/** La presentazione per tutti: parte come un video e si può sfogliare, da mostrare su una TV o un computer. È tutta disegno vettoriale: più lo schermo è grande, più è nitida. */
 export function Deck({ onClose }: { onClose: () => void }) {
   const [at, setAt] = useState(0);
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useState(() => !isStill());
   const [full, setFull] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -82,7 +83,7 @@ export function Deck({ onClose }: { onClose: () => void }) {
         </div>
         <footer className="deck-keys">
           <button type="button" className="round" aria-label="Chiudi la presentazione" onClick={onClose}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3.500" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-          <select aria-label="Vai al capitolo" value={slide.chapter} onChange={(e) => go(DECK.findIndex((s) => s.chapter === e.target.value))}>{CHAPTERS.map((c) => <option key={c}>{c}</option>)}</select>
+          <Choose bare label="Vai al capitolo" value={slide.chapter} options={CHAPTERS.map((c) => ({ id: c, name: c }))} onChange={(c) => go(DECK.findIndex((s) => s.chapter === c))} />
           <span className="deck-count">{at + 1} di {DECK.length}</span>
           <i className="deck-bar" aria-hidden="true"><i style={{ transform: `scaleX(${(at + 1) / DECK.length})` }} /></i>
           {document.fullscreenEnabled && <button type="button" className="round is-full" aria-label={full ? 'Esci da schermo intero' : 'Schermo intero'} onClick={screen}><Icon d={full ? 'M9 3v6H3V7h4V3zM15 3h2v4h4v2h-6zM3 15h6v6H7v-4H3zM15 15h6v2h-4v4h-2z' : 'M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z'} /></button>}

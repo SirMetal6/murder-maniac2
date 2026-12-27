@@ -1,3 +1,4 @@
+import { Choose } from '../ui/Choose';
 import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { Avatar } from '../ui/Avatar';
@@ -94,9 +95,7 @@ export function Court({ view, act, busy, accused }: { view: PlayerView; act: Act
           {t.alibis.length > 0 && <ul className="proofs">{t.alibis.map((x) => <li key={x.by}><small>{name(x.by)}, {when(x.at)}</small><b>{x.place}</b><p>{x.with.length ? `Dice che c’era anche ${new Intl.ListFormat('it').format(x.with.map(name))}.` : 'Senza testimoni.'}</p></li>)}</ul>}
           {me.alive && !t.alibis.some((x) => x.by === me.id) && (me.alibis.length ? (
             <form onSubmit={(e) => { e.preventDefault(); void act({ type: 'showAlibi', id: proof }); }}>
-              <label className="field">Mostra a tutti una voce del tuo diario
-                <select required value={proof} onChange={(e) => setProof(e.target.value)}><option value="">Scegli</option>{me.alibis.map((x) => <option key={x.id} value={x.id}>{when(x.at)}, {x.place}</option>)}</select>
-              </label>
+              <Choose required label="Mostra a tutti una voce del tuo diario" value={proof} options={me.alibis.map((x) => ({ id: x.id, name: `${when(x.at)}, ${x.place}` }))} onChange={setProof} />
               <button className="btn btn-cream" disabled={busy || !proof}>Mostra l’alibi</button>
             </form>
           ) : <p>Il tuo diario è vuoto: gli alibi si salvano dal tuo Profilo.</p>)}
