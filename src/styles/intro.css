@@ -34,7 +34,7 @@
 /* La partita in corso: la scena vive da sola. */
 .idle { position: relative; z-index: 1; height: 316px; margin: 10px -24px -70px; overflow: clip; } .idle > * { position: absolute; }
 .idle-maniac { left: 50%; top: 0; width: 220px; margin-left: -110px; } .idle-maniac .figure { display: block; width: 100%; transform-origin: 50% 70%; } .idle-maniac.is-small { top: 74px; width: 190px; margin-left: -95px; }
-.idle-ghost { display: grid; justify-items: center; left: calc(2% + var(--i) * 60%); top: 4px; width: 36%; max-width: 150px; } .idle-ghost .portrait { width: 100%; border-radius: 0; background: none; } .idle-ghost b { max-width: 100%; padding: 3px 12px; overflow: hidden; border-radius: 14px; background: var(--ink); color: var(--cream); font-size: 0.9375rem; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.idle-ghost { display: grid; justify-items: center; left: calc(2% + var(--i) * 60%); top: 4px; width: 36%; max-width: 150px; } .idle-ghost .portrait { width: 100%; border-radius: 0; background: none; }
 .idle-dark { inset: 0; } .idle-dark::before { content: ''; position: absolute; left: 50%; top: 0; width: 640px; height: 640px; margin-left: -320px; border-radius: 50%; background: var(--ink); } .idle-dark svg { position: absolute; fill: #ff2d42; }
 .idle-suspect { left: calc(3% + var(--i) * 32%); bottom: 66px; width: 31%; } .idle-suspect .suspect, .idle-victim .suspect { display: block; width: 100%; } .idle-suspect text { fill: var(--cream); }
 .idle-victim { right: 8%; bottom: 66px; width: 44%; max-width: 180px; } .idle-victim text { fill: none; } .idle-maniac.is-lunging { left: 30%; }

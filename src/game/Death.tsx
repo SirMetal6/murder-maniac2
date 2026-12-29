@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RoleId } from '../content/game';
+import { Aura } from '../ui/Aura';
 import { Figure } from '../ui/Figure';
 import { Bang, Gavel } from '../ui/Scenes';
 import { SCENE_SOUND } from '../ui/scores';
@@ -20,6 +21,7 @@ export function Death({ name, role, cause, onWatch }: { name: string; role: Role
   useEffect(() => (play ? sound(SCENE_SOUND[cause === 'crime' ? 'stab' : cause === 'other' ? 'bell' : cause], cause === 'crime' ? [0, 1950, 120, 80, 300] : [0, 700, 200]) : undefined), [play]);
   return (
     <section className={`moment dead-screen by-${cause}${play ? ' play' : ''}`}>
+      <Aura />
       <div className="show-text">
         <p className="kicker">{LAST_WORDS[cause]}</p>
         <h1 style={{ ['--len' as string]: longest(name) }}>R.I.P. <Letters text={name} /></h1>

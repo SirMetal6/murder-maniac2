@@ -25,3 +25,5 @@
 .mugshot > b { padding-inline: 4px; font-size: 1.1875rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; } .mugshot > [role='group'] { display: flex; justify-content: center; gap: 5px; }
 .mugshot .mark { flex: 0 1 48px; min-width: 0; background: #342b29; color: var(--cream); } .mugshot button.mark.mark[aria-pressed='true'] { background: var(--cream); color: var(--ink); transform: scale(1.06); }
 .mugshot-stamp { position: absolute; left: 50%; bottom: 3px; max-width: 96%; padding: 5px 10px 6px; border: 3px solid currentColor; border-radius: 10px; background: var(--cream); color: #a60e1e; font-size: 1.0625rem; font-style: normal; font-weight: 900; font-stretch: 74%; line-height: 1; white-space: nowrap; box-shadow: 0 4px 10px #00000059; transform: translateX(-50%) rotate(-7deg); animation: mug-stamp 0.3s var(--spring); } .mugshot.is-dubbio .mugshot-stamp { color: var(--ink); } .mugshot.is-innocente .mugshot-stamp { color: #0c5a3d; } @keyframes mug-stamp { from { opacity: 0; transform: translateX(-50%) rotate(10deg) scale(2.2); } }
+
+.world { margin: 26px 0 12px; font-size: 1.5rem; font-stretch: 78%; line-height: 1.05; }

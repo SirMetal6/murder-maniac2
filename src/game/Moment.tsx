@@ -4,6 +4,7 @@ import type { IntelId } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { Bang, Chalk, Gavel, Hall, IntelArt, Radar, Skyline, Suspect, Tape } from '../ui/Scenes';
 import { Cut, Dizzy, Objection, Will } from '../ui/ActArt';
+import { Aura } from '../ui/Aura';
 import { Figure } from '../ui/Figure';
 import { intelSound, SCENE_SOUND } from '../ui/scores';
 import { play } from '../ui/sound';
@@ -102,6 +103,7 @@ export function Knock({ onOpen }: { onOpen: () => void }) {
   }, []);
   return (
     <dialog ref={box} tabIndex={-1} className="event by-knock" aria-labelledby="knock-title" onCancel={(e) => { e.preventDefault(); onOpen(); }}>
+      <Aura />
       <div className="show-text">
         <p className="kicker">Mentre non c’eri</p>
         <h2 id="knock-title" style={{ ['--len' as string]: 8 }}>È successo qualcosa</h2>
@@ -130,6 +132,7 @@ export function MomentScene({ moment: m, canVote, onDone, onCourt }: { moment: M
   ];
   return (
     <dialog ref={box} tabIndex={-1} className={`event play by-${m.kind}${skip ? ' skip' : ''}`} aria-labelledby="event-title" onCancel={(e) => { e.preventDefault(); onDone(); }}>
+      <Aura />
       <div className="show-text">
         <p className="kicker">{kicker}</p>
         <h2 id="event-title" style={{ ['--len' as string]: longest(title) }}><Letters text={title} /></h2>

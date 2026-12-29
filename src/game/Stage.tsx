@@ -46,7 +46,7 @@ export function Stage({ view, now, unopened, onVote, onRole }: { view: PlayerVie
         {m.id === 'role' && <button type="button" className="btn btn-ink" onClick={onRole}>Vai al fascicolo</button>}
         {game.status === 'ended' && <a className="btn btn-ink" href="#/classifica">Guarda la classifica</a>}
       </div>
-      {m.id === 'calm' ? <Idle players={view.players} /> : <div className="stage-figure"><span><Figure id={m.figure} dead={m.dead} /></span></div>}
+      {m.id === 'calm' || (m.id === 'ghost' && game.status === 'running') ? <Idle key={m.id} players={view.players} ghost={m.id === 'ghost'} /> : <div className="stage-figure"><span><Figure id={m.figure} dead={m.dead} /></span></div>}
       {running && <p className="stage-clock">{game.endsAt !== null && <span>Tempo rimasto</span>}<b role="timer">{ends}</b></p>}
     </section>
   );

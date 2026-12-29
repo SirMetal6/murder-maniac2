@@ -2,9 +2,11 @@ import { expect, test } from 'vitest';
 import { AVATAR, avatarOf, INK, INKS, PARTS } from '../supabase/functions/_shared/avatar.ts';
 import { ranking, type Match } from '../supabase/functions/_shared/ranking.ts';
 import { COLORS, LABELS, PALETTES } from '../src/ui/Avatar';
+import { COSTUMES } from '../src/ui/costumes';
 
 test('ogni variante e ogni tinta ha il suo disegno, e nessun nome o colore si ripete', () => {
   for (const k of PARTS) expect(LABELS[k].names).toHaveLength(AVATAR[k]);
+  for (const k of PARTS) expect(new Set(LABELS[k].names).size).toBe(AVATAR[k]);
   for (const k of INKS) expect(PALETTES[k]).toHaveLength(INK[k]);
   for (const list of [COLORS, PALETTES.face, PALETTES.hairInk]) for (const i of [0, 1]) expect(new Set(list.map((x) => x[i])).size).toBe(list.length);
 });
@@ -23,4 +25,12 @@ test('in classifica c’è l’avatar di adesso, o l’ultimo usato, o quello na
   expect(of('Ada')).toEqual(look(5));
   expect(of('Bruno')).toEqual(look(21));
   expect(of('Carla')).toEqual(avatarOf({ id: 'carla' }));
+});
+
+test('i costumi usano solo pezzi e tinte che esistono', () => {
+  expect(new Set(COSTUMES.map((c) => c.name)).size).toBe(COSTUMES.length);
+  for (const { look } of COSTUMES) {
+    for (const k of PARTS) expect(look[k]).toBeLessThan(AVATAR[k]);
+    for (const k of INKS) expect(look[k] ?? 0).toBeLessThan(INK[k]);
+  }
 });

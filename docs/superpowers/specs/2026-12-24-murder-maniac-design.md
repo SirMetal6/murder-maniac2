@@ -261,7 +261,7 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 
 - **Aggiornamento**: l'app confronta `version.json` all'apertura e quando torna in primo piano, e si ricarica da sola. Non lo fa se c'è una finestra aperta, un testo a metà o dei codici da copiare; se è in uso aspetta 20 secondi senza tocchi. Il pulsante "Aggiorna" resta solo se il tentativo non riesce.
 - **Intro e cambi pagina**: `src/ui/Intro.tsx`, `src/ui/Passage.tsx`. Si spengono dalle Impostazioni e con le animazioni ridotte.
-- **Partita in Corso**: `src/game/Idle.tsx`, scene a rotazione. Mostra solo chi è già morto, mai indizi sui vivi o sui ruoli.
+- **Partita in Corso**: `src/game/Idle.tsx`, scene a rotazione. Scene con i giocatori, mai con i ruoli; l'ordine non dipende da chi guarda.
 - **Data e ora**: `src/ui/When.tsx`. Mai i selettori del telefono.
 - **Video**: un solo orologio guida scene, passaggi, cartellini e barra. Nel passaggio la scena nuova entra sopra la vecchia, senza nero in mezzo. In home c'è solo "Come si gioca"; tutti gli altri e la presentazione stanno nella raccolta `#/video` (`src/ui/Collection.tsx`), che nel gioco si apre dal Tutorial.
 - **Archivio Partite**: il film si salva con la partita conclusa (`story` in `murder.matches`) e si vede in home senza accesso (`archive`, `film`). Se la partita si riapre sparisce. Delle partite senza film resta un riassunto. Il Mastermind dà un titolo, nasconde o elimina (`editMatch`, `dropMatch`): nascosta resta in classifica solo con i punti, eliminata perde anche quelli.
@@ -277,3 +277,9 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Luci e ombre**: `src/styles/depth.css`, solo `box-shadow`, mai sfumature sotto i testi. Nei disegni le ombre sono forme (`shade`, `glow`, `cheek`), non filtri.
 - **Occhi**: `.eyes` sparisce e compare `.lids` con lo stesso ritmo (`--blink`, `--wait`). Occhi e viso comuni in `src/ui/Face.tsx`.
 - **Sospetti**: una scheda a testa, colorata dal giudizio; l'ordine non cambia mai.
+
+## Versione 1.3
+
+- **Partita in Corso** (`src/game/Idle.tsx`, `idle.css`): scene con i giocatori (sfilata, chiacchiere, faro, foto di gruppo), fantasmi e Maniac. Nessuna scena sui ruoli. Un tocco passa alla prossima.
+- **Cutscene e cambi pagina** (`src/ui/Aura.tsx`, `stage.css`): raggi, onda d'urto, polvere, bande da cinema, ombre. Nella scoperta del ruolo la luce si accende solo insieme al colore.
+- **Avatar** (`src/ui/heroes.ts`, `worlds.ts`, `costumes.ts`): pezzi e costumi divisi per mondo. Sono personaggi originali: del genere si riprende l'atmosfera, mai nomi, simboli o combinazioni di colori di personaggi esistenti. Aggiungendo pezzi si aggiornano i numeri in `_shared/avatar.ts`, e va pubblicato anche il server.

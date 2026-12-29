@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { FACTIONS, ROLES, type RoleId } from '../content/game';
 import { GUIDE } from '../content/guide';
+import { Aura } from '../ui/Aura';
 import { Figure } from '../ui/Figure';
 import { isStill } from '../ui/motion';
 import { revealSound, ROLE_SOUND } from '../ui/scores';
@@ -36,6 +37,7 @@ export function Reveal({ role: id, onDone }: { role: RoleId; onDone: () => void 
   return (
     <dialog ref={box} className={`show reveal${role.faction === 'maniac' ? ' light' : ''}${skip ? ' skip' : ''}`} style={{ ['--field' as string]: `var(--role-${id})` }} aria-labelledby="reveal-title" onCancel={(e) => { e.preventDefault(); onDone(); }}>
       <div className="flood" aria-hidden="true" />
+      <Aura />
       <div className="show-text">
         <p className="kicker">{id === 'superstite' ? 'Sei un' : 'Sei'}</p>
         <h2 id="reveal-title"><Letters text={role.name} /></h2>

@@ -3,6 +3,7 @@ import type { Fake, RoleId } from '../../supabase/functions/_shared/types.ts';
 import type { PlayerView } from '../../supabase/functions/_shared/views.ts';
 import { ROLES } from '../content/game';
 import { Bond, Coffin, Cut, Forged, Gazette, Guard, Objection, Peephole, Pour, Puppet, Snapshot, Triumph, Wanted } from '../ui/ActArt';
+import { Aura } from '../ui/Aura';
 import { ROLE_SOUND, SCENE_SOUND } from '../ui/scores';
 import { EFFECTS, play } from '../ui/sound';
 import { Letters, longest } from './Reveal';
@@ -86,6 +87,7 @@ export function ActScene({ show: s, view, onDone }: { show: Show; view: PlayerVi
   useEffect(() => (skip ? undefined : play(s.kind === 'win' ? EFFECTS.fanfare : s.kind === 'sabotage' ? SCENE_SOUND.jam : s.kind === 'defend' ? SCENE_SOUND.defense : s.kind === 'moved' ? EFFECTS.knock : ROLE_SOUND[color])), [skip]);
   return (
     <dialog ref={box} tabIndex={-1} className={`event play act is-${s.kind}${light ? ' light' : ''}${skip ? ' skip' : ''}`} style={{ ['--field' as string]: `var(--role-${color})` }} aria-labelledby="act-title" onCancel={(e) => { e.preventDefault(); onDone(); }}>
+      <Aura />
       <div className="show-text">
         <p className="kicker">{kicker}</p>
         <h2 id="act-title" style={{ ['--len' as string]: longest(title) }}><Letters text={title} /></h2>

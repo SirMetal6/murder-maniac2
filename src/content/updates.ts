@@ -2,6 +2,16 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
+    version: '1.3', date: '2026-12-30', title: 'La città si traveste',
+    notes: [
+      'Partita in Corso ha scene nuove con i vostri avatar: sfilate, chiacchiere, foto di gruppo e un faro che cerca il colpevole.',
+      'Un tocco sulla scena passa alla prossima.',
+      'Avatar: più di cento pezzi nuovi e quasi cinquanta costumi completi, da mettere con un tocco. Supereroi, duellanti, rock e spade, arti marziali, mostriciattoli, città al neon e avventurieri.',
+      'Cutscene e cambi di pagina rifatti: bande da cinema, raggi di luce, onde d’urto, scintille e ombre.',
+      'I fantasmi hanno scene loro, e nella schermata Giocatori ogni tanto qualcuno si muove.',
+    ],
+  },
+  {
     version: '1.2', date: '2026-12-29', title: 'Luci e ombre',
     notes: [
       'Sospetti, tutta nuova: una foto per ogni giocatore, il tuo giudizio la colora e in alto vedi quanti ne hai segnati.',

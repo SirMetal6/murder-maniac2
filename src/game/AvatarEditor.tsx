@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { AVATAR, INK, INKS, PARTS, type Avatar as Look, type AvatarPart, type InkPart } from '../../supabase/functions/_shared/avatar.ts';
 import { Avatar, COLORS, LABELS, PALETTES } from '../ui/Avatar';
+import { COSTUMES } from '../ui/costumes';
 import { Sheet } from './Sheet';
 import type { Act } from './useGame';
 
 /** Ogni scheda cambia una forma, una tinta o entrambe. */
 const TABS: { title: string; part?: AvatarPart; ink?: InkPart }[] = [
+  { title: 'Costumi' },
   { title: 'Cappello', part: 'hat', ink: 'hatInk' },
   { title: 'Capelli', part: 'hair', ink: 'hairInk' },
   { title: 'Viso', ink: 'face' },
@@ -25,11 +27,23 @@ function Swatches({ title, colors, value, onPick }: { title: string; colors: rea
   );
 }
 
+const same = (a: Look, b: Look) => [...PARTS, ...INKS].every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+type Choice = { name: string; label: string; set?: string; look: Look };
+/** Le scelte divise per mondo; quelle di sempre stanno in cima, senza titolo. */
+const Worlds = ({ list, look, onPick }: { list: Choice[]; look: Look; onPick: (look: Look) => void }) => [...new Set(list.map((x) => x.set))].map((set) => (
+  <section key={set ?? ''} aria-label={set}>
+    {set && <h4 className="world">{set}</h4>}
+    <ul className="variants">{list.filter((x) => x.set === set).map((x) => (
+      <li key={x.name}><button type="button" aria-pressed={same(look, x.look)} aria-label={x.label} onClick={() => onPick(x.look)}><Avatar look={x.look} /><span aria-hidden="true">{x.name}</span></button></li>
+    ))}</ul>
+  </section>
+));
+
 export function AvatarEditor({ look: saved, act, busy, onClose }: { look: Look; act: Act; busy: boolean; onClose: () => void }) {
   const [look, setLook] = useState(saved);
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(1);
   const { title, part, ink } = TABS[tab];
-  const changed = [...PARTS, ...INKS].some((k) => (look[k] ?? 0) !== (saved[k] ?? 0));
+  const changed = !same(look, saved);
   const shuffle = () => setLook(Object.fromEntries([...PARTS.map((k) => [k, any(AVATAR[k])]), ...INKS.map((k) => [k, any(INK[k])])]) as Look);
   return (
     <Sheet title="Il tuo avatar" onClose={onClose} foot={<><button type="button" className="btn btn-quiet" onClick={shuffle}>A caso</button><button type="button" className="btn btn-red" disabled={busy} onClick={async () => { if ((await act({ type: 'avatar', avatar: look })).ok) onClose(); }}>Salva</button></>}>
@@ -44,11 +58,8 @@ export function AvatarEditor({ look: saved, act, busy, onClose }: { look: Look; 
         {ink && <Swatches title={ink === 'face' ? 'Colore del viso' : 'Colore'} colors={PALETTES[ink]} value={look[ink] ?? 0} onPick={(i) => setLook({ ...look, [ink]: i })} />}
         {part === 'color' && <Swatches title="Colore dello sfondo" colors={COLORS} value={look.color} onPick={(i) => setLook({ ...look, color: i })} />}
       </div>
-      {part && part !== 'color' && <ul className="variants">{LABELS[part].names.map((name, i) => (
-        <li key={name}><button type="button" aria-pressed={look[part] === i} aria-label={`${title}: ${name}`} onClick={() => setLook({ ...look, [part]: i })}>
-          <Avatar look={{ ...look, [part]: i }} /><span aria-hidden="true">{name}</span>
-        </button></li>
-      ))}</ul>}
+      {tab === 0 && <Worlds list={COSTUMES.map((c) => ({ ...c, label: `Costume: ${c.name}` }))} look={look} onPick={setLook} />}
+      {part && part !== 'color' && <Worlds list={LABELS[part].names.map((name, i) => ({ name, set: LABELS[part].sets?.[i], label: `${title}: ${name}`, look: { ...look, [part]: i } }))} look={look} onPick={setLook} />}
     </Sheet>
   );
 }

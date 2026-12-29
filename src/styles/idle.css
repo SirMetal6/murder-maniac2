@@ -1,0 +1,33 @@
+/* Le scene di "Partita in Corso" con i giocatori. Sotto i 246px c'è l'orologio. */
+.idle { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.idle .portrait { width: 100%; border-radius: 0; background: none; box-shadow: none; } .idle .portrait.is-dead { opacity: 0.8; }
+.idle-name { display: block; width: fit-content; max-width: 100%; margin: 0 auto; padding: 3px 12px; overflow: hidden; border-radius: 14px; background: var(--ink); color: var(--cream); font-size: 0.9375rem; font-weight: 800; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.idle-say { z-index: 3; left: 5%; top: 0; max-width: 56%; padding: 9px 15px; border-radius: 20px 20px 20px 4px; background: var(--cream); color: var(--ink); font-size: 1.0625rem; font-weight: 800; line-height: 1.2; box-shadow: 0 5px 14px #00000047; transform-origin: 0 100%; }
+.idle > .idle-say { animation: idle-say 0.4s calc(0.7s + var(--i) * 1.5s) var(--spring) backwards; } .idle-say.is-right { left: auto; right: 5%; top: 32px; border-radius: 20px 20px 4px; transform-origin: 100% 100%; } .idle-say.is-top { left: 50%; border-radius: 20px; translate: -50% 0; white-space: nowrap; }
+@keyframes idle-say { from { opacity: 0; transform: scale(0.2) rotate(-8deg); } }
+
+/* In fila, e in fondo c'è qualcuno di troppo */
+.idle-walker { left: 0; top: 56px; width: 33%; max-width: 150px; } .idle-walker.is-last { top: 62px; width: 36%; } .idle > .idle-walker { animation: idle-walk 3.9s calc(var(--i) * 0.62s - 0.5s) linear both; } @keyframes idle-walk { from { transform: translateX(-110%); } to { transform: translateX(420%); } }
+.idle-walker > div { transform-origin: 50% 90%; animation: idle-step 0.62s calc(var(--i) * -0.17s) ease-in-out infinite alternate; } @keyframes idle-step { from { transform: rotate(-6deg); } 50% { transform: translateY(-9px); } to { transform: rotate(6deg); } } .idle-walker.is-last > div { animation-duration: 0.95s; }
+:root[data-motion='off'] .idle-walker { left: calc(var(--i) * 25%); }
+
+/* Sbucano da sotto, uno alla volta */
+.idle-peek { left: calc(1% + var(--i) * 24%); top: 78px; width: 27%; max-width: 150px; } .idle > .idle-peek { animation: idle-peek 4.5s calc(var(--i) * 0.42s) both; } @keyframes idle-peek { from, 92%, to { transform: translateY(240px); } 9% { transform: translateY(-14px); } 14%, 26% { transform: none; } 32%, 42% { transform: rotate(-9deg); } 50%, 60% { transform: rotate(9deg); } 68%, 80% { transform: none; } }
+
+/* Due chiacchiere */
+.idle-talker { left: 3%; top: 84px; width: 42%; max-width: 170px; transform-origin: 50% 100%; } .idle-talker.is-right { left: auto; right: 3%; } .idle-talker .portrait { animation: idle-chat 0.5s calc(0.8s + var(--i) * 1.5s) ease-in-out 3 alternate; transform-origin: 50% 100%; } @keyframes idle-chat { to { transform: rotate(5deg) scaleY(1.05); } } .idle-talker.is-right .portrait { animation-name: idle-chat-r; } @keyframes idle-chat-r { to { transform: rotate(-5deg) scaleY(1.05); } }
+
+/* Il faro cerca, uno per uno */
+.idle-night { left: 50%; top: 0; width: 640px; height: 640px; margin-left: -320px; border-radius: 50%; background: #0d0a0a; } .idle > .idle-night { animation: idle-in 0.5s backwards; }
+.idle-beam { left: 50%; top: -20px; width: 160px; height: 340px; margin-left: -80px; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(#fdf1e08c, #fdf1e026); transform-origin: 50% 0; } .idle > .idle-beam { animation: idle-beam 5.2s ease-in-out both; } @keyframes idle-beam { from, 14%, 60%, 68% { transform: rotate(24deg); } 24%, 34%, 80%, to { transform: none; } 44%, 52% { transform: rotate(-24deg); } }
+.idle-lit { left: calc(2% + var(--i) * 33%); top: 82px; width: 30%; max-width: 160px; } .idle > .idle-lit { animation: idle-lit 5.2s ease-in-out both; } .idle > .idle-lit + .idle-lit { animation-name: idle-lit-2; } .idle > .idle-lit + .idle-lit + .idle-lit { animation-name: idle-lit-3; }
+@keyframes idle-lit { from { opacity: 0; } 6%, 14%, 60%, 68% { opacity: 1; } 24%, 50%, 80%, to { opacity: 0.22; } } @keyframes idle-lit-2 { from { opacity: 0; } 6%, 14%, 44%, 68% { opacity: 0.22; } 24%, 34%, 80%, to { opacity: 1; } } @keyframes idle-lit-3 { from { opacity: 0; } 6%, 34%, 60%, to { opacity: 0.22; } 44%, 52% { opacity: 1; } }
+
+/* Foto di gruppo: dopo il lampo sono uno di più */
+.idle-print { left: 50%; top: 4px; width: min(88%, 340px); height: 226px; margin-left: calc(min(88%, 340px) / -2); overflow: hidden; border: 9px solid var(--cream); border-bottom-width: 26px; border-radius: 6px; background: #3a2c44; box-shadow: 0 10px 24px #0007; } .idle > .idle-print { animation: idle-print 0.6s var(--spring) backwards; } @keyframes idle-print { from { transform: translateY(260px) rotate(14deg); } }
+.idle-print > * { position: absolute; } .idle-pose { left: calc(1% + var(--i) * 33%); bottom: -12px; width: 33%; animation: idle-pose 0.9s calc(0.5s + var(--i) * 0.12s) ease-in-out 2 alternate; transform-origin: 50% 100%; } @keyframes idle-pose { to { transform: rotate(-5deg) translateY(-5px); } } .idle-pose + .idle-pose { bottom: -4px; }
+.idle-lurker { left: 47%; top: 6px; width: 38%; } .idle-lurker .figure { --field: #cb1428; } .idle-lurker { animation: idle-lurker 5s both; } @keyframes idle-lurker { from, 44% { transform: translateY(210px); } 45%, to { transform: none; } }
+.idle-flash { inset: 0; z-index: 4; background: #fff; opacity: 0; } .idle > .idle-flash { animation: idle-flash 5s both; } @keyframes idle-flash { from, 42% { opacity: 0; } 44% { opacity: 0.9; } 58%, to { opacity: 0; } }
+
+/* Nella schermata Giocatori ogni tanto qualcuno si muove */
+.town li:not(.gone) .portrait svg { transform-origin: 50% 100%; animation: fidget 9s calc(1s + var(--i) * 1.7s) ease-in-out infinite; } @keyframes fidget { 0%, 14%, to { transform: none; } 3%, 9% { transform: translateY(-5%) rotate(-7deg); } 6%, 12% { transform: translateY(-5%) rotate(7deg); } }

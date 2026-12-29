@@ -1,9 +1,11 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { Eye, FaceShade } from './Face';
+import * as hero from './heroes';
+import * as world from './worlds';
 import type { Avatar as Look, AvatarPart, InkPart } from '../../supabase/functions/_shared/avatar.ts';
 
 // Stessa mano dei personaggi: sagoma nera, volto nel colore di fondo, dettagli chiari.
-// Ogni pezzo è una riga: k pieno nero, a pieno chiaro, f colore di fondo, i filo nero, c filo chiaro, n nero senza contorno, h palpebra del colore del viso, l lente.
+// Ogni pezzo è una riga: k pieno nero, a pieno chiaro, f colore di fondo, i filo nero, c filo chiaro, n nero senza contorno, r rosso, h palpebra del colore del viso, l lente.
 const kinds = {
   k: { className: 'b' },
   a: { className: 'a', stroke: 'var(--ink)', strokeWidth: 2.5, strokeLinejoin: 'round' },
@@ -11,15 +13,16 @@ const kinds = {
   i: { fill: 'none', stroke: 'var(--ink)', strokeWidth: 3.5, strokeLinecap: 'round', strokeLinejoin: 'round' },
   c: { fill: 'none', stroke: 'var(--cream)', strokeWidth: 3.5, strokeLinecap: 'round', strokeLinejoin: 'round' },
   n: { fill: 'var(--ink)' },
+  r: { fill: 'var(--red)' },
   h: { fill: 'var(--field)', stroke: 'var(--ink)', strokeWidth: 2.5, strokeLinejoin: 'round' },
   l: { fill: '#ffffff1f', stroke: 'var(--ink)', strokeWidth: 3, strokeLinejoin: 'round' },
 } as const;
 const draw = (lines: string[]): ReactNode => lines.map((l, i) => <path key={i} d={l.slice(1)} {...kinds[l[0] as keyof typeof kinds]} />);
-const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-const both = (f: (side: -1 | 1) => string) => [f(-1), f(1)];
+const { dot, both } = hero;
 
-type Named = { name: string; art: string[]; back?: string[]; /** Cappello che lascia vedere i capelli in cima. */ open?: boolean };
+type Named = hero.Named;
 
+const heroic = <T extends object>(x: T) => ({ ...x, set: 'Supereroi' });
 export const HATS: Named[] = [
   { name: 'Nessuno', art: [], open: true },
   { name: 'Berretto di lana', art: ['kM33 58Q30 26 60 25T87 58Z', 'aM30 52Q60 44 90 52V62Q60 54 30 62Z', `a${dot(60, 22, 7)}`] },
@@ -43,6 +46,8 @@ export const HATS: Named[] = [
   { name: 'Alloro', art: ['kM30 64Q20 40 44 32 40 44 46 48 34 50 36 60ZM90 64Q100 40 76 32 80 44 74 48 86 50 84 60Z', 'cM34 58Q32 46 42 40M86 58Q88 46 78 40'], open: true },
   { name: 'Fez', art: ['kM42 50L46 18H76L80 50Q60 44 42 50Z', 'cM60 18L88 24V40', `a${dot(88, 42, 5)}`] },
   { name: 'Casco da cantiere', art: ['aM34 54Q32 22 60 22T86 54Z', 'iM52 24V46M68 24V46', 'aM22 54Q60 42 98 54V61Q60 50 22 61Z'] },
+  ...hero.HATS.map(heroic),
+  ...world.HATS,
 ];
 
 export const HAIR: Named[] = [
@@ -68,10 +73,12 @@ export const HAIR: Named[] = [
   { name: 'Rasta', back: [28, 38, 82, 92].map((x) => `kM${x - 6} 60H${x + 6}V126Q${x} 134 ${x - 6} 126Z`), art: ['kM34 78Q28 40 60 40T86 78Q80 58 60 56T34 78Z', 'cM44 46L40 58M60 42V54M76 46L80 58'] },
   { name: 'Banana', art: ['kM34 80Q26 50 38 40 60 14 88 32 98 44 82 52 88 62 86 80 82 62 70 58 48 62 34 80Z', 'cM48 40Q62 28 80 38'] },
   { name: 'A scodella', art: ['kM30 78Q26 40 60 40T90 78Q60 68 30 78Z'] },
+  ...hero.HAIR.map(heroic),
+  ...world.HAIR,
 ];
 
 /** Stanno tutti dentro il viso, senza toccare i capelli. "round" sono gli occhi che seguono il dito; "open" sparisce quando sbattono, "art" resta (occhiali, sopracciglia). */
-type Eyes = { name: string; round?: [x: number, y: number, r: number, side?: number]; open?: string[]; art?: string[]; /** Dove si chiudono gli occhi senza pupilla: x, y, larghezza, tratto. */ shut?: [number, number, number, ('i' | 'c')?] };
+export type Eyes = { name: string; set?: string; /** Maschera sotto gli occhi. */ mask?: string[]; round?: [x: number, y: number, r: number, side?: number]; open?: string[]; art?: string[]; /** Dove si chiudono gli occhi senza pupilla: x, y, larghezza, tratto. */ shut?: [number, number, number, ('i' | 'c')?] };
 const lids = (d: (s: -1 | 1) => string) => both(d).map((x) => `i${x}`);
 /** Un pezzo di palpebra che segue il bordo dell'occhio, sopra (up) o sotto il taglio. */
 const lid = (x: number, y: number, r: number, cut: number, up: boolean) => both((s) => {
@@ -96,10 +103,12 @@ export const EYES: Eyes[] = [
   { name: 'Benda', round: [10.5, 81, 7.5, 1], art: ['iM38 68L83 90', 'nM39 73H59Q59 91 49 91T39 73Z'] },
   { name: 'Monocolo', round: [10.5, 81, 6.5], art: [`l${dot(70.5, 81, 10)}`, 'cM80 85Q86 98 82 112'] },
   { name: 'Ciglia', round: [10.5, 82, 7.5], art: lids((s) => `M${60 + s * 15} 75.500L${60 + s * 18.5} 71M${60 + s * 17.5} 79L${60 + s * 21} 76`) },
-  { name: 'Mascherina', art: ['nM36 73Q60 67 84 73 85 91 72 91 63 90 60 84 57 90 48 91 35 91 36 73Z'], open: both((s) => `a${dot(60 + s * 11.5, 80.5, 5)}`), shut: [11.5, 80, 5, 'c'] },
+  { name: 'Mascherina', mask: ['nM36 73Q60 67 84 73 85 91 72 91 63 90 60 84 57 90 48 91 35 91 36 73Z'], open: both((s) => `a${dot(60 + s * 11.5, 80.5, 5)}`), shut: [11.5, 80, 5, 'c'] },
   { name: 'Puntini', open: both((s) => `n${dot(60 + s * 10, 81, 3.8)}`), shut: [10, 81, 5] },
   { name: 'Sospettosi', round: [10.5, 81, 8], open: [...lid(10.5, 81, 8, -3, true), ...lid(10.5, 81, 8, 4, false)] },
   { name: 'Storditi', art: lids((s) => `M${60 + s * 11 - 5.5} 75.500l11 11m0-11l-11 11`) },
+  ...hero.EYES.map(heroic),
+  ...world.EYES,
 ];
 
 export const MOUTHS: Named[] = [
@@ -123,9 +132,11 @@ export const MOUTHS: Named[] = [
   { name: 'Fischio', art: [`i${dot(63, 100, 3)}`, 'cM76 94L82 90M78 100H85'] },
   { name: 'Cerotto', art: ['aM46 96L72 92 74 102 48 106Z', 'iM56 97L64 101M64 96L57 102'] },
   { name: 'Rosa tra i denti', art: ['iM40 100H78', 'aM74 100Q78 88 88 92 98 98 90 106 78 110 74 100Z', 'iM80 98Q86 94 88 101'] },
+  ...hero.MOUTHS.map(heroic),
+  ...world.MOUTHS,
 ];
 
-const BODY = 'kM8 210V146Q10 112 42 107H78Q110 112 112 146V210Z';
+const { BODY } = hero;
 export const WEAR: Named[] = [
   { name: 'Maglietta', art: [BODY, 'cM44 108Q60 124 76 108'] },
   { name: 'Camicia', art: [BODY, 'aM42 107L60 122 50 134 36 110ZM78 107L60 122 70 134 84 110Z', `a${dot(60, 138, 3)}`] },
@@ -147,19 +158,21 @@ export const WEAR: Named[] = [
   { name: 'Maglione a rombi', art: [BODY, 'aM30 122L42 138 30 154 18 138ZM60 122L72 138 60 154 48 138ZM90 122L102 138 90 154 78 138Z', 'cM46 108Q60 118 74 108'] },
   { name: 'Supereroe', art: ['kM0 210Q6 130 28 100L92 100Q114 130 120 210Z', 'fM22 210V140Q26 114 44 107H76Q94 114 98 140V210Z', 'aM40 122H80L60 154Z', 'nM56 128H72L64 134H68L54 148 58 137H53Z'] },
   { name: 'Scheletro', art: [BODY, 'cM60 114V160M42 122H78M36 134H84M40 146H80'] },
+  ...hero.WEAR.map(heroic),
+  ...world.WEAR,
 ];
 
 /** Colori di fondo: nessuno è quello di un ruolo. */
 export const COLORS = [['Pesca', '#ffb78a'], ['Menta', '#8fe3b4'], ['Cielo', '#a5cdfd'], ['Lilla', '#cdbcff'], ['Limone', '#f7e08c'], ['Rosa', '#ffb0cf'], ['Sabbia', '#dcc7ab'], ['Ghiaccio', '#bfe9ea'], ['Corallo', '#ff8d7a'], ['Albicocca', '#ffd2a1'], ['Fragola', '#ff86a0'], ['Orchidea', '#f2a3e6'], ['Glicine', '#b39dff'], ['Pervinca', '#aab4ff'], ['Mare', '#62b8e8'], ['Laguna', '#7fe5dc'], ['Smeraldo', '#5fcb85'], ['Pistacchio', '#c4e08f'], ['Senape', '#dcb743'], ['Zucca', '#f29a3d'], ['Terracotta', '#d98a66'], ['Cipria', '#ecc7c0'], ['Nebbia', '#c3c7cf'], ['Panna', '#fff0d6']] as const;
 const TINTS = [['Nero', 'var(--ink)'], ['Castano', '#6b3a22'], ['Rame', '#a8481c'], ['Biondo', '#d9982b'], ['Argento', '#958d88'], ['Rosso', '#b3202e'], ['Arancio', '#d9580f'], ['Verde', '#23703a'], ['Oliva', '#6b7020'], ['Petrolio', '#0f6a70'], ['Azzurro', '#2f7fc4'], ['Blu', '#25429c'], ['Viola', '#5b2a91'], ['Magenta', '#a81f78'], ['Rosa', '#dc4f88'], ['Vinaccia', '#5f1230']] as const;
-const FACES = [['Come lo sfondo', ''], ['Porcellana', '#ffe6d3'], ['Avorio', '#f8d0ae'], ['Miele', '#e8b184'], ['Ambra', '#d0915f'], ['Nocciola', '#b87848'], ['Cannella', '#a0653a'], ['Alieno', '#9adf6a'], ['Marziano', '#74b4ff'], ['Fantasma', '#eceaf2'], ['Zucchero filato', '#ff9fd0'], ['Lava', '#ff7a4d'], ['Sirena', '#5fd9c8'], ['Ametista', '#bb93ff']] as const;
+const FACES = [['Come lo sfondo', ''], ['Porcellana', '#ffe6d3'], ['Avorio', '#f8d0ae'], ['Miele', '#e8b184'], ['Ambra', '#d0915f'], ['Nocciola', '#b87848'], ['Cannella', '#a0653a'], ['Alieno', '#9adf6a'], ['Marziano', '#74b4ff'], ['Fantasma', '#eceaf2'], ['Zucchero filato', '#ff9fd0'], ['Lava', '#ff7a4d'], ['Sirena', '#5fd9c8'], ['Ametista', '#bb93ff'], ['Ombra', '#6a6472']] as const;
 export const PALETTES: Record<InkPart, readonly (readonly [name: string, color: string])[]> = { hatInk: TINTS, hairInk: TINTS, wearInk: TINTS, face: FACES };
-export const LABELS: Record<AvatarPart, { title: string; names: readonly string[] }> = {
-  hat: { title: 'Cappello', names: HATS.map((x) => x.name) },
-  hair: { title: 'Capelli', names: HAIR.map((x) => x.name) },
-  eyes: { title: 'Occhi', names: EYES.map((x) => x.name) },
-  mouth: { title: 'Bocca', names: MOUTHS.map((x) => x.name) },
-  wear: { title: 'Vestiti', names: WEAR.map((x) => x.name) },
+export const LABELS: Record<AvatarPart, { title: string; names: readonly string[]; /** Il mondo di ogni pezzo, vuoto per quelli di sempre. */ sets?: readonly (string | undefined)[] }> = {
+  hat: { title: 'Cappello', names: HATS.map((x) => x.name), sets: HATS.map((x) => x.set) },
+  hair: { title: 'Capelli', names: HAIR.map((x) => x.name), sets: HAIR.map((x) => x.set) },
+  eyes: { title: 'Occhi', names: EYES.map((x) => x.name), sets: EYES.map((x) => x.set) },
+  mouth: { title: 'Bocca', names: MOUTHS.map((x) => x.name), sets: MOUTHS.map((x) => x.set) },
+  wear: { title: 'Vestiti', names: WEAR.map((x) => x.name), sets: WEAR.map((x) => x.set) },
   color: { title: 'Sfondo', names: COLORS.map(([name]) => name) },
 };
 
@@ -178,19 +191,19 @@ const rhythm = (look: Look): CSSProperties => {
 };
 
 function Gaze({ look }: { look: Look }) {
-  const { round, open, art, shut } = EYES[look.eyes] ?? EYES[0];
+  const { mask, round, open, art, shut } = EYES[look.eyes] ?? EYES[0];
   const [x, y, r, only] = round ?? [0, 0, 0];
   const at = round ? { x, y, w: r, k: 'i' } : shut && { x: shut[0], y: shut[1], w: shut[2], k: shut[3] ?? 'i' };
   const sides = [-1, 1].filter((s) => !only || only === s);
   return (
     <g style={rhythm(look)}>
-      {look.eyes === 16 && draw(art!)}
+      {mask && draw(mask)}
       <g className="eyes">
         {round && sides.map((s) => <Eye key={s} x={60 + s * x} y={y} r={r} />)}
         {open && draw(open)}
       </g>
       {at && <g className="lids">{draw(sides.map((s) => `${at.k}M${60 + s * at.x - at.w * 0.85} ${at.y}Q${60 + s * at.x} ${at.y + at.w * 0.8} ${60 + s * at.x + at.w * 0.85} ${at.y}`))}</g>}
-      {look.eyes !== 16 && art && draw(art)}
+      {art && draw(art)}
     </g>
   );
 }

@@ -1,4 +1,4 @@
-// Guarda le scene con le animazioni accese, nella demo. Uso: node scripts/check-scenes.cjs [cartella-immagini]
+// Guarda le scene con le animazioni accese, nella demo. Uso: node scripts/check-scenes.cjs [cartella-immagini], con PARTE=1, 2 o 3 per farne solo una parte.
 const { chromium } = require('playwright');
 const { mkdtempSync } = require('node:fs');
 const os = require('node:os');
@@ -35,10 +35,10 @@ const problems = [];
   const act = page.locator('dialog.act');
   const event = page.locator('dialog.event:not(.act)');
   /** Fotogrammi della scena, poi si chiude. Alla fine tutto deve essere fermo al suo posto e leggibile. */
-  const film = async (name, box = act) => {
+  const film = async (name, box = act, end = 4200) => {
     await box.waitFor();
     const start = Date.now();
-    for (const t of [500, 1000, 1700, 4200]) {
+    for (const t of [500, 1000, 1700, end]) {
       await page.waitForTimeout(Math.max(0, t - (Date.now() - start)));
       if (shots) await page.screenshot({ path: path.join(shots, `${name}-${t}.png`) });
     }
@@ -58,7 +58,9 @@ const problems = [];
       for (const t of [1700, 700, 500]) {
         await page.waitForTimeout(t);
         const early = await box.locator('.show-text > :not(h2), .glyph, .btn').evaluateAll((l) => l.filter((e) => getComputedStyle(e).opacity !== '0').map((e) => e.textContent));
-        if (early.length) problems.push(`la scoperta del ruolo anticipa: ${early.join(', ')}`);
+        // Con il computer carico le immagini tardano: conta il tempo della scena, non quello dell'orologio.
+        const at = await box.locator('.flood').evaluate((e) => e.getAnimations()[0]?.currentTime ?? Infinity);
+        if (early.length && at < 3150) problems.push(`la scoperta del ruolo anticipa: ${early.join(', ')}`);
         if (shots) await page.screenshot({ path: path.join(shots, `scoperta-${t}.png`) });
       }
       await page.waitForTimeout(1300);
@@ -72,9 +74,10 @@ const problems = [];
   const [notary] = who('Notaio');
   const [judge] = who('Giudice');
   const [jester] = who('Giullare');
+  const quick = async () => { await page.waitForTimeout(150); while (await event.count()) { await event.locator('.show-text .btn').last().click(); await page.waitForTimeout(150); } };
   const part = process.env.PARTE ?? 'tutto';
   try {
-    if (part !== '2') {
+    if (part !== '2' && part !== '3') {
       await as(who('Portinaia')[0]); await file(); await pick('Chi tieni d’occhio', who('Barista')[0]); await tap(`Tieni d’occhio ${who('Barista')[0]}`); await tap('Apri lo spioncino'); await film('spioncino');
       await as(who('Barista')[0]); await file(); await pick('A chi offri da bere', maniac); await tap(`Offri da bere a ${maniac}`); await tap('Versa'); await film('bevuta');
       await as(who('Portinaia')[0]); await file(); await film('movimento');
@@ -86,31 +89,33 @@ const problems = [];
       await as(who('Ventriloquo')[0]); await file(); await pick('Di chi rubi la voce', judge); await page.getByLabel('Cosa gli fai dire').fill('Sono stato io, lo confesso.'); await tap(`Parla come ${judge}`); await tap('Parla'); await film('marionetta');
       await as(who('Medico')[0]); await file(); await pick('Chi proteggi', judge); await tap(`Proteggi ${judge}`); await tap('Proteggi'); await film('scudo');
     }
-    if (part !== '1') {
+    if (part !== '1' && part !== '3') {
       const [seer] = who('Sensitiva'); const [press] = who('Giornalista'); const [forger] = who('Falsario'); const [digger] = who('Becchino');
       await as(seer); await file(); await pick('La prima persona', maniac); await pick('La seconda persona', judge); await tap('Senti il legame'); await tap('Concentrati'); await film('legame');
       await as(press); await file(); await page.getByLabel('Il tuo articolo').fill('Qualcuno ha visto una luce in cantina, alle tre di notte.'); await tap('Pubblica senza firma'); await tap('In stampa'); await film('giornale');
       await as(forger); await file(); await pick('Vittima', notary); await page.getByLabel('Luogo').fill('Cantina'); await page.getByRole('switch', { name: /Bollettino falso/ }).click(); await tap('Invia la segnalazione'); await film('falso');
       await as('Mastermind'); await tab('Delitti'); await tap('Controlla e registra'); await pick('Il bollettino esce', 0); await tap('Registra il delitto'); await tap('Registra il delitto');
       await page.waitForTimeout(400);
-      await as(press); await event.waitFor(); await event.getByRole('button', { name: 'Salta' }).click(); await event.locator('.show-text .btn').click(); await film('testamento', event);
+      await as(press); await event.waitFor(); await film('delitto', event); await film('testamento', event);
       await file(); await pick('Il delitto', notary); await tap('Vai sul posto'); await tap('Indaga'); await film('inchiesta');
       await as(digger); for (let i = 0; i < 2; i++) { await event.waitFor(); await event.locator('.show-text .btn').last().click(); await page.waitForTimeout(100); }
       await file(); await pick('Chi riesumi', notary); await tap(`Scopri chi era ${notary}`); await tap('Riesuma'); await film('bara');
     }
-    if (part !== '1' ) {
+    if (part !== '1' && part !== '3') {
       const [saboteur] = who('Sabotatore');
-      const quick = async () => { await page.waitForTimeout(150); while (await event.count()) { await event.locator('.show-text .btn').last().click(); await page.waitForTimeout(150); } };
       await as(saboteur); await quick(); await file(); await pick('Chi saboti', judge); await tap(`Sabota ${judge}`); await tap('Sabota'); await film('sabotaggio');
       await as(judge); for (let i = 0; i < 2; i++) { await event.waitFor(); await event.locator('.show-text .btn').last().click(); await page.waitForTimeout(100); }
       await film('sabotato', page.locator('dialog.by-jam'));
+    }
+    if (part !== '1' && part !== '2') {
       const [lawyer] = who('Avvocato');
       await as('Mastermind'); await tab('Tribunale'); await tap('Apri il Tribunale');
       await as(lawyer); await quick(); await file(); await pick('Chi difendi', jester); await tap(`Difendi ${jester}`); await tap('Accetta il caso'); await film('difesa');
+      await as(judge); while (!(await page.locator('dialog.by-court').count())) { await event.waitFor(); await event.locator('.show-text .btn').last().click(); await page.waitForTimeout(150); } await film('aula', page.locator('dialog.by-court'));
       for (const n of [judge, who('Sensitiva')[0]]) { await as(n); await quick(); await tab('Tribunale'); await page.locator('.vote label', { hasText: jester }).click(); await tap(`Conferma: ${jester}`); await page.waitForTimeout(150); }
       await as('Mastermind'); await tab('Tribunale'); await tap('Chiudi e conta'); await tap('Chiudi e conta'); await page.waitForTimeout(200);
-      await as(judge); await film('obiezione', page.locator('dialog.by-defense'));
-      await as(jester); await tap('Salta'); await tap('Resta a guardare'); await quick(); await file(); await film('vittoria');
+      await as(judge); await film('obiezione', page.locator('dialog.by-defense')); await film('condanna', page.locator('dialog.by-verdict'));
+      await as(jester); await film('morte', page.locator('.dead-screen'), 5000); await quick(); await file(); await film('vittoria');
     }
   } catch (e) {
     problems.push(`interrotto: ${e.message.split('\n').slice(0, 3).join(' ')}`);

@@ -125,15 +125,21 @@ const say = (ok, text) => ok || problems.push(text);
     await bar('Home');
     await page.locator('.idle').waitFor();
     const seen = new Set();
-    // Con dei morti, i loro fantasmi riaffiorano.
-    for (let i = 0; i < 8; i++) {
-      await page.waitForTimeout(2600);
+    await page.waitForFunction(() => document.querySelector('.idle')?.dataset.act !== 'lurk', null, { timeout: 8000 }).catch(() => say(false, 'la partita in corso resta ferma'));
+    // Un tocco passa alla scena dopo. Con dei morti, i loro fantasmi riaffiorano.
+    for (let i = 0; i < 30 && seen.size < 11; i++) {
       const act = await page.locator('.idle').getAttribute('data-act');
-      if (!seen.has(act)) await page.waitForTimeout(700);
-      if (!seen.has(act)) await shot(page, `idle-${act}`);
+      const fresh = !seen.has(act);
       seen.add(act);
+      if (fresh) {
+        await page.waitForTimeout(2500);
+        const same = await page.locator('.idle').getAttribute('data-act');
+        if (same === act) await shot(page, `idle-${act}`);
+        say(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${act}: la scena allarga la pagina`);
+      }
+      await page.locator('.idle').click({ position: { x: 8, y: 120 } });
     }
-    say(seen.size >= 3 && seen.has('ghosts'), `la partita in corso è troppo ferma: ${[...seen]}`);
+    for (const act of ['parade', 'peek', 'gossip', 'spotlight', 'photo', 'ghosts']) say(seen.has(act), `nella partita in corso manca la scena ${act}`);
   };
 
   const updating = async () => {

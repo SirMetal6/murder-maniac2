@@ -7,7 +7,8 @@ const TITLE: Record<Kind, string> = { home: '', enter: 'Chi va là?', play: 'Si 
 export function Passage({ kind, out }: { kind: Kind; out: boolean }) {
   return (
     <div className={`passage is-${kind}${out ? ' is-out' : ''}`} aria-hidden="true">
-      <i className="pane" /><i className="pane two" />
+      <i className="pane lead" /><i className="pane" /><i className="pane two" />
+      <div className="passage-light"><i /><i />{Array.from({ length: 14 }, (_, i) => <b key={i} style={{ ['--i' as string]: i, ['--a' as string]: `${i * 26 + (i % 3) * 7}deg` }} />)}</div>
       <div className="passage-in">
         {kind === 'home' && <svg className="passage-knife" viewBox="0 0 40 120"><path fill="var(--ink)" d="M11 4Q20-3 29 4V34H11ZM1 32H39V42H1Z" /><path fill="var(--cream)" d="M9 44H31V80Q29 104 9 118Z" /></svg>}
         {kind === 'enter' && <svg className="passage-key" viewBox="0 0 120 160"><path fill="var(--cream)" d="M60 10a42 42 0 0 1 20 79l14 61H26l14-61a42 42 0 0 1 20-79" /><g className="peep"><path fill="var(--ink)" d="M30 52Q60 24 90 52 60 80 30 52Z" /><circle cx="60" cy="52" r="12" fill="var(--red)" /></g></svg>}
