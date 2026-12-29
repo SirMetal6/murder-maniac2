@@ -190,6 +190,7 @@ const rhythm = (look: Look): CSSProperties => {
   return { ['--blink' as string]: `${4 + (n % 9) * 0.4}s`, ['--wait' as string]: `${-(n % 13) * 0.55}s` };
 };
 
+/** Va rimontato quando cambiano gli occhi: occhi e palpebre devono partire nello stesso istante, o le palpebre si vedono sugli occhi aperti. */
 function Gaze({ look }: { look: Look }) {
   const { mask, round, open, art, shut } = EYES[look.eyes] ?? EYES[0];
   const [x, y, r, only] = round ?? [0, 0, 0];
@@ -228,7 +229,7 @@ export function Avatar({ look, dead = false, className = '' }: { look: Look; dea
         <g style={face}><ellipse className="f" cx="60" cy="80" rx="24" ry="29" /><FaceShade fringe={look.hair > 0 || look.hat > 0} /></g>
         <g className="locks" style={dye('hairInk')} clipPath={under}>{draw(hair.art)}<Volume id={`${id}h`} lines={hair.art}><path className="glow" d="M40 62Q44 48 62 46" /></Volume></g>
         <g style={face}>{draw((MOUTHS[look.mouth] ?? MOUTHS[0]).art)}</g>
-        <g style={face}>{dead ? <path d={[-1, 1].map((s) => `M${60 + s * 11 - 6} 75l12 12m0-12l-12 12`).join('')} {...kinds.i} strokeWidth="5" /> : <Gaze look={look} />}</g>
+        <g style={face}>{dead ? <path d={[-1, 1].map((s) => `M${60 + s * 11 - 6} 75l12 12m0-12l-12 12`).join('')} {...kinds.i} strokeWidth="5" /> : <Gaze key={look.eyes} look={look} />}</g>
         <g style={dye('hatInk')}>{draw(hat.art)}<Volume id={`${id}c`} lines={hat.art}><path className="shade" d="M70-10H130V80H78Q84 30 70-10Z" /><path className="glow" d="M36 54Q38 30 54 24" /></Volume></g>
       </svg>
     </span>

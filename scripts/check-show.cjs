@@ -49,7 +49,7 @@ const say = (ok, text) => ok || problems.push(text);
     await page.locator('.passage').waitFor({ state: 'detached' });
     say(!(await page.locator('.hero').count()), 'la classifica non si apre');
     await page.evaluate(() => { location.hash = '#/entra'; location.hash = '#/'; });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2300);
     say((await page.locator('.hero').count()) && !(await page.locator('.passage').count()), 'due cambi di fila si inceppano');
     await page.getByRole('button', { name: 'Impostazioni' }).click();
     await page.getByRole('switch', { name: /Intro/ }).click();

@@ -8,6 +8,7 @@ export const UPDATES: Update[] = [
       'Un tocco sulla scena passa alla prossima.',
       'Avatar: più di cento pezzi nuovi e quasi cinquanta costumi completi, da mettere con un tocco. Supereroi, duellanti, rock e spade, arti marziali, mostriciattoli, città al neon e avventurieri.',
       'Cutscene e cambi di pagina rifatti: bande da cinema, raggi di luce, onde d’urto, scintille e ombre.',
+      'Le palpebre non compaiono più sugli occhi aperti.',
       'I fantasmi hanno scene loro, e nella schermata Giocatori ogni tanto qualcuno si muove.',
     ],
   },
