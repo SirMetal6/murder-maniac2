@@ -44,9 +44,9 @@ export function App() {
     const key = Date.now();
     setPass({ kind, out: false, key });
     timers.current = [
-      window.setTimeout(change, 660),
-      window.setTimeout(() => setPass({ kind, out: true, key }), kind === 'home' ? 1000 : 1750),
-      window.setTimeout(() => setPass(null), kind === 'home' ? 1750 : 2500),
+      window.setTimeout(change, 540),
+      window.setTimeout(() => setPass({ kind, out: true, key }), kind === 'home' ? 740 : 1290),
+      window.setTimeout(() => setPass(null), kind === 'home' ? 1360 : 1910),
     ];
   };
 
