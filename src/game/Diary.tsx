@@ -6,37 +6,57 @@ import type { Act } from './useGame';
 import { Panel, when } from './ui';
 
 type Props = { view: PlayerView; act: Act; busy: boolean };
-export const MARKS: { id: Mark; label: string; sign: string }[] = [
-  { id: 'sospetto', label: 'Sospetto', sign: '!' },
-  { id: 'dubbio', label: 'Non so', sign: '?' },
-  { id: 'innocente', label: 'Innocente', sign: '✓' },
+export const MARKS: { id: Mark; label: string }[] = [
+  { id: 'sospetto', label: 'Sospetto' },
+  { id: 'dubbio', label: 'Non so' },
+  { id: 'innocente', label: 'Innocente' },
 ];
+const ICONS: Record<Mark, string> = {
+  sospetto: 'M12 4v10M12 19.500v.01',
+  dubbio: 'M8 9q0-5 4-5t4 4.500q0 3-4 5V15M12 19.500v.01',
+  innocente: 'M5 13l5 5L19.500 6.500',
+};
+export const MarkIcon = ({ id }: { id: Mark }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[id]} /></svg>;
 export const MarkBadge = ({ mark }: { mark?: Mark }) => {
   const found = MARKS.find((m) => m.id === mark);
-  return found ? <em className={`mark is-${found.id}`}><span aria-hidden="true">{found.sign}</span><span className="sr">, per te: {found.label}</span></em> : null;
+  return found ? <em className={`mark is-${found.id}`}><MarkIcon id={found.id} /><span className="sr">, per te: {found.label}</span></em> : null;
 };
 
+/** Una foto segnaletica a testa: il giudizio colora la scheda, e in alto si contano. L'ordine non cambia mai sotto il dito. */
 export function Suspects({ view, act }: Props) {
   const { me } = view;
   const others = view.players.filter((p) => p.id !== me.id);
+  const groups = [{ title: 'In gioco', list: others.filter((p) => p.alive) }, { title: 'Fantasmi', list: others.filter((p) => !p.alive) }].filter((g) => g.list.length);
+  const count = (id: Mark) => others.filter((p) => me.marks[p.id] === id).length;
+  const left = others.filter((p) => !me.marks[p.id]).length;
   return (
-    <Panel title="Taccuino dei sospetti">
-      <p>Lo vedi solo tu. Ritrovi i segni quando voti.</p>
-      <ul className="marks">
-        {others.map((p) => (
-          <li key={p.id} className={p.alive ? undefined : 'gone'}>
-            <Avatar look={p.avatar} dead={!p.alive} /><b id={`mark-${p.id}`}>{p.name}{!p.alive && <small> fantasma</small>}</b>
-            <div role="group" aria-labelledby={`mark-${p.id}`}>
-              {MARKS.map((m) => {
-                const on = me.marks[p.id] === m.id;
-                return <button key={m.id} type="button" className={`mark is-${m.id}`} aria-pressed={on} aria-label={m.label} title={m.label} onClick={() => act({ type: 'mark', id: p.id, value: on ? null : m.id })}><span aria-hidden="true">{m.sign}</span></button>;
-              })}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="legend" aria-hidden="true">{MARKS.map((m) => <span key={m.id}><em className={`mark is-${m.id}`}>{m.sign}</em>{m.label}</span>)}</p>
-    </Panel>
+    <div className="suspects">
+      <section className="judged" aria-labelledby="judged">
+        <h2 id="judged">{!others.length ? 'Ancora nessuno' : !left ? 'Li hai giudicati tutti' : left === others.length ? 'Di chi ti fidi?' : `${left} da giudicare`}</h2>
+        <p>Tocca un simbolo sotto ogni volto. Lo vedi solo tu, anche quando voti.</p>
+        <ul>{MARKS.map((m) => <li key={m.id} className={`is-${m.id}`}><span><MarkIcon id={m.id} /></span><b>{count(m.id)}</b><small>{m.label}</small></li>)}</ul>
+        <div className="judged-bar" aria-hidden="true">{MARKS.map((m) => <i key={m.id} className={`is-${m.id}`} style={{ flexGrow: count(m.id) }} />)}<i style={{ flexGrow: left }} /></div>
+      </section>
+      {groups.map((g) => (
+        <section key={g.title} aria-labelledby={`suspects-${g.title}`}>
+          <h2 id={`suspects-${g.title}`}>{g.title}</h2>
+          <ul className="mugshots">
+            {g.list.map((p, i) => {
+              const mark = MARKS.find((m) => m.id === me.marks[p.id]);
+              return (
+                <li key={p.id} className={`mugshot${mark ? ` is-${mark.id}` : ''}`} style={{ ['--i' as string]: Math.min(i, 7) }}>
+                  <div className="mugshot-photo"><Avatar look={p.avatar} dead={!p.alive} />{mark && <em key={mark.id} className="mugshot-stamp" aria-hidden="true">{mark.label}</em>}</div>
+                  <b id={`mark-${p.id}`}>{p.name}</b>
+                  <div role="group" aria-labelledby={`mark-${p.id}`}>
+                    {MARKS.map((m) => <button key={m.id} type="button" className={`mark is-${m.id}`} aria-pressed={mark === m} aria-label={m.label} title={m.label} onClick={() => act({ type: 'mark', id: p.id, value: mark === m ? null : m.id })}><MarkIcon id={m.id} /></button>)}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
 

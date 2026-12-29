@@ -17,11 +17,11 @@
 @keyframes popup { from { transform: translateY(240%); } }
 
 /* Occhi vivi: battono le palpebre, ognuno col suo ritmo. */
-.eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
-.is-giudice .eyes { animation-duration: 5.3s; animation-delay: -1s; } .is-spia .eyes { animation-duration: 6.1s; animation-delay: -3s; }
-.is-celebrita .eyes { animation-duration: 3.9s; animation-delay: -2s; } .is-sindaco .eyes { animation-duration: 5.7s; animation-delay: -4s; }
-.is-maniac .eyes { animation-duration: 7.3s; animation-delay: -2.5s; }
-@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.06); } }
+/* L'occhio si schiaccia, sparisce e per un attimo resta la palpebra chiusa. */
+.eyes { transform-box: fill-box; transform-origin: 50% 60%; animation: blink var(--blink, 4.6s) var(--wait, 0s) infinite; } .lids { animation: lids var(--blink, 4.6s) var(--wait, 0s) infinite; }
+.is-giudice { --blink: 5.3s; --wait: -1s; } .is-spia { --blink: 6.1s; --wait: -3s; } .is-celebrita { --blink: 3.9s; --wait: -2s; } .is-sindaco { --blink: 5.7s; --wait: -4s; } .is-maniac { --blink: 7.3s; --wait: -2.5s; }
+@keyframes blink { 0%, 93%, 100% { transform: none; opacity: 1; } 94.5% { transform: scaleY(0.1); opacity: 1; } 94.6%, 97.5% { transform: scaleY(0.1); opacity: 0; } 97.6% { transform: scaleY(0.1); opacity: 1; } }
+@keyframes lids { 0%, 94.5%, 97.6%, 100% { opacity: 0; } 94.6%, 97.5% { opacity: 1; } }
 .pupil { transition: transform 0.2s var(--ease); }
 
 .lineup .figure { transition: transform 0.4s var(--spring); transform-origin: bottom; }
@@ -64,7 +64,7 @@
 .seal i:nth-child(1) { animation: open-up 0.5s 1.05s cubic-bezier(0.6, 0, 0.9, 0.4) both; } .seal i:nth-child(2) { animation: open-down 0.5s 1.05s cubic-bezier(0.6, 0, 0.9, 0.4) both; }
 @keyframes open-up { to { transform: translate(-12%, -70%) rotate(-7deg); } } @keyframes open-down { to { transform: translate(12%, 70%) rotate(7deg); } }
 .reveal .figure :is(.a, .b, .f, .line) { animation: hidden 2.75s step-end; } @keyframes hidden { from, to { opacity: 0; } }
-.reveal .eyes { animation: wake 0.35s 1.7s var(--spring) backwards, blink 0.6s 2.15s, blink 4.6s 4s infinite; } @keyframes wake { from { transform: scaleY(0); } }
+.reveal .eyes { animation: wake 0.35s 1.7s var(--spring) backwards, blink 0.6s 2.15s, blink 4.6s 4s infinite; } .reveal .lids { animation: lids 0.6s 2.15s, lids 4.6s 4s infinite; } @keyframes wake { from { transform: scaleY(0); } }
 .reveal .is-celebrita .pupil { animation: glow 2.75s step-end; } @keyframes glow { from, to { fill: var(--cream); } }
 .reveal .flood { animation: flood 0.7s 2.75s cubic-bezier(0.5, 0, 0.2, 1) backwards; } @keyframes flood { from { clip-path: circle(0 at 50% 72%); } to { clip-path: circle(150% at 50% 72%); } }
 .reveal .figure { animation: leap 0.7s 2.85s var(--spring); } @keyframes leap { 30% { transform: translateY(8%) scale(1.08, 0.88); } 65% { transform: translateY(-13%) scale(0.95, 1.06); } }
@@ -77,7 +77,7 @@
 .play { --t: 2.5s; } .play.by-verdict { --t: 2s; } .play.by-shot { --t: 1.5s; } .play.by-other { --t: 0.7s; }
 .play .scene { animation: hold var(--t) linear; }
 .play .stalker { animation: stalk 2.1s cubic-bezier(0.7, 0, 0.9, 0.5) both; } @keyframes stalk { from { transform: scale(0.35); } 45% { transform: scale(0.5); } to { transform: scale(3.6) translateY(10%); } }
-.play .stalker .grin { animation: hidden 0.9s step-end; } .play .stalker .eyes { animation: wake 0.3s 0.25s var(--spring) backwards; }
+.play .stalker .grin { animation: hidden 0.9s step-end; } .play .stalker .eyes { animation: wake 0.3s 0.25s var(--spring) backwards; } .play .stalker .lids { animation: none; }
 .play .scene .slash { animation: cut 0.3s 1.95s var(--ease) backwards; } .play .scene .two { animation: cut-two 0.3s 2.15s var(--ease) backwards; }
 @keyframes cut-two { from { transform: rotate(31deg) scaleX(0); } 60% { transform: rotate(31deg) scaleX(1); } to { transform: rotate(31deg) scaleX(1) scaleY(0); } }
 .play .gavel .arm { animation: gavel 0.75s 0.2s 2 cubic-bezier(0.6, 0, 0.9, 0.5) backwards; } @keyframes gavel { from { transform: rotate(0); } 45% { transform: rotate(38deg); } 72%, to { transform: rotate(-14deg) translateY(14px); } }
@@ -132,7 +132,7 @@
 .power-card:not(.is-used) .swing { transform-origin: 100% 40%; animation: knock 4s 0.8s infinite; } @keyframes knock { 0%, 70%, to { transform: none; } 78% { transform: rotate(24deg); } 84% { transform: rotate(-9deg) translateY(8px); } }
 .power-art .look { animation: peer 1.8s ease-in-out infinite alternate; } .power-art .glint { animation: glint 2.2s ease-in-out infinite; } @keyframes glint { 50% { transform: scale(1.18) rotate(8deg); } } .power-art .slip { animation: slip 3s ease-in-out infinite; } @keyframes slip { 50% { transform: translateY(18px); } } .power-art .wipe { animation: wipe 4s ease-in-out infinite; } @keyframes wipe { 0%, to { transform: translateY(-26px); } 50% { transform: translateY(26px); } }
 .power-card:not(.is-used) .art-blackout .a { animation: bulb 4s steps(1) infinite; } @keyframes bulb { 0%, 80%, 88%, to { opacity: 1; } 76%, 84% { opacity: 0.35; } }
-.contacts li { animation: settle 0.35s var(--ease) backwards; } .contacts li:nth-child(2) { animation-delay: 0.04s; } .contacts li:nth-child(3) { animation-delay: 0.08s; } .contacts li:nth-child(n + 4) { animation-delay: 0.12s; } .denied .eyes { animation: wake 0.35s 0.5s var(--spring) backwards, blink 5s 2s infinite; } .denied .grin { animation: hidden 1.1s step-end; }
+.contacts li { animation: settle 0.35s var(--ease) backwards; } .contacts li:nth-child(2) { animation-delay: 0.04s; } .contacts li:nth-child(3) { animation-delay: 0.08s; } .contacts li:nth-child(n + 4) { animation-delay: 0.12s; } .denied .eyes { animation: wake 0.35s 0.5s var(--spring) backwards, blink 5s 2s infinite; } .denied .lids { animation: lids 5s 2s infinite; } .denied .grin { animation: hidden 1.1s step-end; }
 
 /* Podio: terzo, secondo, poi il primo con i coriandoli. */
 .podium li { --d: 0.2s; } .podium .step-2 { --d: 0.6s; } .podium .step-1 { --d: 1.05s; }
@@ -186,7 +186,7 @@
 .enters-rise { animation: enters-rise 0.95s cubic-bezier(0.7, 0, 0.18, 1) both; } @keyframes enters-rise { from { transform: translateY(calc(var(--way) * 100%)); } } .leaves-rise { animation: leaves-rise 0.95s cubic-bezier(0.7, 0, 0.18, 1) both; } @keyframes leaves-rise { to { transform: translateY(calc(var(--way) * -30%)); } }
 .tutorial-poster .figure { animation: breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; } .tutorial-poster .figure:nth-child(2) { animation-delay: -1.8s; }
 /* Intro */
-.half .figure { animation: breathe 2.4s ease-in-out infinite; transform-origin: 50% 40%; } .half .eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: eyes-open 2.2s 0.25s backwards; } @keyframes eyes-open { from { transform: scaleY(0); } 12%, 24% { transform: scaleY(1); } 28% { transform: scaleY(0.05); } 32%, to { transform: scaleY(1); } } .half .grin { animation: grin-in 0.5s 1.3s backwards; } @keyframes grin-in { from { opacity: 0; } }
+.half .figure { animation: breathe 2.4s ease-in-out infinite; transform-origin: 50% 40%; } .half .lids { animation: none; } .half .eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: eyes-open 2.2s 0.25s backwards; } @keyframes eyes-open { from { transform: scaleY(0); } 12%, 24% { transform: scaleY(1); } 28% { transform: scaleY(0.05); } 32%, to { transform: scaleY(1); } } .half .grin { animation: grin-in 0.5s 1.3s backwards; } @keyframes grin-in { from { opacity: 0; } }
 .half .glow { opacity: 0; animation: red-glow 2.1s 0.3s; } @keyframes red-glow { 0%, 22%, 48%, to { opacity: 0; } 6%, 30%, 40% { opacity: 0.35; } 62% { opacity: 0.25; } 88% { opacity: 0.8; } }
 .half.is-up { animation: half-up 0.7s 2.36s cubic-bezier(0.6, 0, 0.3, 1) forwards; } @keyframes half-up { to { transform: translate(4%, -72%) rotate(-5deg); visibility: hidden; } } .half.is-down { animation: half-down 0.7s 2.36s cubic-bezier(0.6, 0, 0.3, 1) forwards; } @keyframes half-down { to { transform: translate(-4%, 72%) rotate(-5deg); visibility: hidden; } }
 .slash { opacity: 0; animation: slash-cut 0.42s 2.16s ease-in; } @keyframes slash-cut { from { opacity: 1; clip-path: inset(0 100% 0 0); } 45% { opacity: 1; clip-path: inset(0 0 0 0); } to { opacity: 1; clip-path: inset(0 0 0 100%); } }

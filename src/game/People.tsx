@@ -3,7 +3,7 @@ import { Avatar } from '../ui/Avatar';
 import { Gavel } from '../ui/Scenes';
 import { Chats, type Threads } from './Chat';
 import { canCast } from './Court';
-import { MARKS } from './Diary';
+import { MARKS, MarkIcon } from './Diary';
 import { Portrait } from './Portrait';
 import { Panel, Tile, when } from './ui';
 import type { Act } from './useGame';
@@ -56,7 +56,7 @@ export function Person({ view, act, person: p, unread, onWrite, onVote }: { view
         <div className="verdicts" role="group" aria-label={`Quanto sospetti di ${p.name}`}>
           {[...MARKS].reverse().map((m) => {
             const on = me.marks[p.id] === m.id;
-            return <button key={m.id} type="button" className="verdict" aria-pressed={on} onClick={() => act({ type: 'mark', id: p.id, value: on ? null : m.id })}><em className={`mark is-${m.id}`} aria-hidden="true">{m.sign}</em>{m.label}</button>;
+            return <button key={m.id} type="button" className="verdict" aria-pressed={on} onClick={() => act({ type: 'mark', id: p.id, value: on ? null : m.id })}><em className={`mark is-${m.id}`} aria-hidden="true"><MarkIcon id={m.id} /></em>{m.label}</button>;
           })}
         </div>
         <p>Lo vedi solo tu, anche quando voti.</p>

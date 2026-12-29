@@ -271,3 +271,9 @@ Scelta tra tre proposte: struttura di "Adesso", con la persona in grande presa d
 - **Morti validate**: lo sparo dello Sceriffo è una segnalazione (`shot`) come i delitti. Nessuno muore e niente si svela finché il Mastermind non conferma. Il colpo confermato vale anche se intanto lo Sceriffo è morto.
 - **Legge Marziale**: il modulo del delitto è in Home per ogni vivo, uguale per tutti.
 - **Gara dei fantasmi**: chi è morto indica il ruolo dei vivi (mai dei morti; un Maniac mai dei complici) e può cambiare idea finché quella persona è viva. Alla fine 4, 3 e 2 punti ai primi tre, 1 agli altri; serve almeno un ruolo giusto. In parità sta davanti chi è morto per ultimo.
+
+## Versione 1.2
+
+- **Luci e ombre**: `src/styles/depth.css`, solo `box-shadow`, mai sfumature sotto i testi. Nei disegni le ombre sono forme (`shade`, `glow`, `cheek`), non filtri.
+- **Occhi**: `.eyes` sparisce e compare `.lids` con lo stesso ritmo (`--blink`, `--wait`). Occhi e viso comuni in `src/ui/Face.tsx`.
+- **Sospetti**: una scheda a testa, colorata dal giudizio; l'ordine non cambia mai.

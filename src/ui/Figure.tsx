@@ -1,10 +1,15 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { FACTION } from '../../supabase/functions/_shared/roles.ts';
 import type { RoleId } from '../content/game';
+import { Eye, FaceShade } from './Face';
 
 // Personaggi ritagliati: "b" è la sagoma nera, "f" il volto nel colore di fondo, "a" i dettagli chiari.
-const HEAD = <ellipse className="f" cx="60" cy="80" rx="24" ry="29" />;
-const body = (d = 'M8 210V146Q10 112 42 107H78Q110 112 112 146V210Z') => <path className="b" d={d} />;
+const HEAD = <><ellipse className="f" cx="60" cy="80" rx="24" ry="29" /><FaceShade /></>;
+function Body({ d }: { d: string }) {
+  const id = useId();
+  return <><path className="b" d={d} /><clipPath id={id}><path d={d} /></clipPath><path className="glow" clipPath={`url(#${id})`} d={d} strokeDasharray="105 900" /></>;
+}
+const body = (d = 'M8 210V146Q10 112 42 107H78Q110 112 112 146V210Z') => <Body d={d} />;
 
 const art: Record<RoleId, ReactNode> = {
   sceriffo: (
@@ -263,18 +268,17 @@ export function Figure({ id, dead = false }: { id: RoleId; dead?: boolean }) {
       {dead ? (
         <path className="cross" d={[60 - x, 60 + x].map((c) => `M${c - 6} ${y - 6}l12 12m0-12l-12 12`).join('')} />
       ) : (
-        <g className="eyes">
-          {[-1, 1].map((side) => (
-            <g key={side}>
-              {sly ? (
+        <>
+          <g className="eyes">
+            {[-1, 1].map((side) => (sly ? (
+              <g key={side}>
                 <path className="eye" d={`M${60 + side * 5} ${y + 4}Q${60 + side * 14} ${y - 4} ${60 + side * 24} ${y - 9}Q${60 + side * 25} ${y + 9} ${60 + side * 13} ${y + 9}Q${60 + side * 6} ${y + 9} ${60 + side * 5} ${y + 4}Z`} />
-              ) : (
-                <circle className="eye" cx={60 + side * x} cy={y} r={r} />
-              )}
-              <circle className="pupil" cx={60 + side * (x + (sly ? 1 : 0))} cy={y + (sly ? 2 : 0)} r="3.6" />
-            </g>
-          ))}
-        </g>
+                <circle className="pupil" cx={60 + side * (x + 1)} cy={y + 2} r="3.6" /><circle className="pupil glint" cx={60 + side * (x + 1) - 1.3} cy={y + 0.6} r="1.1" />
+              </g>
+            ) : r ? <Eye key={side} x={60 + side * x} y={y} r={r} /> : <circle key={side} className="pupil" cx={60 + side * x} cy={y} r="3.6" />))}
+          </g>
+          {r > 0 && <path className={`lids${sly ? ' is-sly' : ''}`} d={[-1, 1].map((s) => (sly ? `M${60 + s * 6} ${y + 5}Q${60 + s * 14} ${y + 7} ${60 + s * 23} ${y - 1}` : `M${60 + s * x - r * 0.85} ${y}Q${60 + s * x} ${y + r * 0.8} ${60 + s * x + r * 0.85} ${y}`)).join('')} />}
+        </>
       )}
     </svg>
   );

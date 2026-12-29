@@ -40,7 +40,10 @@ main:focus { outline: none; }
 .pupil { fill: var(--ink); transform: translate(calc(var(--lx, 0) * 3px), calc(var(--ly, 0) * 2.500px)); }
 .cross { fill: none; stroke: var(--cream); stroke-width: 5; stroke-linecap: round; }
 .dead .b, .dead .f { fill: var(--field); stroke: var(--cream); stroke-width: 3; stroke-dasharray: 7 6; paint-order: normal; }
-.dead .a, .dead .line { opacity: 0; }
+.dead :is(.a, .line, .shade, .glow, .cheek) { opacity: 0; }
+.shade { fill: #000; opacity: 0.15; } .shade.is-soft { opacity: 0.1; } .cheek { fill: #ff3d52; opacity: 0.32; } .glow { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; opacity: 0.17; } .glint { fill: #fff; }
+.lids { fill: none; stroke: var(--ink); stroke-width: 3.500; stroke-linecap: round; opacity: 0; } .lids.is-sly { stroke: var(--cream); } .locks .b { stroke: none; }
+.half .figure :is(.shade, .glow, .cheek, .glint) { display: none; }
 
 /* Manifesto */
 .hero { --field: var(--red); --handle: var(--ink); position: relative; display: flex; flex-direction: column; min-height: max(100svh, 760px); padding-top: 68px; overflow: clip; background: var(--red); transition: background-color 0.12s; }

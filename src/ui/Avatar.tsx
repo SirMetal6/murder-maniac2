@@ -1,8 +1,9 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
+import { Eye, FaceShade } from './Face';
 import type { Avatar as Look, AvatarPart, InkPart } from '../../supabase/functions/_shared/avatar.ts';
 
 // Stessa mano dei personaggi: sagoma nera, volto nel colore di fondo, dettagli chiari.
-// Ogni pezzo è una riga: k pieno nero, a pieno chiaro, f colore di fondo, i filo nero, c filo chiaro, n nero e m fondo senza contorno.
+// Ogni pezzo è una riga: k pieno nero, a pieno chiaro, f colore di fondo, i filo nero, c filo chiaro, n nero senza contorno, h palpebra del colore del viso, l lente.
 const kinds = {
   k: { className: 'b' },
   a: { className: 'a', stroke: 'var(--ink)', strokeWidth: 2.5, strokeLinejoin: 'round' },
@@ -10,7 +11,8 @@ const kinds = {
   i: { fill: 'none', stroke: 'var(--ink)', strokeWidth: 3.5, strokeLinecap: 'round', strokeLinejoin: 'round' },
   c: { fill: 'none', stroke: 'var(--cream)', strokeWidth: 3.5, strokeLinecap: 'round', strokeLinejoin: 'round' },
   n: { fill: 'var(--ink)' },
-  m: { fill: 'var(--field)' },
+  h: { fill: 'var(--field)', stroke: 'var(--ink)', strokeWidth: 2.5, strokeLinejoin: 'round' },
+  l: { fill: '#ffffff1f', stroke: 'var(--ink)', strokeWidth: 3, strokeLinejoin: 'round' },
 } as const;
 const draw = (lines: string[]): ReactNode => lines.map((l, i) => <path key={i} d={l.slice(1)} {...kinds[l[0] as keyof typeof kinds]} />);
 const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
@@ -68,30 +70,36 @@ export const HAIR: Named[] = [
   { name: 'A scodella', art: ['kM30 78Q26 40 60 40T90 78Q60 68 30 78Z'] },
 ];
 
-/** Gli occhi che seguono il dito hanno la pupilla a parte. */
-type Eyes = { name: string; round?: [x: number, y: number, r: number, side?: number]; art: string[] };
+/** Stanno tutti dentro il viso, senza toccare i capelli. "round" sono gli occhi che seguono il dito; "open" sparisce quando sbattono, "art" resta (occhiali, sopracciglia). */
+type Eyes = { name: string; round?: [x: number, y: number, r: number, side?: number]; open?: string[]; art?: string[]; /** Dove si chiudono gli occhi senza pupilla: x, y, larghezza, tratto. */ shut?: [number, number, number, ('i' | 'c')?] };
 const lids = (d: (s: -1 | 1) => string) => both(d).map((x) => `i${x}`);
+/** Un pezzo di palpebra che segue il bordo dell'occhio, sopra (up) o sotto il taglio. */
+const lid = (x: number, y: number, r: number, cut: number, up: boolean) => both((s) => {
+  const w = Math.sqrt(r * r - cut * cut);
+  return `hM${60 + s * x - w} ${y + cut}A${r} ${r} 0 0 ${up ? 1 : 0} ${60 + s * x + w} ${y + cut}Z`;
+});
+const box = (x: number) => `lM${x + 3} 72H${x + 15}Q${x + 18} 72 ${x + 18} 75V87Q${x + 18} 90 ${x + 15} 90H${x + 3}Q${x} 90 ${x} 87V75Q${x} 72 ${x + 3} 72Z`;
 export const EYES: Eyes[] = [
-  { name: 'Tondi', round: [11, 80, 8], art: [] },
-  { name: 'Sorpresi', round: [11, 78, 10], art: lids((s) => `M${60 + s * 6} 62Q${60 + s * 12} 57 ${60 + s * 18} 62`) },
-  { name: 'Assonnati', round: [11, 81, 8], art: ['mM38 70H82V80H38Z', ...lids((s) => `M${60 + s * 3} 80H${60 + s * 20}`)] },
-  { name: 'Arrabbiati', round: [11, 82, 8], art: lids((s) => `M${60 + s * 3} 74L${60 + s * 20} 66`) },
-  { name: 'Preoccupati', round: [11, 82, 8], art: lids((s) => `M${60 + s * 4} 66L${60 + s * 20} 72`) },
-  { name: 'Felici', art: lids((s) => `M${60 + s * 4} 83Q${60 + s * 11} 72 ${60 + s * 18} 83`) },
-  { name: 'Chiusi', art: lids((s) => `M${60 + s * 4} 79Q${60 + s * 11} 88 ${60 + s * 18} 79`) },
-  { name: 'Occhiolino', round: [11, 80, 8, -1], art: ['iM64 81Q71 74 79 81'] },
-  { name: 'Occhiali tondi', round: [12, 81, 10], art: ['iM58 79Q60 77 62 79M38 79L34 76M82 79L86 76'] },
-  { name: 'Occhiali quadrati', round: [12, 81, 6], art: ['iM38 72H56V90H38ZM64 72H82V90H64ZM56 78H64'] },
-  { name: 'Occhiali da sole', art: ['nM35 72H57L55 88Q46 94 39 87ZM63 72H85L81 87Q74 94 65 88ZM55 72H65V77H55Z', 'cM41 77L46 84M69 77L74 84'] },
-  { name: 'A stella', art: both((s) => `aM${60 + s * 13} 69l3 7 8 .6-6 5 2 8-7-4.300-7 4.300 2-8-6-5 8-.6Z`) },
-  { name: 'A cuore', art: both((s) => `aM${60 + s * 12} 91Q${49 + s * 12} 82 ${51 + s * 12} 75 ${56 + s * 12} 70 ${60 + s * 12} 76 ${64 + s * 12} 70 ${69 + s * 12} 75 ${71 + s * 12} 82 ${60 + s * 12} 91Z`) },
-  { name: 'Benda', round: [11, 80, 8, 1], art: ['iM36 66L84 88', 'nM38 72H60Q60 92 49 92T38 72Z'] },
-  { name: 'Monocolo', round: [11, 80, 9, 1], art: ['iM42 80H56', 'cM82 84Q88 98 84 112'] },
-  { name: 'Ciglia', round: [11, 81, 8], art: lids((s) => `M${60 + s * 17} 74L${60 + s * 22} 69M${60 + s * 19} 79L${60 + s * 25} 76`) },
-  { name: 'Mascherina', art: ['nM34 72Q60 66 86 72 88 92 72 92 62 90 60 84 58 90 48 92 32 92 34 72Z', ...both((s) => `a${dot(60 + s * 12, 80, 5)}`)] },
-  { name: 'Puntini', art: both((s) => `n${dot(60 + s * 10, 81, 3.8)}`) },
-  { name: 'Sospettosi', round: [11, 80, 8], art: ['mM38 70H82V77H38Z', 'mM38 84H82V91H38Z', ...lids((s) => `M${60 + s * 3} 77H${60 + s * 20}M${60 + s * 4} 84H${60 + s * 19}`)] },
-  { name: 'Storditi', art: lids((s) => `M${60 + s * 11 - 6} 75L${60 + s * 11 + 6} 87M${60 + s * 11 + 6} 75L${60 + s * 11 - 6} 87`) },
+  { name: 'Tondi', round: [10.5, 81, 7.5] },
+  { name: 'Sorpresi', round: [10.5, 82, 9], art: lids((s) => `M${60 + s * 6} 69Q${60 + s * 11} 65 ${60 + s * 16} 69`) },
+  { name: 'Assonnati', round: [10.5, 81, 8], open: lid(10.5, 81, 8, 0, true) },
+  { name: 'Arrabbiati', round: [10.5, 83, 7.5], art: lids((s) => `M${60 + s * 4} 76L${60 + s * 18} 70`) },
+  { name: 'Preoccupati', round: [10.5, 83, 7.5], art: lids((s) => `M${60 + s * 5} 69L${60 + s * 17} 73`) },
+  { name: 'Felici', art: lids((s) => `M${60 + s * 4.5} 84Q${60 + s * 11} 74 ${60 + s * 17.5} 84`) },
+  { name: 'Chiusi', art: lids((s) => `M${60 + s * 4.5} 79Q${60 + s * 11} 88 ${60 + s * 17.5} 79`) },
+  { name: 'Occhiolino', round: [10.5, 81, 7.5, -1], art: ['iM64 82Q70 75 77 82'] },
+  { name: 'Occhiali tondi', round: [11.5, 81, 5.8], art: [...both((s) => `l${dot(60 + s * 11.5, 81, 9.6)}`), 'iM58 79Q60 77 62 79'] },
+  { name: 'Occhiali quadrati', round: [11.5, 81, 5.8], art: [box(39.5), box(62.5), 'iM58 79H62'] },
+  { name: 'Occhiali da sole', art: ['nM37 73Q60 70 83 73L80 87Q73 94 64 87L61 78H59L56 87Q47 94 40 87Z', 'cM43 78L47 84M68 78L72 84'] },
+  { name: 'A stella', open: both((s) => `aM${60 + s * 11.5} 70l2.900 6.600 7.200.7-5.400 4.800 1.600 7.100-6.300-3.700-6.300 3.700 1.600-7.100-5.400-4.800 7.200-.7Z`), shut: [11.5, 81, 6.5] },
+  { name: 'A cuore', open: both((s) => `aM${60 + s * 11.5} 91Q${50 + s * 11.5} 83 ${51.5 + s * 11.5} 76 ${56 + s * 11.5} 71 ${60 + s * 11.5} 77 ${64 + s * 11.5} 71 ${68.5 + s * 11.5} 76 ${70 + s * 11.5} 83 ${60 + s * 11.5} 91Z`), shut: [11.5, 81, 6.5] },
+  { name: 'Benda', round: [10.5, 81, 7.5, 1], art: ['iM38 68L83 90', 'nM39 73H59Q59 91 49 91T39 73Z'] },
+  { name: 'Monocolo', round: [10.5, 81, 6.5], art: [`l${dot(70.5, 81, 10)}`, 'cM80 85Q86 98 82 112'] },
+  { name: 'Ciglia', round: [10.5, 82, 7.5], art: lids((s) => `M${60 + s * 15} 75.500L${60 + s * 18.5} 71M${60 + s * 17.5} 79L${60 + s * 21} 76`) },
+  { name: 'Mascherina', art: ['nM36 73Q60 67 84 73 85 91 72 91 63 90 60 84 57 90 48 91 35 91 36 73Z'], open: both((s) => `a${dot(60 + s * 11.5, 80.5, 5)}`), shut: [11.5, 80, 5, 'c'] },
+  { name: 'Puntini', open: both((s) => `n${dot(60 + s * 10, 81, 3.8)}`), shut: [10, 81, 5] },
+  { name: 'Sospettosi', round: [10.5, 81, 8], open: [...lid(10.5, 81, 8, -3, true), ...lid(10.5, 81, 8, 4, false)] },
+  { name: 'Storditi', art: lids((s) => `M${60 + s * 11 - 5.5} 75.500l11 11m0-11l-11 11`) },
 ];
 
 export const MOUTHS: Named[] = [
@@ -158,33 +166,57 @@ export const LABELS: Record<AvatarPart, { title: string; names: readonly string[
 /** Il volto che ogni giocatore si è costruito. */
 export const tint = (look: Look) => (COLORS[look.color] ?? COLORS[0])[1];
 
+/** Luce e ombra di un pezzo, ritagliate sulla sua sagoma. */
+const Volume = ({ id, lines, children }: { id: string; lines?: string[]; children: ReactNode }) => {
+  const solid = lines?.filter((l) => 'kaf'.includes(l[0])) ?? [];
+  return solid.length ? <><clipPath id={id}>{solid.map((l, i) => <path key={i} d={l.slice(1)} />)}</clipPath><g clipPath={`url(#${id})`}>{children}</g></> : null;
+};
+/** Ognuno sbatte gli occhi per conto suo, sempre con lo stesso ritmo. */
+const rhythm = (look: Look): CSSProperties => {
+  const n = look.hat * 7 + look.hair * 13 + look.eyes * 5 + look.mouth * 11 + look.wear * 3 + look.color;
+  return { ['--blink' as string]: `${4 + (n % 9) * 0.4}s`, ['--wait' as string]: `${-(n % 13) * 0.55}s` };
+};
+
+function Gaze({ look }: { look: Look }) {
+  const { round, open, art, shut } = EYES[look.eyes] ?? EYES[0];
+  const [x, y, r, only] = round ?? [0, 0, 0];
+  const at = round ? { x, y, w: r, k: 'i' } : shut && { x: shut[0], y: shut[1], w: shut[2], k: shut[3] ?? 'i' };
+  const sides = [-1, 1].filter((s) => !only || only === s);
+  return (
+    <g style={rhythm(look)}>
+      {look.eyes === 16 && draw(art!)}
+      <g className="eyes">
+        {round && sides.map((s) => <Eye key={s} x={60 + s * x} y={y} r={r} />)}
+        {open && draw(open)}
+      </g>
+      {at && <g className="lids">{draw(sides.map((s) => `${at.k}M${60 + s * at.x - at.w * 0.85} ${at.y}Q${60 + s * at.x} ${at.y + at.w * 0.8} ${60 + s * at.x + at.w * 0.85} ${at.y}`))}</g>}
+      {look.eyes !== 16 && art && draw(art)}
+    </g>
+  );
+}
+
 export function Avatar({ look, dead = false, className = '' }: { look: Look; dead?: boolean; className?: string }) {
   const hat = HATS[look.hat] ?? HATS[0];
   const hair = HAIR[look.hair] ?? HAIR[0];
-  const eyes = EYES[look.eyes] ?? EYES[0];
-  const [x, y, r, only] = eyes.round ?? [0, 0, 0];
-  const clip = useId();
+  const wear = WEAR[look.wear] ?? WEAR[0];
+  const id = useId();
   // Ogni pezzo può avere la sua tinta: il nero di quel pezzo diventa il colore scelto.
   const dye = (k: 'hatInk' | 'hairInk' | 'wearInk') => (look[k] ? { ['--ink' as string]: TINTS[look[k]]?.[1] } : undefined);
   const face = look.face && FACES[look.face] ? { ['--field' as string]: FACES[look.face][1] } : undefined;
-  // Sotto un cappello chiuso i capelli escono solo dai lati.
-  const cover = (lines?: string[]) => (lines?.length ? <g clipPath={hat.open ? undefined : `url(#${clip})`}>{draw(lines)}</g> : null);
+  // Sotto un cappello chiuso i capelli escono solo dai lati, seguendo la testa.
+  const under = hat.open ? undefined : `url(#${id}u)`;
   return (
     <span className={`portrait${dead ? ' is-dead' : ''} ${className}`} style={{ ['--field' as string]: tint(look) }} aria-hidden="true">
-      <svg viewBox="-14 1 148 148">
-        <defs><clipPath id={clip}><rect x="-20" y="55" width="160" height="200" /></clipPath></defs>
-        <g style={dye('hairInk')}>{cover(hair.back)}</g>
-        <g style={dye('wearInk')}>{draw((WEAR[look.wear] ?? WEAR[0]).art)}</g>
-        <ellipse className="f" cx="60" cy="80" rx="24" ry="29" style={face} />
-        <g style={dye('hairInk')}>{cover(hair.art)}</g>
+      <svg viewBox="-12 -5 144 144">
+        <defs><clipPath id={`${id}u`}><path d="M-20 210V84Q24 78 32 62 42 53 60 53T88 62Q96 78 140 84V210Z" /></clipPath></defs>
+        {hair.back && <g style={dye('hairInk')} clipPath={under}>{draw(hair.back)}</g>}
+        <g style={dye('wearInk')}>{draw(wear.art)}<Volume id={`${id}w`} lines={wear.art}><path className="glow" d="M12 160Q14 118 44 112" /><path className="shade" d="M76 100H130V210H84Q92 140 76 100Z" /></Volume></g>
+        <ellipse className="shade" cx="60" cy="110" rx="17" ry="7" />
+        <g style={face}><ellipse className="f" cx="60" cy="80" rx="24" ry="29" /><FaceShade fringe={look.hair > 0 || look.hat > 0} /></g>
+        <g className="locks" style={dye('hairInk')} clipPath={under}>{draw(hair.art)}<Volume id={`${id}h`} lines={hair.art}><path className="glow" d="M40 62Q44 48 62 46" /></Volume></g>
         <g style={face}>{draw((MOUTHS[look.mouth] ?? MOUTHS[0]).art)}</g>
-        <g style={face}>{dead ? <path d={[-1, 1].map((s) => `M${60 + s * 11 - 6} 74l12 12m0-12l-12 12`).join('')} {...kinds.i} strokeWidth="5" /> : (
-          <>
-            {eyes.round && <g>{[-1, 1].filter((s) => !only || only === s).map((s) => <g key={s}><circle className="eye" cx={60 + s * x} cy={y} r={r} /><circle className="pupil" cx={60 + s * x} cy={y} r="3.6" /></g>)}</g>}
-            {draw(eyes.art)}
-          </>
-        )}</g>
-        <g style={dye('hatInk')}>{draw(hat.art)}</g>
+        <g style={face}>{dead ? <path d={[-1, 1].map((s) => `M${60 + s * 11 - 6} 75l12 12m0-12l-12 12`).join('')} {...kinds.i} strokeWidth="5" /> : <Gaze look={look} />}</g>
+        <g style={dye('hatInk')}>{draw(hat.art)}<Volume id={`${id}c`} lines={hat.art}><path className="shade" d="M70-10H130V80H78Q84 30 70-10Z" /><path className="glow" d="M36 54Q38 30 54 24" /></Volume></g>
       </svg>
     </span>
   );

@@ -12,6 +12,7 @@ import './styles/deck.css';
 import './styles/intro.css';
 import './styles/film.css';
 import './styles/motion.css';
+import './styles/depth.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

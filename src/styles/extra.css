@@ -19,10 +19,10 @@
 .field :is(input, select, textarea) { scroll-margin: 170px 0 140px; }
 
 /* Avatar */
-.game-top > .portrait { width: 48px; } .mates .portrait, .marks .portrait { width: 44px; } .chip .portrait { display: inline-block; width: 30px; margin: -4px 8px -4px -8px; vertical-align: middle; }
+.game-top > .portrait { width: 48px; } .mates .portrait { width: 44px; } .chip .portrait { display: inline-block; width: 30px; margin: -4px 8px -4px -8px; vertical-align: middle; }
 .avatar.portrait { width: 54px; place-items: normal; border-radius: 34%; } .avatar.portrait svg { width: 100%; fill: none; } .avatar.is-boss { background: var(--red); color: var(--cream); } .chat small .avatar, .log small .avatar, small > .avatar:nth-child(n) { display: inline-grid; width: 30px; height: 30px; margin-right: 8px; vertical-align: middle; font-size: 1rem; }
 .vote .portrait { width: 84px; margin: 0 auto; } .mates li { align-items: center; justify-content: flex-start; } .mates li small { margin-left: auto; }
-.people .portrait { width: 52px; } .people button > .face:last-child { margin-left: auto; } .marks li > b { margin-right: auto; text-align: left; }
+.people .portrait { width: 52px; } .people button > .face:last-child { margin-left: auto; }
 .mirror { position: sticky; top: calc(72px + env(safe-area-inset-top)); z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 14px; padding-block: 8px 12px; background: var(--night); } .mirror .portrait { width: min(38vw, 22dvh, 200px); }
 .parts { display: flex; gap: 8px; width: 100%; padding: 4px; overflow-x: auto; scrollbar-width: none; } .parts::-webkit-scrollbar { display: none; } .parts .chip { flex: none; }
 .page .chip { background: #342b29; } .page .chip[aria-pressed='true'] { background: var(--cream); color: var(--ink); }

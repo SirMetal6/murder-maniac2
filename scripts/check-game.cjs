@@ -167,7 +167,7 @@ const FORMATS = [[320, 1], [390, 1], [1280, 1], [320, 2]].filter((_, i) => pick.
 
     // Taccuino, alibi, ultime parole e chat.
     await as(other); await tab('Sospetti');
-    await page.getByRole('group', { name: maniac }).getByRole('button', { name: 'Sospetto' }).click(); await check('sospetti'); await person(maniac); if ((await page.getByRole('button', { name: 'Sospetto' }).getAttribute('aria-pressed')) !== 'true') problems.add('il sospetto non si ritrova sulla persona'); await check('persona');
+    await page.getByRole('group', { name: maniac }).getByRole('button', { name: 'Sospetto' }).click(); await page.locator('.mugshot.is-sospetto').waitFor(); if ((await page.locator('.judged li.is-sospetto b').innerText()) !== '1') problems.add('il conto dei sospetti non torna'); await check('sospetti'); await person(maniac); if ((await page.getByRole('button', { name: 'Sospetto' }).getAttribute('aria-pressed')) !== 'true') problems.add('il sospetto non si ritrova sulla persona'); await check('persona');
     await page.getByRole('button', { name: 'Indietro' }).click(); await page.locator('.town').waitFor(); await tab('Alibi');
     await page.getByLabel('Dove sei adesso?').fill('Terrazza'); await page.locator('.chip', { hasText: spy }).click(); await tap('Salva l’alibi'); await see(`con ${spy}`); await check('taccuino');
     await as(victim); await tab('Ultime parole'); await page.getByLabel(/La tua frase/).fill('Ditelo al gatto.'); await tap('Salva'); await see('Pronte');

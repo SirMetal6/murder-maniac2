@@ -2,6 +2,15 @@
 export type Update = { version: string; date: string; title: string; notes: string[] };
 export const UPDATES: Update[] = [
   {
+    version: '1.2', date: '2026-12-29', title: 'Luci e ombre',
+    notes: [
+      'Sospetti, tutta nuova: una foto per ogni giocatore, il tuo giudizio la colora e in alto vedi quanti ne hai segnati.',
+      'Pulsanti, schede e personaggi hanno luci e ombre.',
+      'Personaggi e avatar chiudono davvero gli occhi quando li sbattono, ognuno con il suo ritmo.',
+      'Avatar più puliti: occhi e occhiali stanno dentro il viso, i cappelli non escono dal riquadro e i capelli non lasciano più righe.',
+    ],
+  },
+  {
     version: '1.1', date: '2026-12-27', title: 'Si alza il sipario',
     notes: [
       'Un’intro animata all’avvio. Un tocco la salta.',
